@@ -25,3 +25,7 @@ mongoose.connect(process.env.MONGO_URI)
 
 const uploadRoute = require('./routes/upload');
 app.use('/api', uploadRoute);
+
+app.get('/', (req, res) => {
+  res.send('Hello from Render!');
+});
