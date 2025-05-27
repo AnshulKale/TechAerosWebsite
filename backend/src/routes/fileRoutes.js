@@ -1,5 +1,5 @@
 import express from "express"
-import { getPresignedUrl} from "../controllers/fileController"
+import { getPresignedUrl} from "../controllers/fileController.js"
 
 const router = express.Router();
 

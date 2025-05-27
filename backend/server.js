@@ -1,16 +1,14 @@
-require('dotenv').config();
-const express = require('express');
-const mongoose = require('mongoose');
-const cors = require('cors');
-
+import dotenv from "dotenv";
+dotenv.config();
+import mongoose from "mongoose";
 import app from "./src/index.js"
 
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
-app.listen(PORT, ()=> {
-  console.log(`Server Running on port ${PORT}`);
-});
+//app.listen(PORT, ()=> {
+ // console.log(`Server Running on port ${PORT}`);
+//});
 
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {
@@ -21,9 +19,6 @@ mongoose.connect(process.env.MONGO_URI)
     console.error('MongoDB connection failed', error);
   });
 
-
-const uploadRoute = require('./routes/upload');
-app.use('/api', uploadRoute);
 
 app.get('/', (req, res) => {
   res.send('Hello from Render!');
