@@ -1,5 +1,5 @@
 const { S3Client } = require("@aws-sdk/client-s3")
-
+import dotenv from "dotenv"
 const r2 = new S3Client({
     region: "auto",
     endpoint: process.env.R2_ENDPOINT,
@@ -9,4 +9,4 @@ const r2 = new S3Client({
     },
 });
 
-module.exports = r2;
+export default r2;
