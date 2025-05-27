@@ -1,13 +1,15 @@
-// utils/r2.js
-const AWS = require('aws-sdk');
-require('dotenv').config();
+// utils/r2.ts or r2.js
+import { S3Client } from "@aws-sdk/client-s3";
+import dotenv from "dotenv";
+dotenv.config();
 
-const r2 = new AWS.S3({
-  accessKeyId: process.env.R2_ACCESS_KEY_ID,
-  secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+const r2 = new S3Client({
+  region: "auto",
   endpoint: process.env.R2_ENDPOINT,
-  signatureVersion: 'v4',
-  region: 'auto',
+  credentials: {
+    accessKeyId: process.env.R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+  },
 });
 
-module.exports = r2;
+export default r2;
