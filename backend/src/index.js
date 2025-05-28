@@ -6,6 +6,6 @@ const app = express()
 
 app.use(cors());
 app.use(express.json());
-app.use("/api", fileRoutes);
+app.use("/api/files", fileRoutes);
 
 export default app;
