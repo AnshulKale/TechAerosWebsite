@@ -25,3 +25,4 @@ mongoose.connect(process.env.MONGO_URI)
 
 const uploadRoute = require('./routes/upload');
 app.use('/api', uploadRoute);
+console.log(process.env.MONGO_URI);
