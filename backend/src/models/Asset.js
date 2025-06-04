@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-
 const assetSchema = new mongoose.Schema({
   title: { type: String, required: true },
   description: { type: String },

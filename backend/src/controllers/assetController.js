@@ -1,5 +1,5 @@
+//this is for the MongoDb Database
 import Asset from "../models/Asset.js";
-
 export const createAsset = async (req, res) => {
     try {
         const { title, description, fileKey, ownerId, price } = req.body;
