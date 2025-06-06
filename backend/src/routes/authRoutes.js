@@ -17,7 +17,7 @@ router.get(
     });
 
     // ✅ redirect with only token
-    res.redirect(`http://localhost:3000/dashboard?token=${token}`);
+    res.redirect(`http://localhost:3000/home?token=${token}`);
   }
 );
 
