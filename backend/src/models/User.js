@@ -4,16 +4,11 @@ import bcrypt from "bcryptjs";
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
-  password: { type: String }, // Will be undefined for Google users
-  googleId: { type: String }, // Only set for Google users
-  authType: {
-    type: String,
-    enum: ["manual", "google"],
-    required: true,
-  },
+  password: { type: String }, // optional for Google users
+  googleId: { type: String }, // only for Google login
+  authType: { type: String, enum: ["manual", "google"], required: true }, 
   createdAt: { type: Date, default: Date.now },
 });
-
 //  Auto-hash password on save (only if new or modified)
 userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();

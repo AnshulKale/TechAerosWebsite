@@ -1,14 +1,14 @@
 import express from "express";
 import cors from "cors";
 import session from "express-session";
-import passport from "passport";
+
 
 
 const app = express()
 import fileRoutes from "./routes/fileRoutes.js";
 import assetsRoutes from "./routes/assetsRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
-import passportConfig from "./middleware/Passport.js";
+import passport from "./middleware/passport.js";
 
 
 

@@ -1,49 +1,31 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { jwtDecode } from "jwt-decode";
-import { useRouter } from "next/navigation";
-
-interface DecodedToken {
-  email: string;
-  name?: string;
-  _id: string;
-  iat: number;
-  exp: number;
-}
+import { useSearchParams } from "next/navigation";
 
 const HomePage = () => {
-  const [user, setUser] = useState<DecodedToken | null>(null);
-  const router = useRouter();
+  const [userName, setUserName] = useState<string | null>(null);
+  const searchParams = useSearchParams();
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get("token");
+    const tokenFromUrl = searchParams.get("token");
+    const nameFromUrl = searchParams.get("name");
 
-    if (token) {
-      localStorage.setItem("token", token);
-      window.history.replaceState(null, "", "/home");
+    if (tokenFromUrl) {
+      localStorage.setItem("token", tokenFromUrl);
+      if (nameFromUrl) localStorage.setItem("name", nameFromUrl);
     }
 
-    const saved = localStorage.getItem("token");
-    if (!saved) {
-      router.push("/login");
-      return;
+    const savedName = localStorage.getItem("name");
+    if (savedName) {
+      setUserName(savedName);
     }
-
-    try {
-      const decoded = jwtDecode<DecodedToken>(saved);
-      setUser(decoded);
-    } catch (err) {
-      localStorage.removeItem("token");
-      router.push("/login");
-    }
-  }, [router]);
+  }, [searchParams]);
 
   return (
     <div className="p-10">
-      <h1 className="text-3xl font-bold">Welcome to TechAeros</h1>
-      {user && <p className="mt-4 text-lg">Logged in as: {user.email}</p>}
+      <h2 className="text-2xl font-bold mb-4">Welcome to Home Page</h2>
+      {userName ? <p>Logged in as: {userName}</p> : <p>Loading...</p>}
     </div>
   );
 };
