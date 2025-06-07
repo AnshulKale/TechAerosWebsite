@@ -23,9 +23,17 @@ const HomePage = () => {
   }, [searchParams]);
 
   return (
-    <div className="p-10">
-      <h2 className="text-2xl font-bold mb-4">Welcome to Home Page</h2>
-      {userName ? <p>Logged in as: {userName}</p> : <p>Loading...</p>}
+
+    <div className="flex flex-col ">
+      <div>
+        <ul className="flex justify-evenly  bg-slate-600 w-full  absolute top-0 p-5 left-0 items-start" >
+          <li className="hover:text-red-200 cursor-pointer">Home</li>
+          <li className="hover:text-red-200 cursor-pointer">DashBird</li>
+          <li className="hover:text-red-200 hover:cursor-pointer">profile</li>
+        </ul>
+      </div>
+      <h2 className="text-2xl text-center font-bold  py-20">Welcome to Home Page</h2>
+      {userName ? <p className=" absolute top-4 right-10">Logged in as: {userName}</p> : <p>Loading...</p>}
     </div>
   );
 };
