@@ -1,79 +1,53 @@
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import User from "../models/user.js";
+import User from '../models/userModel.js';
+import jwt from 'jsonwebtoken';
 
-const generateTokens = (user) => {
-  const accessToken = jwt.sign({ id: user._id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '15m' });
-  const refreshToken = jwt.sign({ id: user._id, email: user.email }, process.env.JWT_REFRESH_SECRET, { expiresIn: '7d' });
-  return { accessToken, refreshToken };
+const generateToken = (res, userId) => {
+  const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
+    expiresIn: '30d',
+  });
+
+  res.cookie('jwt', token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV !== 'development',
+    sameSite: 'strict',
+    maxAge: 30 * 24 * 60 * 60 * 1000,
+  });
 };
 
-export const registerUser = async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    const existingUser = await User.findOne({ email });
-    if (existingUser) return res.status(400).json({ message: 'User already exists' });
+const registerUser = async (req, res) => {
+  const { name, email, password } = req.body;
+  const userExists = await User.findOne({ email });
 
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser = await User.create({ email, password: hashedPassword });
+  if (userExists) {
+    res.status(400).json({ message: 'User already exists' });
+    return;
+  }
 
-    const { accessToken, refreshToken } = generateTokens(newUser);
+  const user = await User.create({ name, email, password });
 
-    res.cookie('token', accessToken, {
-      httpOnly: true,
-      secure: false, // Set true in production with HTTPS
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000, // 1 day
-    });
-
-    res.json({ message: 'Registered successfully', accessToken, refreshToken });
-  } catch (err) {
-    res.status(500).json({ message: 'Registration failed', error: err.message });
+  if (user) {
+    generateToken(res, user._id);
+    res.status(201).json({ _id: user._id, name: user.name, email: user.email, role: user.role });
+  } else {
+    res.status(400).json({ message: 'Invalid user data' });
   }
 };
 
-export const loginUser = async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    const user = await User.findOne({ email });
-    if (!user || !(await bcrypt.compare(password, user.password))) {
-      return res.status(401).json({ message: 'Invalid credentials' });
-    }
-    const { accessToken, refreshToken } = generateTokens(user);
+const loginUser = async (req, res) => {
+  const { email, password } = req.body;
+  const user = await User.findOne({ email });
 
-    res.cookie('token', accessToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000,
-    });
-
-    res.json({ message: 'Login successful', accessToken, refreshToken });
-  } catch (err) {
-    res.status(500).json({ message: 'Login failed', error: err.message });
+  if (user && (await user.matchPassword(password))) {
+    generateToken(res, user._id);
+    res.status(200).json({ _id: user._id, name: user.name, email: user.email, role: user.role });
+  } else {
+    res.status(401).json({ message: 'Invalid email or password' });
   }
 };
 
-export const refresh = async (req, res) => {
-  const { refreshToken } = req.body;
-  if (!refreshToken) return res.status(401).json({ message: 'No token provided' });
-
-  try {
-    const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
-    const user = await User.findById(decoded.id);
-    if (!user) return res.status(403).json({ message: 'Invalid refresh token' });
-
-    const accessToken = jwt.sign({ id: user._id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '15m' });
-
-    res.cookie('token', accessToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000,
-    });
-    res.json({ accessToken });
-  } catch (err) {
-    res.status(403).json({ message: 'Token expired or invalid', error: err.message });
-  }
+const logoutUser = (req, res) => {
+  res.cookie('jwt', '', { httpOnly: true, expires: new Date(0) });
+  res.status(200).json({ message: 'Logged out successfully' });
 };
 
+export { registerUser, loginUser, logoutUser };
