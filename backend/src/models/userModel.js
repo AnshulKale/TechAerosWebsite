@@ -7,6 +7,11 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
   role: { type: String, enum: ['customer', 'seller', 'admin'], default: 'customer' },
   store: { type: mongoose.Schema.Types.ObjectId, ref: 'Store' },
+  roblox: {
+    username: String,
+    verificationCode: String,
+    isVerified: { type: Boolean, default: false }
+  }
 }, { timestamps: true });
 
 userSchema.pre('save', async function (next) {
