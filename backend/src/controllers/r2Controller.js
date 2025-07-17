@@ -16,7 +16,7 @@ export const uploadFile = async (req, res) => {
     }
   
     const storeId = uuidv4(); // 🎯 unique ID for this upload session
-  
+
     // ✅ Build S3-style path: userId/storeId/category/filename
     const Key = `${userId}/${storeId}/${category}/${file.originalname}`;
   
