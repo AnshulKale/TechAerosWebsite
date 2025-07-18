@@ -3,6 +3,7 @@
 import { useAuth } from '../../context/AuthContext';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import TwoFactorSetup from '../../components/TwoFactorSetup'; // <-- 1. IMPORT IT
 
 export default function ProfilePage() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -21,7 +22,6 @@ export default function ProfilePage() {
 
   const handleProfileUpdate = (e) => {
     e.preventDefault();
-    // TODO: Call API to update user profile
     console.log('Updating profile with name:', name);
   };
 
@@ -40,6 +40,12 @@ export default function ProfilePage() {
         <input type="text" id="name" value={name} onChange={(e) => setName(e.target.value)} />
         <button type="submit">Save Changes</button>
       </form>
+      
+      <hr style={{ margin: '2rem 0' }} />
+
+      {/* 2. ADD THE COMPONENT HERE */}
+      <TwoFactorSetup />
+
     </div>
   );
 }

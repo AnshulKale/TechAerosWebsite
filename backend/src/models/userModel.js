@@ -11,7 +11,14 @@ const userSchema = new mongoose.Schema({
     username: String,
     verificationCode: String,
     isVerified: { type: Boolean, default: false }
-  }
+  },
+  twoFactor: {
+    secret: String, // We'll store the user's unique 2FA secret here
+    tempSecret: String, // A temporary secret used only during the setup process
+    isVerified: { type: Boolean, default: false }
+  },
+  passwordResetToken: String,
+  passwordResetExpires: Date,
 }, { timestamps: true });
 
 userSchema.pre('save', async function (next) {
