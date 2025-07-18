@@ -16,7 +16,7 @@ export default function RootLayout({ children }) {
       <body className={inter.className}>
         <AuthProvider>
           <Header />
-          <main style={{ paddingTop: '80px' }}> {/* Add padding to avoid content hiding under the fixed header */}
+          <main style={{ paddingTop: '80px' }}> 
             {children}
           </main>
         </AuthProvider>

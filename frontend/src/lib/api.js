@@ -26,7 +26,7 @@ api.interceptors.response.use(
       try {
         // Call the refresh token endpoint
         console.log('Access token expired. Attempting to refresh...');
-        await api.post('/auth/refresh');
+        await api.post('/auth/re  fresh');
         
         // If refresh is successful, retry the original request with the new token
         console.log('Token refreshed. Retrying original request.');

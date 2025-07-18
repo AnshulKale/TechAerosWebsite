@@ -1,12 +1,24 @@
-import r2 from './r2Client.js';
-import { buildR2Key } from './filePathResolver.js';
+import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { r2 } from './r2Client.js';
 
-export const generatePresignedURL = async (category, filename, operation = 'getObject') => {
-  const Key = buildR2Key(category, filename);
-  const params = {
+export const getSignedUploadUrl = async (Key, ContentType) => {
+  const command = new PutObjectCommand({
     Bucket: process.env.R2_BUCKET,
     Key,
-    Expires: 60 * 5, // 5 minutes
-  };
-  return r2.getSignedUrlPromise(operation, params);
+    ContentType,
+  });
+
+  const url = await getSignedUrl(r2, command, { expiresIn: 60 });
+  return url;
+};
+
+export const getSignedDownloadUrl = async (Key) => {
+  const command = new GetObjectCommand({
+    Bucket: process.env.R2_BUCKET,
+    Key,
+  });
+
+  const url = await getSignedUrl(r2, command, { expiresIn: 60 });
+  return url;
 };

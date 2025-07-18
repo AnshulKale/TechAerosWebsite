@@ -1,102 +1,231 @@
-import r2 from '../utils/r2Client.js';
-import { buildR2Key } from '../utils/filePathResolver.js';
-import { generatePresignedURL } from '../utils/generatePresignedURL.js';
+import { r2 } from '../utils/r2Client.js';
+import { PutObjectCommand, DeleteObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
+import { getSignedUploadUrl, getSignedDownloadUrl } from '../utils/generatePresignedURL.js';
 import { v4 as uuidv4 } from 'uuid';
 
-
+// Upload a file directly to R2
 export const uploadFile = async (req, res) => {
-    const { category } = req.body;
-    const file = req.file;
-  
-    // ✅ Securely extract userId from JWT
-    const userId = req.user?._id || req.user?.id;
-  
-    if (!file || !category || !userId) {
-      return res.status(400).json({ message: 'Missing file, category, or user' });
-    }
-  
-    const storeId = uuidv4(); // 🎯 unique ID for this upload session
+  try {
+    console.log('Upload request received:', {
+      hasFile: !!req.file,
+      body: req.body,
+      hasUser: !!req.user,
+      userId: req.user?._id || req.user?.id
+    });
 
-    // ✅ Build S3-style path: userId/storeId/category/filename
+    const file = req.file;
+    const { category } = req.body;
+    const userId = req.user?._id || req.user?.id;
+    const storeId = uuidv4();
+
+    // Enhanced validation with detailed error messages
+    if (!file) {
+      return res.status(400).json({ 
+        message: 'No file uploaded',
+        debug: 'Make sure to include a file in the request with key "file"'
+      });
+    }
+
+    if (!category) {
+      return res.status(400).json({ 
+        message: 'Category is required',
+        debug: 'Include category in the request body'
+      });
+    }
+
+    if (!userId) {
+      return res.status(400).json({ 
+        message: 'User authentication required',
+        debug: 'Make sure you are logged in and token is valid'
+      });
+    }
+
     const Key = `${userId}/${storeId}/${category}/${file.originalname}`;
-  
-    const params = {
+    const command = new PutObjectCommand({
       Bucket: process.env.R2_BUCKET,
       Key,
       Body: file.buffer,
       ContentType: file.mimetype,
-    };
-  
-    try {
-      await r2.putObject(params).promise();
-  
-      const fileUrl = `${process.env.R2_ENDPOINT}/${Key}`;
-  
-      res.status(200).json({
-        message: 'Upload successful',
-        path: Key,
-        url: fileUrl,
-        userId,
-        storeId,
-        category,
-        fileName: file.originalname,
-        contentType: file.mimetype,
-        size: file.size,
-        uploadedAt: new Date().toISOString(),
-      });
-    } catch (error) {
-      res.status(500).json({
-        message: 'Upload failed',
-        error: error.message,
-      });
-    }
-  };
-  
+    });
 
-export const listObjects = async (req, res) => {
-    try {
-      const result = await r2.listObjectsV2({
-        Bucket: process.env.R2_BUCKET,
-      }).promise();
-  
-      res.json(result.Contents);
-    } catch (error) {
-      console.error('R2 List Error:', error);
-      res.status(500).json({ error: 'R2 list failed', details: error.message });
-    }
-  };
+    console.log('Uploading to R2 with params:', { 
+      Bucket: process.env.R2_BUCKET, 
+      Key: Key, 
+      ContentType: file.mimetype,
+      fileSize: file.size
+    });
 
-export const getFileURL = async (req, res) => {
-  const { category, filename } = req.params;
-  try {
-    const url = await generatePresignedURL(category, filename);
-    res.status(200).json({ url });
+    await r2.send(command);
+    const fileUrl = `${process.env.R2_PUBLIC_URL}/${Key}`;
+
+    res.status(200).json({
+      message: 'Upload successful',
+      url: fileUrl,
+      Key,
+      userId,
+      storeId,
+      category,
+      fileName: file.originalname,
+      size: file.size,
+      uploadedAt: new Date().toISOString(),
+    });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to generate URL', error: error.message });
+    console.error('Upload error:', error);
+    res.status(500).json({ 
+      message: 'Upload failed', 
+      error: error.message,
+      stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
   }
 };
 
-export const deleteFile = async (req, res) => {
-  const { category, filename } = req.params;
-  const Key = buildR2Key(category, filename);
-
+// Get a signed download URL - Fixed to match upload Key pattern
+export const getFileURL = async (req, res) => {
   try {
-    await r2.deleteObject({ Bucket: process.env.R2_BUCKET, Key }).promise();
+    const { storeId, category, filename } = req.params;
+    const userId = req.user?._id || req.user?.id;
+
+    if (!storeId || !category || !filename || !userId) {
+      return res.status(400).json({ 
+        message: 'Missing required parameters',
+        required: ['storeId', 'category', 'filename'],
+        received: { storeId, category, filename, hasUser: !!userId }
+      });
+    }
+
+    const Key = `${userId}/${storeId}/${category}/${filename}`;
+    console.log('Generating download URL for Key:', Key);
+    
+    const url = await getSignedDownloadUrl(Key);
+    res.status(200).json({ url, Key });
+  } catch (error) {
+    console.error('Download URL generation error:', error);
+    res.status(500).json({ 
+      message: 'Failed to generate URL', 
+      error: error.message 
+    });
+  }
+};
+
+// Delete a file from R2 - Fixed to match upload Key pattern
+export const deleteFile = async (req, res) => {
+  try {
+    const { storeId, category, filename } = req.params;
+    const userId = req.user?._id || req.user?.id;
+
+    if (!storeId || !category || !filename || !userId) {
+      return res.status(400).json({ 
+        message: 'Missing required parameters',
+        required: ['storeId', 'category', 'filename'],
+        received: { storeId, category, filename, hasUser: !!userId }
+      });
+    }
+
+    const Key = `${userId}/${storeId}/${category}/${filename}`;
+    console.log('Deleting file with Key:', Key);
+    
+    const command = new DeleteObjectCommand({ 
+      Bucket: process.env.R2_BUCKET, 
+      Key 
+    });
+    await r2.send(command);
     res.status(200).json({ message: 'File deleted', path: Key });
   } catch (error) {
-    res.status(500).json({ message: 'Deletion failed', error: error.message });
+    console.error('Delete error:', error);
+    res.status(500).json({ 
+      message: 'Deletion failed', 
+      error: error.message 
+    });
   }
 };
 
-export const listFilesByCategory = async (req, res) => {
-  const { category } = req.params;
-  const Prefix = `store/${category}/`;
-
+// List all files of a user
+export const listFiles = async (req, res) => {
   try {
-    const data = await r2.listObjectsV2({ Bucket: process.env.R2_BUCKET, Prefix }).promise();
-    const files = data.Contents.map(item => item.Key);
-    res.status(200).json({ files });
+    const userId = req.user?._id || req.user?.id;
+    
+    if (!userId) {
+      return res.status(400).json({ 
+        message: 'User authentication required' 
+      });
+    }
+
+    const Prefix = `${userId}/`;
+    console.log('Listing files with prefix:', Prefix);
+
+    const command = new ListObjectsV2Command({ 
+      Bucket: process.env.R2_BUCKET, 
+      Prefix 
+    });
+    const data = await r2.send(command);
+    const files = data.Contents?.map(item => ({
+      key: item.Key,
+      size: item.Size,
+      lastModified: item.LastModified,
+      // Parse the key to extract metadata
+      ...parseFileKey(item.Key)
+    })) || [];
+    
+    res.status(200).json({ 
+      files,
+      count: files.length,
+      totalSize: files.reduce((sum, file) => sum + file.size, 0)
+    });
   } catch (error) {
-    res.status(500).json({ message: 'Listing failed', error: error.message });
+    console.error('List files error:', error);
+    res.status(500).json({ 
+      message: 'Listing failed', 
+      error: error.message 
+    });
+  }
+};
+
+// Helper function to parse file key and extract metadata
+const parseFileKey = (key) => {
+  const parts = key.split('/');
+  if (parts.length >= 4) {
+    return {
+      userId: parts[0],
+      storeId: parts[1],
+      category: parts[2],
+      filename: parts.slice(3).join('/')
+    };
+  }
+  return { filename: key };
+};
+
+// Get a signed upload URL - Fixed to use consistent Key pattern
+export const getUploadSignedUrl = async (req, res) => {
+  try {
+    const { category, filename, contentType } = req.body;
+    const userId = req.user?._id || req.user?.id;
+    const storeId = uuidv4();
+
+    console.log('Presigned URL request:', { category, filename, contentType, userId: !!userId });
+
+    if (!category || !filename || !userId) {
+      return res.status(400).json({ 
+        message: 'Missing required fields',
+        required: ['category', 'filename'],
+        received: { category, filename, userId: !!userId }
+      });
+    }
+
+    const Key = `${userId}/${storeId}/${category}/${filename}`;
+    console.log('Generating presigned URL for Key:', Key);
+    
+    const url = await getSignedUploadUrl(Key, contentType);
+    res.status(200).json({ 
+      url, 
+      key: Key,
+      storeId,
+      message: 'Presigned URL generated successfully'
+    });
+  } catch (error) {
+    console.error('Presigned URL error:', error);
+    res.status(500).json({ 
+      message: 'Failed to generate signed upload URL', 
+      error: error.message 
+    });
   }
 };

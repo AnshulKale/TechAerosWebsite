@@ -16,7 +16,7 @@ const setTokenCookies = (res, accessToken, refreshToken) => {
     secure: process.env.NODE_ENV !== 'development',
     sameSite: 'strict',
     // maxAge: 15 * 60 * 1000, // 15 minutes
-    maxAge: 5000,
+    maxAge:  15 * 60 * 1000,
   });
   res.cookie('refreshToken', refreshToken, {
     httpOnly: true,
@@ -62,6 +62,7 @@ const loginUser = async (req, res) => {
       _id: user._id,
       name: user.name,
       email: user.email,
+      
     });
   } else {
     res.status(401).json({ message: 'Invalid email or password' });
@@ -115,6 +116,7 @@ const getUserProfile = async (req, res) => {
       name: req.user.name,
       email: req.user.email,
       role: req.user.role,
+      
     });
   } else {
     res.status(404).json({ message: 'User not found' });
