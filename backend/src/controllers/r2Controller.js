@@ -2,6 +2,7 @@ import { r2 } from '../utils/r2Client.js';
 import { PutObjectCommand, DeleteObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { getSignedUploadUrl, getSignedDownloadUrl } from '../utils/generatePresignedURL.js';
 import { v4 as uuidv4 } from 'uuid';
+import slugify from "slugify";
 
 // Upload a file directly to R2
 export const uploadFile = async (req, res) => {
@@ -10,37 +11,47 @@ export const uploadFile = async (req, res) => {
       hasFile: !!req.file,
       body: req.body,
       hasUser: !!req.user,
-      userId: req.user?._id || req.user?.id
+      userId: req.user?._id || req.user?.id,
     });
 
     const file = req.file;
-    const { category } = req.body;
+    const { category, title } = req.body;
     const userId = req.user?._id || req.user?.id;
-    const storeId = uuidv4();
+    const userName = req.user?.name; // Using name from User model
 
-    // Enhanced validation with detailed error messages
     if (!file) {
-      return res.status(400).json({ 
-        message: 'No file uploaded',
-        debug: 'Make sure to include a file in the request with key "file"'
+      return res.status(400).json({
+        message: "No file uploaded",
+        debug: 'Include a file with key "file"',
       });
     }
 
     if (!category) {
-      return res.status(400).json({ 
-        message: 'Category is required',
-        debug: 'Include category in the request body'
+      return res.status(400).json({
+        message: "Category is required",
+        debug: 'Include "category" in request body',
       });
     }
 
-    if (!userId) {
-      return res.status(400).json({ 
-        message: 'User authentication required',
-        debug: 'Make sure you are logged in and token is valid'
+    if (!title) {
+      return res.status(400).json({
+        message: "Title is required to generate slug",
+        debug: 'Include "title" in request body',
       });
     }
 
-    const Key = `${userId}/${storeId}/${category}/${file.originalname}`;
+    if (!userName || !userId) {
+      return res.status(400).json({
+        message: "User authentication required",
+        debug: "Make sure you are logged in and token is valid",
+      });
+    }
+
+    // Create safe username for file path
+    const safeUserName = slugify(userName, { lower: true, strict: true });
+    const slug = slugify(title, { lower: true, strict: true });
+    const Key = `${safeUserName}/${slug}/${category}/${file.originalname}`;
+
     const command = new PutObjectCommand({
       Bucket: process.env.R2_BUCKET,
       Key,
@@ -48,33 +59,31 @@ export const uploadFile = async (req, res) => {
       ContentType: file.mimetype,
     });
 
-    console.log('Uploading to R2 with params:', { 
-      Bucket: process.env.R2_BUCKET, 
-      Key: Key, 
-      ContentType: file.mimetype,
-      fileSize: file.size
-    });
+    console.log('Uploading to R2 with:', { Bucket: process.env.R2_BUCKET, Key });
 
     await r2.send(command);
+
     const fileUrl = `${process.env.R2_PUBLIC_URL}/${Key}`;
 
     res.status(200).json({
-      message: 'Upload successful',
+      message: "Upload successful",
       url: fileUrl,
       Key,
       userId,
-      storeId,
+      userName: safeUserName,
+      slug,
       category,
       fileName: file.originalname,
       size: file.size,
       uploadedAt: new Date().toISOString(),
     });
+
   } catch (error) {
-    console.error('Upload error:', error);
-    res.status(500).json({ 
-      message: 'Upload failed', 
+    console.error("Upload error:", error);
+    res.status(500).json({
+      message: "Upload failed",
       error: error.message,
-      stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      stack: process.env.NODE_ENV === "development" ? error.stack : undefined,
     });
   }
 };
@@ -82,18 +91,19 @@ export const uploadFile = async (req, res) => {
 // Get a signed download URL - Fixed to match upload Key pattern
 export const getFileURL = async (req, res) => {
   try {
-    const { storeId, category, filename } = req.params;
-    const userId = req.user?._id || req.user?.id;
+    const { storeSlug, category, filename } = req.params; // Changed from storeId to storeSlug
+    const userName = req.user?.name;
 
-    if (!storeId || !category || !filename || !userId) {
+    if (!storeSlug || !category || !filename || !userName) {
       return res.status(400).json({ 
         message: 'Missing required parameters',
-        required: ['storeId', 'category', 'filename'],
-        received: { storeId, category, filename, hasUser: !!userId }
+        required: ['storeSlug', 'category', 'filename'],
+        received: { storeSlug, category, filename, hasUser: !!userName }
       });
     }
 
-    const Key = `${userId}/${storeId}/${category}/${filename}`;
+    const safeUserName = slugify(userName, { lower: true, strict: true });
+    const Key = `${safeUserName}/${storeSlug}/${category}/${filename}`;
     console.log('Generating download URL for Key:', Key);
     
     const url = await getSignedDownloadUrl(Key);
@@ -110,18 +120,19 @@ export const getFileURL = async (req, res) => {
 // Delete a file from R2 - Fixed to match upload Key pattern
 export const deleteFile = async (req, res) => {
   try {
-    const { storeId, category, filename } = req.params;
-    const userId = req.user?._id || req.user?.id;
+    const { storeSlug, category, filename } = req.params; // Changed from slug to storeSlug
+    const userName = req.user?.name;
 
-    if (!storeId || !category || !filename || !userId) {
+    if (!storeSlug || !category || !filename || !userName) {
       return res.status(400).json({ 
         message: 'Missing required parameters',
-        required: ['storeId', 'category', 'filename'],
-        received: { storeId, category, filename, hasUser: !!userId }
+        required: ['storeSlug', 'category', 'filename'],
+        received: { storeSlug, category, filename, hasUserName: !!userName }
       });
     }
 
-    const Key = `${userId}/${storeId}/${category}/${filename}`;
+    const safeUserName = slugify(userName, { lower: true, strict: true });
+    const Key = `${safeUserName}/${storeSlug}/${category}/${filename}`;
     console.log('Deleting file with Key:', Key);
     
     const command = new DeleteObjectCommand({ 
@@ -129,7 +140,9 @@ export const deleteFile = async (req, res) => {
       Key 
     });
     await r2.send(command);
+    
     res.status(200).json({ message: 'File deleted', path: Key });
+
   } catch (error) {
     console.error('Delete error:', error);
     res.status(500).json({ 
@@ -142,15 +155,16 @@ export const deleteFile = async (req, res) => {
 // List all files of a user
 export const listFiles = async (req, res) => {
   try {
-    const userId = req.user?._id || req.user?.id;
-    
-    if (!userId) {
+    const userName = req.user?.name;
+
+    if (!userName) {
       return res.status(400).json({ 
         message: 'User authentication required' 
       });
     }
 
-    const Prefix = `${userId}/`;
+    const safeUserName = slugify(userName, { lower: true, strict: true });
+    const Prefix = `${safeUserName}/`; // use safe username
     console.log('Listing files with prefix:', Prefix);
 
     const command = new ListObjectsV2Command({ 
@@ -158,14 +172,14 @@ export const listFiles = async (req, res) => {
       Prefix 
     });
     const data = await r2.send(command);
+
     const files = data.Contents?.map(item => ({
       key: item.Key,
       size: item.Size,
       lastModified: item.LastModified,
-      // Parse the key to extract metadata
       ...parseFileKey(item.Key)
     })) || [];
-    
+
     res.status(200).json({ 
       files,
       count: files.length,
@@ -185,8 +199,8 @@ const parseFileKey = (key) => {
   const parts = key.split('/');
   if (parts.length >= 4) {
     return {
-      userId: parts[0],
-      storeId: parts[1],
+      userName: parts[0],     // safe username
+      storeSlug: parts[1],    // store slug
       category: parts[2],
       filename: parts.slice(3).join('/')
     };
@@ -197,35 +211,66 @@ const parseFileKey = (key) => {
 // Get a signed upload URL - Fixed to use consistent Key pattern
 export const getUploadSignedUrl = async (req, res) => {
   try {
-    const { category, filename, contentType } = req.body;
-    const userId = req.user?._id || req.user?.id;
-    const storeId = uuidv4();
+    const { category, filename, contentType, storeTitle } = req.body;
+    const userName = req.user?.name;
 
-    console.log('Presigned URL request:', { category, filename, contentType, userId: !!userId });
-
-    if (!category || !filename || !userId) {
+    if (!category || !filename || !userName || !storeTitle) {
       return res.status(400).json({ 
         message: 'Missing required fields',
-        required: ['category', 'filename'],
-        received: { category, filename, userId: !!userId }
+        required: ['category', 'filename', 'storeTitle'],
+        received: { category, filename, storeTitle, userName: !!userName }
       });
     }
 
-    const Key = `${userId}/${storeId}/${category}/${filename}`;
-    console.log('Generating presigned URL for Key:', Key);
-    
+    const safeUserName = slugify(userName, { lower: true, strict: true });
+    const storeSlug = slugify(storeTitle, { lower: true, strict: true });
+    const Key = `${safeUserName}/${storeSlug}/${category}/${filename}`;
+
     const url = await getSignedUploadUrl(Key, contentType);
-    res.status(200).json({ 
+    
+    return res.status(200).json({ 
       url, 
       key: Key,
-      storeId,
+      storeSlug,
+      userName: safeUserName,
       message: 'Presigned URL generated successfully'
     });
+
   } catch (error) {
     console.error('Presigned URL error:', error);
     res.status(500).json({ 
       message: 'Failed to generate signed upload URL', 
       error: error.message 
+    });
+  }
+};
+
+export const generateDownloadUrl = async (req, res) => {
+  try {
+    const { userName, storeSlug, category, filename } = req.body;
+
+    if (!userName || !storeSlug || !category || !filename) {
+      return res.status(400).json({
+        message: 'Missing required fields',
+        required: ['userName', 'storeSlug', 'category', 'filename'],
+        received: { userName, storeSlug, category, filename }
+      });
+    }
+
+    const safeUserName = slugify(userName, { lower: true, strict: true });
+    const key = `${safeUserName}/${storeSlug}/${category}/${filename}`;
+    const url = await getSignedDownloadUrl(key);
+
+    res.status(200).json({
+      message: 'Download URL generated successfully',
+      url,
+      key
+    });
+  } catch (error) {
+    console.error('Generate signed download URL error:', error);
+    res.status(500).json({
+      message: 'Failed to generate signed download URL',
+      error: error.message
     });
   }
 };
