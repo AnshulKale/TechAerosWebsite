@@ -1,5 +1,124 @@
 import User from '../models/userModel.js';
 import jwt from 'jsonwebtoken';
+import speakeasy from 'speakeasy';
+import qrcode from 'qrcode';
+import crypto from 'crypto'; // Add this import at the top
+import sendEmail from '../utils/sendEmail.js'; // And this one
+
+const generateTwoFactorSecret = async (req, res) => {
+  try {
+    const secret = speakeasy.generateSecret({
+      name: `YourAppName (${req.user.email})`,
+    });
+    req.user.twoFactor.tempSecret = secret.base32;
+    await req.user.save();
+    qrcode.toDataURL(secret.otpauth_url, (err, data_url) => {
+      if (err) {
+        return res.status(500).json({ message: 'Error generating QR code' });
+      }
+      res.json({ qrCodeUrl: data_url });
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+const verifyTwoFactorToken = async (req, res) => {
+  const { token } = req.body;
+  const user = req.user;
+  try {
+    const verified = speakeasy.totp.verify({
+      secret: user.twoFactor.tempSecret,
+      encoding: 'base32',
+      token: token,
+    });
+    if (verified) {
+      user.twoFactor.secret = user.twoFactor.tempSecret;
+      user.twoFactor.tempSecret = undefined;
+      user.twoFactor.isVerified = true;
+      await user.save();
+      res.json({ message: '2FA enabled successfully' });
+    } else {
+      res.status(400).json({ message: 'Invalid 2FA token' });
+    }
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+const validateTwoFactorToken = async (req, res) => {
+  const { token, userId } = req.body;
+  try {
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    const verified = speakeasy.totp.verify({
+      secret: user.twoFactor.secret,
+      encoding: 'base32',
+      token: token,
+    });
+    if (verified) {
+      const accessToken = generateAccessToken(user._id);
+      const refreshToken = generateRefreshToken(user._id);
+      setTokenCookies(res, accessToken, refreshToken);
+      res.status(200).json({
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      });
+    } else {
+      res.status(400).json({ message: 'Invalid 2FA token' });
+    }
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+const forgotPassword = async (req, res) => {
+  let user;
+  try {
+    user = await User.findOne({ email: req.body.email });
+    if (!user) {
+      return res.status(200).json({ status: 'success', message: 'If a user with that email exists, a token has been sent.' });
+    }
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    user.passwordResetToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+    user.passwordResetExpires = Date.now() + 60 * 60 * 1000;
+    await user.save({ validateBeforeSave: false });
+    const resetURL = `http://localhost:3000/reset-password/${resetToken}`;
+    console.log('--- PASSWORD RESET LINK (FOR TESTING) ---');
+    console.log(resetURL);
+    console.log('-----------------------------------------');
+    res.status(200).json({ status: 'success', message: 'Token sent to email!' });
+  } catch (err) {
+    if (user) {
+      user.passwordResetToken = undefined;
+      user.passwordResetExpires = undefined;
+      await user.save({ validateBeforeSave: false });
+    }
+    res.status(500).json({ message: 'There was an error. Try again later.' });
+  }
+};
+
+const resetPassword = async (req, res) => {
+  try {
+    const hashedToken = crypto.createHash('sha256').update(req.params.token).digest('hex');
+    const user = await User.findOne({
+      passwordResetToken: hashedToken,
+      passwordResetExpires: { $gt: Date.now() }
+    });
+    if (!user) {
+      return res.status(400).json({ message: 'Token is invalid or has expired' });
+    }
+    user.password = req.body.password;
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+    await user.save();
+    res.status(200).json({ status: 'success', message: 'Password reset successfully.' });
+  } catch (err) {
+    res.status(500).json({ message: 'Error resetting password.' });
+  }
+};
 
 const generateAccessToken = (userId) => {
   return jwt.sign({ userId }, process.env.JWT_ACCESS_SECRET, { expiresIn: '15m' });
@@ -55,15 +174,23 @@ const loginUser = async (req, res) => {
   const user = await User.findOne({ email });
 
   if (user && (await user.matchPassword(password))) {
-    const accessToken = generateAccessToken(user._id);
-    const refreshToken = generateRefreshToken(user._id);
-    setTokenCookies(res, accessToken, refreshToken);
-    res.status(200).json({
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      
-    });
+    if (user.twoFactor && user.twoFactor.isVerified) {
+      return res.status(200).json({
+        message: 'Please enter your 2FA token.',
+        twoFactorRequired: true,
+        userId: user._id,
+      });
+    } else {
+      const accessToken = generateAccessToken(user._id);
+      const refreshToken = generateRefreshToken(user._id);
+      setTokenCookies(res, accessToken, refreshToken);
+      res.status(200).json({
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      });
+    }
   } else {
     res.status(401).json({ message: 'Invalid email or password' });
   }
@@ -126,4 +253,5 @@ const getUserProfile = async (req, res) => {
 
 
 
-export { registerUser, loginUser, logoutUser, getUserProfile, refreshAccessToken };
+export { registerUser, loginUser, logoutUser, getUserProfile, 
+         refreshAccessToken, generateTwoFactorSecret, verifyTwoFactorToken, validateTwoFactorToken, forgotPassword, resetPassword, };
