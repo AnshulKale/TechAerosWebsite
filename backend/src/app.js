@@ -5,6 +5,9 @@ import { refreshAuth } from './middleware/authMiddleware.js';
 
 import authRoutes from './routes/authRoutes.js';
 import productRoutes from './routes/productRoutes.js';
+import categoryRoutes from './routes/categoryRoutes.js';
+import attributeFieldRoutes from './routes/attributeFieldRoutes.js'; // <-- IMPORT IT
+import storeRoutes from './routes/storeRoutes.js';
 
 const app = express();
 
@@ -25,5 +28,8 @@ app.get('/', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/attributes', attributeFieldRoutes); // <-- USE IT
+app.use('/api/stores', storeRoutes); // <-- USE IT
 
 export default app;

@@ -17,35 +17,37 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const checkUserIsLoggedIn = async () => {
       try {
-        // Use the persistent HttpOnly cookie to get the user's profile
         const response = await api.get('/auth/profile');
         if (response.data) {
-          setUser(response.data); // If successful, set the user state
+          setUser(response.data);
         }
       } catch (error) {
-        // If it fails, it just means no one is logged in
         setUser(null);
       } finally {
-        // We're done checking, so we can now show the app
         setLoading(false);
       }
     };
 
     checkUserIsLoggedIn();
-  }, []); // The empty array [] ensures this runs only once
+  }, []);
 
-  /**
-   * Used by login/register pages to manually set the user state
-   * after a successful API call, without needing a page refresh.
-   */
   const manualLogin = (userData) => {
     setUser(userData);
   };
 
-  /**
-   * Clears the user state and redirects to the login page.
-   * The backend handles clearing the HttpOnly cookies.
-   */
+  // --- THIS IS THE RESTORED FUNCTION ---
+  const register = async (name, username, email, password) => {
+    try {
+      const response = await api.post('/auth/register', { name, username, email, password });
+      setUser(response.data); // Set user state after successful registration
+      router.push('/dashboard'); // Redirect to the dashboard
+    } catch (error) {
+      console.error("Registration failed:", error);
+      // Re-throw the error so the register page's form can catch it and display a message
+      throw error;
+    }
+  };
+
   const logout = async () => {
     try {
       await api.post('/auth/logout');
@@ -53,7 +55,6 @@ export const AuthProvider = ({ children }) => {
       router.push('/login');
     } catch (error) {
       console.error("Logout failed:", error);
-      // Even if the API call fails, force a local logout
       setUser(null);
       router.push('/login');
     }
@@ -64,13 +65,13 @@ export const AuthProvider = ({ children }) => {
     user,
     isAuthenticated: !!user,
     loading,
-    manualLogin, // Expose the manual login function
+    manualLogin,
+    register, // <-- Add the register function here
     logout,
   };
 
   return (
     <AuthContext.Provider value={value}>
-      {/* Don't render the app until we've finished the initial user check */}
       {!loading && children}
     </AuthContext.Provider>
   );

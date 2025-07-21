@@ -4,10 +4,37 @@ const productSchema = new mongoose.Schema({
   name: { type: String, required: true },
   slug: { type: String, required: true, unique: true },
   description: { type: String, required: true },
-  price: { type: Number, required: true },
-  category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: false },
-  store: { type: mongoose.Schema.Types.ObjectId, ref: 'Store', required: true },
+  price: { type: Number, required: true, default: 0 },
   isPublished: { type: Boolean, default: false },
+  tags: [String],
+  license: { type: String, default: 'Standard' },
+  
+  // File & Image URLs from R2
+  images: [String], 
+  productFiles: [{
+    fileName: String,
+    filePath: String, // R2 Key
+    fileSize: Number,
+    version: { type: String, default: '1.0' } 
+  }],
+
+  // Relational Links
+  category: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Category',
+    required: true
+  },
+  store: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Store',
+    required: true
+  },
+
+  // Dynamic Technical Details
+  attributes: {
+    type: Map,
+    of: mongoose.Schema.Types.Mixed
+  }
 }, { timestamps: true });
 
 const Product = mongoose.model('Product', productSchema);

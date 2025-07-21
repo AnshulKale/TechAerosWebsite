@@ -1,0 +1,79 @@
+import Category from '../models/categoryModel.js';
+import AttributeField from '../models/attributeFieldModel.js';
+
+// @desc   Fetch all categories
+// @route  GET /api/categories
+// @access Public
+const getCategories = async (req, res) => {
+  try {
+    const categories = await Category.find({ parent: null }); // Fetch only top-level categories
+    // In a real app, you might want to populate sub-categories recursively
+    res.json(categories);
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc   Fetch filters for a specific category
+// @route  GET /api/categories/:slug/filters
+// @access Public
+const getCategoryFilters = async (req, res) => {
+  // --- DEBUGGING STEP 1 ---
+  // Let's see what parameters Express is actually giving us from the URL.
+  console.log('--- getCategoryFilters CONTROLLER HIT ---');
+  console.log('Received params:', req.params);
+
+  try {
+    const slug = req.params.slug;
+    if (!slug) {
+      console.log('Error: No slug parameter was provided in the URL.');
+      return res.status(400).json({ message: 'Category slug is required' });
+    }
+
+    console.log(`Searching for category with slug: '${slug}'`);
+    const category = await Category.findOne({ slug: slug });
+
+    // --- DEBUGGING STEP 2 ---
+    // Let's see what the database query returns.
+    if (!category) {
+      console.log('Database Result: Category not found.');
+      return res.status(404).json({ message: 'Category not found' });
+    }
+    console.log('Database Result: Found category:', category.name);
+
+    // Now, we populate
+    await category.populate('applicableAttributes');
+    
+    console.log('Sending filters:', category.applicableAttributes);
+    res.json(category.applicableAttributes);
+
+  } catch (error) {
+    console.error('--- CATCH BLOCK ERROR ---', error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+const createCategory = async (req, res) => {
+  try {
+    const { name, slug, parent, applicableAttributes } = req.body;
+
+    const categoryExists = await Category.findOne({ slug });
+    if (categoryExists) {
+      return res.status(400).json({ message: 'Category with that slug already exists' });
+    }
+
+    const category = new Category({
+      name,
+      slug,
+      parent: parent || null,
+      applicableAttributes,
+    });
+
+    const createdCategory = await category.save();
+    res.status(201).json(createdCategory);
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error', error: error.message });
+  }
+};
+
+export { getCategories, getCategoryFilters, createCategory };

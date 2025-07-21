@@ -197,7 +197,9 @@ const setTokenCookies = (res, accessToken, refreshToken) => {
 
 const loginUser = async (req, res) => {
   const { email, password } = req.body;
-  const user = await User.findOne({ email });
+  const lowerCaseEmail = email.toLowerCase(); // <-- ADD THIS LINE
+
+  const user = await User.findOne({ email : lowerCaseEmail }); // <-- USE lowerCaseEmail HERE
 
   if (user && (await user.matchPassword(password))) {
     // Re-enable the 2FA check
@@ -229,6 +231,22 @@ const loginUser = async (req, res) => {
 
 const registerUser = async (req, res) => {
   // ... (logic to create user) ...
+  // Add 'username' to the destructured properties
+  const { name, username, email, password } = req.body; 
+  const userExists = await User.findOne({ email: email.toLowerCase() });
+  // You should also check if the username is taken
+  const usernameExists = await User.findOne({ username });
+
+  if (userExists) {
+    return res.status(400).json({ message: 'A user with that email already exists.' });
+  }
+
+  if (usernameExists) {
+    return res.status(400).json({ message: 'That username is already taken.' });
+  }
+
+  // Add 'username' when creating the new user
+  const user = await User.create({ name, username, email, password });
   
   if (user) {
     const accessToken = generateAccessToken(user._id);
@@ -241,7 +259,9 @@ const registerUser = async (req, res) => {
       name: user.name,
       email: user.email,
     });
-  } // ...
+  } else {
+    res.status(400).json({ message: 'Invalid user data' });
+  }
 };
 
 const logoutUser = (req, res) => {

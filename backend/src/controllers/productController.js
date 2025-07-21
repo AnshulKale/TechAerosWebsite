@@ -1,45 +1,80 @@
 import Product from '../models/productModel.js';
-import Store from '../models/storeModel.js'; // We'll need this later
+import Category from '../models/categoryModel.js';
+import Store from '../models/storeModel.js';
 
 /**
- * @ desc   Fetch all published products
- * @ route  GET /api/products
- * @ access Public
+ * @desc   Fetch products with filtering, sorting, and pagination
+ * @route  GET /api/products
+ * @access Public
  */
 const getProducts = async (req, res) => {
   try {
-    const products = await Product.find({ isPublished: true });
-    res.status(200).json(products);
+    const limit = parseInt(req.query.limit) || 25;
+    const page = parseInt(req.query.page) || 1;
+
+    const query = { isPublished: true };
+    if (req.query.category) {
+      const category = await Category.findOne({ slug: req.query.category });
+      if (category) {
+        query.category = category._id;
+      }
+    }
+    // Future filters for price, attributes, etc., would be added here
+
+    const products = await Product.find(query)
+      .limit(limit)
+      .skip((page - 1) * limit);
+
+    const totalProducts = await Product.countDocuments(query);
+
+    res.json({
+      products,
+      currentPage: page,
+      totalPages: Math.ceil(totalProducts / limit),
+      hasNextPage: page * limit < totalProducts,
+    });
   } catch (error) {
     res.status(500).json({ message: 'Server Error' });
   }
 };
 
 /**
- * @ desc   Create a new product
- * @ route  POST /api/products
- * @ access Private/Admin
+ * @desc   Create a new product
+ * @route  POST /api/products
+ * @access Private/Admin
  */
 const createProduct = async (req, res) => {
   try {
-    // When you have multiple sellers, you'll get the store ID from the logged-in user
-    // const store = await Store.findOne({ owner: req.user._id });
-    // if (!store) {
-    //   return res.status(404).json({ message: 'Admin user does not have a store.' });
-    // }
+    const { 
+      name, 
+      description, 
+      price, 
+      category,
+      tags,
+      attributes,
+      license,
+      coverImage,
+      productFiles
+    } = req.body;
 
-    const { name, description, price, category } = req.body;
+    const store = await Store.findOne({ owner: req.user._id });
+    if (!store) {
+      return res.status(404).json({ message: 'User does not have a store to add products to.' });
+    }
 
-    // For now, let's assume you have manually created a Store and Category in your DB
-    // and you are using their IDs here.
     const product = new Product({
       name,
-      slug: name.toLowerCase().split(' ').join('-'), // Basic slug generation
+      slug: name.toLowerCase().replace(/\s+/g, '-').slice(0, 50), // Basic slugify
       description,
-      price, // Expecting price in cents
-      category, // You'll send the ObjectId of the Category from Postman
-      store: '687784e8a71a4c40bde5673b', // TODO: Replace with your actual Store ObjectId
-      isPublished: true, // Let's publish it immediately for testing
+      price,
+      category,
+      store: store._id,
+      tags,
+      attributes,
+      license,
+      coverImage,
+      productFiles,
+      isPublished: true, // Auto-publish for now
     });
 
     const createdProduct = await product.save();
@@ -49,4 +84,6 @@ const createProduct = async (req, res) => {
   }
 };
 
+
+// This is the corrected export statement that includes both functions
 export { getProducts, createProduct };
