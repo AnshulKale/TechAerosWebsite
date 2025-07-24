@@ -30,7 +30,7 @@ const productSchema = new mongoose.Schema({
     required: true
   },
 
-  // Dynamic Technical Details
+  // Dynamic Technical Details 
   attributes: {
     type: Map,
     of: mongoose.Schema.Types.Mixed

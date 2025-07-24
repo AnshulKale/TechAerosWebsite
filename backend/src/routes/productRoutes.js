@@ -1,12 +1,14 @@
 import express from 'express';
-import { getProducts, createProduct } from '../controllers/productController.js';
+import { getProducts, createDraftProduct, updateProductDetails } from '../controllers/productController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// Chaining the route handlers for the same path '/'
 router.route('/')
-  .get(getProducts) // Anyone can view products
-  .post(protect, admin, createProduct); // Only logged-in admins can create products
+  .get(getProducts)
+  .post(protect, admin, createDraftProduct);
+
+router.route('/:id')
+  .patch(protect, admin, updateProductDetails);
 
 export default router;

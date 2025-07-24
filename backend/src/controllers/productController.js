@@ -1,89 +1,110 @@
 import Product from '../models/productModel.js';
-import Category from '../models/categoryModel.js';
 import Store from '../models/storeModel.js';
+import Category from '../models/categoryModel.js';
+
+/**
+ * @desc   Create an initial "draft" of the product to get a unique ID
+ * @route  POST /api/products
+ * @access Private/Admin
+ */
+export const createDraftProduct = async (req, res) => {
+  try {
+    const { name, category } = req.body;
+    if (!name || !category) {
+      return res.status(400).json({ message: 'Product name and category are required to create a draft.' });
+    }
+
+    const store = await Store.findOne({ owner: req.user._id });
+    if (!store) {
+      return res.status(404).json({ message: 'User does not have a store.' });
+    }
+
+    const product = new Product({
+      name,
+      slug: name.toLowerCase().replace(/\s+/g, '-').slice(0, 50) + '-' + Date.now(), // Ensure slug is unique for drafts
+      category,
+      store: store._id,
+      isPublished: false, // Always starts as an unpublished draft
+      description: 'Draft description', // Placeholder
+    });
+
+    const createdProduct = await product.save();
+    res.status(201).json(createdProduct);
+  } catch (error) {
+    res.status(400).json({ message: 'Draft product creation failed', error: error.message });
+  }
+};
+
+/**
+ * @desc   Update the product with all details after files are uploaded
+ * @route  PATCH /api/products/:id
+ * @access Private/Admin
+ */
+export const updateProductDetails = async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    const store = await Store.findById(product.store);
+    if (store.owner.toString() !== req.user._id.toString()) {
+      return res.status(401).json({ message: 'Not authorized to update this product' });
+    }
+
+    const { description, price, tags, attributes, images, productFiles, isPublished, license } = req.body;
+    
+    product.description = description;
+    product.price = price;
+    product.tags = tags;
+    product.attributes = attributes;
+    product.images = images;
+    product.productFiles = productFiles;
+    product.license = license;
+    product.isPublished = isPublished;
+
+    const updatedProduct = await product.save();
+    res.json(updatedProduct);
+
+  } catch (error) {
+    res.status(400).json({ message: 'Product update failed', error: error.message });
+  }
+};
 
 /**
  * @desc   Fetch products with filtering, sorting, and pagination
  * @route  GET /api/products
  * @access Public
  */
-const getProducts = async (req, res) => {
+export const getProducts = async (req, res) => {
   try {
     const limit = parseInt(req.query.limit) || 25;
     const page = parseInt(req.query.page) || 1;
-
     const query = { isPublished: true };
+
     if (req.query.category) {
       const category = await Category.findOne({ slug: req.query.category });
       if (category) {
         query.category = category._id;
       }
     }
-    // Future filters for price, attributes, etc., would be added here
 
     const products = await Product.find(query)
       .limit(limit)
       .skip((page - 1) * limit);
 
     const totalProducts = await Product.countDocuments(query);
+    const hasNextPage = page * limit < totalProducts;
 
     res.json({
       products,
       currentPage: page,
       totalPages: Math.ceil(totalProducts / limit),
-      hasNextPage: page * limit < totalProducts,
+      hasNextPage,
+      totalProducts,
     });
   } catch (error) {
     res.status(500).json({ message: 'Server Error' });
   }
 };
 
-/**
- * @desc   Create a new product
- * @route  POST /api/products
- * @access Private/Admin
- */
-const createProduct = async (req, res) => {
-  try {
-    const { 
-      name, 
-      description, 
-      price, 
-      category,
-      tags,
-      attributes,
-      license,
-      coverImage,
-      productFiles
-    } = req.body;
-
-    const store = await Store.findOne({ owner: req.user._id });
-    if (!store) {
-      return res.status(404).json({ message: 'User does not have a store to add products to.' });
-    }
-
-    const product = new Product({
-      name,
-      slug: name.toLowerCase().replace(/\s+/g, '-').slice(0, 50), // Basic slugify
-      description,
-      price,
-      category,
-      store: store._id,
-      tags,
-      attributes,
-      license,
-      coverImage,
-      productFiles,
-      isPublished: true, // Auto-publish for now
-    });
-
-    const createdProduct = await product.save();
-    res.status(201).json(createdProduct);
-  } catch (error) {
-    res.status(400).json({ message: 'Product creation failed', error: error.message });
-  }
-};
-
-
-// This is the corrected export statement that includes both functions
-export { getProducts, createProduct };
