@@ -1,38 +1,43 @@
 'use client';
 
-import { useState } from 'react';
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { UploadCloud, X } from 'lucide-react'; // Import icons
+import { Button } from "@/components/ui/button";
+import { UploadCloud, X } from 'lucide-react';
 
-export default function FileUpload() {
-  const [files, setFiles] = useState([]);
+// This component now receives its state from the parent page
+export default function FileUpload({ productFiles, onFilesChange }) {
 
   const handleFileChange = (event) => {
     const selectedFiles = Array.from(event.target.files);
     
-    // Create new file objects and add them to the existing state
     const newFileObjects = selectedFiles.map(file => ({
-      id: Date.now() + Math.random(), // Unique ID for the key
+      id: Date.now() + Math.random(),
       fileObject: file,
       name: file.name,
       extension: file.name.split('.').pop(),
       version: '1.0'
     }));
 
-    setFiles(prev => [...prev, ...newFileObjects]);
+    // "Lift the state up" by calling the function passed from the parent
+    onFilesChange([...productFiles, ...newFileObjects]);
   };
 
   const handleRemoveFile = (idToRemove) => {
-    setFiles(prev => prev.filter(file => file.id !== idToRemove));
+    // Tell the parent to update the state by removing the file
+    onFilesChange(productFiles.filter(file => file.id !== idToRemove));
+  };
+
+  const handleVersionChange = (id, newVersion) => {
+    onFilesChange(productFiles.map(file => 
+      file.id === id ? { ...file, version: newVersion } : file
+    ));
   };
 
   return (
     <div className="grid gap-2">
       <Label>Product Files</Label>
       
-      {/* The new Dropzone UI */}
       <Label 
         htmlFor="product-files-upload" 
         className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted"
@@ -47,18 +52,22 @@ export default function FileUpload() {
         <Input 
           id="product-files-upload" 
           type="file" 
-          className="hidden" // The actual input is hidden
+          className="hidden"
           multiple
           onChange={handleFileChange}
         />
       </Label>
 
-      {/* The multi-column list of uploaded files */}
       <div className="mt-4 space-y-2">
-        {files.map((file) => (
+        {productFiles.map((file) => (
           <div key={file.id} className="grid grid-cols-[1fr,120px,80px,auto] gap-4 p-2 border rounded-md items-center">
             <span className="truncate font-medium">{file.name}</span>
-            <Input placeholder="Version (e.g., 1.0)" defaultValue={file.version} className="h-8" />
+            <Input 
+              placeholder="Version (e.g., 1.0)" 
+              value={file.version} 
+              onChange={(e) => handleVersionChange(file.id, e.target.value)}
+              className="h-8" 
+            />
             <span className="text-sm text-muted-foreground uppercase justify-self-center">{file.extension}</span>
             <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveFile(file.id)}>
               <X className="h-4 w-4" />

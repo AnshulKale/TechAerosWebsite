@@ -45,7 +45,13 @@ const verifyTwoFactorToken = async (req, res) => {
       user.twoFactor.tempSecret = undefined; // Clear the temporary secret
       user.twoFactor.isVerified = true;
       await user.save();
-      res.json({ message: '2FA enabled successfully' });
+      res.json({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      twoFactor: user.twoFactor, // Include the updated 2FA status
+      });
     } else {
       res.status(400).json({ message: 'Invalid 2FA token' });
     }
@@ -135,6 +141,20 @@ const forgotPassword = async (req, res) => {
   }
 };
 
+const changePassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  
+  // User is available from the 'protect' middleware
+  const user = await User.findById(req.user._id);
+
+  if (user && (await user.matchPassword(currentPassword))) {
+    user.password = newPassword;
+    await user.save();
+    res.json({ message: 'Password updated successfully' });
+  } else {
+    res.status(401).json({ message: 'Invalid current password' });
+  }
+};
 
 const resetPassword = async (req, res) => {
   try {
@@ -327,4 +347,4 @@ const getUserProfile = async (req, res) => {
 
 
 export { registerUser, loginUser, logoutUser, getUserProfile, 
-         refreshAccessToken, generateTwoFactorSecret, verifyTwoFactorToken, validateTwoFactorToken, forgotPassword, resetPassword, };
+         refreshAccessToken, generateTwoFactorSecret, verifyTwoFactorToken, validateTwoFactorToken, forgotPassword, resetPassword, changePassword};

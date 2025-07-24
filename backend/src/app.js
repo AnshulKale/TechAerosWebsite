@@ -8,6 +8,7 @@ import productRoutes from './routes/productRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
 import attributeFieldRoutes from './routes/attributeFieldRoutes.js'; // <-- IMPORT IT
 import storeRoutes from './routes/storeRoutes.js';
+import uploadRoutes from './routes/uploadRoutes.js';
 
 const app = express();
 
@@ -31,5 +32,9 @@ app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/attributes', attributeFieldRoutes); // <-- USE IT
 app.use('/api/stores', storeRoutes); // <-- USE IT
+app.use('/api/uploads', uploadRoutes);
+
+
+
 
 export default app;
