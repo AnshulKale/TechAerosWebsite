@@ -75,48 +75,73 @@ export default function UploadPage() {
     setAttributes(prev => ({ ...prev, [fieldName]: value }));
   };
 
-const handleSubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
 
     try {
+        console.log("--- Starting Submission Process ---");
         // STEP 1: Create a draft product to get an ID
         const draftResponse = await api.post('/products', {
             name: productName,
             category: selectedCategory,
         });
         const product = draftResponse.data;
+        console.log("✅ Draft product created:", product);
 
         // STEP 2: Upload images to R2
         const uploadedImagePaths = [];
         for (const img of imageFiles) {
+            console.log("--- Preparing to upload IMAGE ---");
+            console.log("File object to be uploaded:", img);
+            console.log("Is it a valid File instance?", img.file instanceof File);
+            console.log("File name:", img.file.name);
+            console.log("File content type:", img.file.type);
+
             const { data: urlData } = await api.post('/uploads/generate-url', {
                 fileType: img.file.name.split('.').pop(),
                 productId: product._id,
                 fileCategory: 'media',
                 contentType: img.file.type,
             });
+            
+            console.log("📄 Received presigned URL data from backend:", urlData);
+            console.log("URL to upload to:", urlData.uploadUrl);
+
+            console.log("🚀 Attempting to PUT file to R2...");
             await fetch(urlData.uploadUrl, { method: 'PUT', body: img.file, headers: { 'Content-Type': img.file.type } });
+            console.log("✔️ Image upload successful for:", img.file.name);
+
             uploadedImagePaths.push(urlData.filePath);
         }
 
-        // --- THIS IS THE MISSING PART ---
         // STEP 2.5: Upload the main product files to R2
         const uploadedProductFiles = [];
         for (const pFile of productFiles) {
+             console.log("--- Preparing to upload PRODUCT FILE ---");
+            console.log("File object to be uploaded:", pFile);
+            console.log("Is it a valid File instance?", pFile.fileObject instanceof File);
+            console.log("File name:", pFile.name);
+            console.log("File content type:", pFile.fileObject.type);
+
             const { data: urlData } = await api.post('/uploads/generate-url', {
                 fileType: pFile.extension,
                 productId: product._id,
                 fileCategory: 'files',
                 contentType: pFile.fileObject.type,
             });
+
+            console.log("📄 Received presigned URL data from backend:", urlData);
+            console.log("URL to upload to:", urlData.uploadUrl);
+
             await fetch(urlData.uploadUrl, {
                 method: 'PUT',
                 body: pFile.fileObject,
                 headers: { 'Content-Type': pFile.fileObject.type },
             });
-            // Save the full metadata object for the database
+             console.log("✔️ Product file upload successful for:", pFile.name);
+
             uploadedProductFiles.push({
                 fileName: pFile.name,
                 filePath: urlData.filePath,
@@ -125,7 +150,8 @@ const handleSubmit = async (e) => {
             });
         }
         
-        // STEP 3: Update the product with all details, including the new file paths
+        // STEP 3: Update the product with all details
+        console.log("Updating final product details...");
         const finalProductData = {
             description,
             attributes,
@@ -133,11 +159,12 @@ const handleSubmit = async (e) => {
             tags,
             license: selectedLicense,
             images: uploadedImagePaths,
-            productFiles: uploadedProductFiles, // Now includes the real file data
+            productFiles: uploadedProductFiles,
             isPublished: true,
         };
         
         await api.patch(`/products/${product._id}`, finalProductData);
+        console.log("✅ Product published successfully!");
 
         router.push('/dashboard');
 
