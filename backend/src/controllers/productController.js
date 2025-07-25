@@ -1,7 +1,9 @@
 import Product from '../models/productModel.js';
 import Store from '../models/storeModel.js';
 import Category from '../models/categoryModel.js';
-
+import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { r2 } from '../config/r2.js';
 /**
  * @desc   Create an initial "draft" of the product to get a unique ID
  * @route  POST /api/products
@@ -105,6 +107,52 @@ export const getProducts = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+export const getProductBySlug = async (req, res) => {
+  try {
+    const product = await Product.findOne({ slug: req.params.slug })
+      .populate({
+        path: 'store',
+        select: 'name owner', // Select the store name and owner ID
+        populate: {
+          path: 'owner',
+          select: 'name' // From the owner, select their name
+        }
+      })
+      .populate('category', 'name'); // From the category, select its name
+
+    if (product) {
+      res.json(product);
+    } else {
+      res.status(404).json({ message: 'Product not found' });
+    }
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+export const generateDownloadUrl = async (req, res) => {
+  try {
+    const { filePath } = req.body;
+    if (!filePath) {
+      return res.status(400).json({ message: 'File path is required.' });
+    }
+
+    const command = new GetObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME,
+      Key: filePath,
+    });
+
+    // Generate the presigned URL, valid for 5 minutes
+    const downloadUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
+
+    res.json({ downloadUrl });
+
+  } catch (error) {
+    console.error("Error generating download URL:", error);
+    res.status(500).json({ message: 'Could not generate download URL' });
   }
 };
 
