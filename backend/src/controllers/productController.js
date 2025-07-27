@@ -82,10 +82,21 @@ export const updateProductDetails = async (req, res) => {
 
 export const getProducts = async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit) || 25;
+    const limit = parseInt(req.query.limit) || 20;
     const page = parseInt(req.query.page) || 1;
     // We only want to show published products on the homepage
     const query = { isPublished: true }; 
+
+    if (req.query.category) {
+      const category = await Category.findOne({ slug: req.query.category });
+      // If the category exists, add it to our search query
+      if (category) {
+        query.category = category._id;
+      } else {
+        // If the category slug is invalid, return no products
+        return res.json({ products: [], totalPages: 0, currentPage: 1 });
+      }
+    }
 
     // Find products and populate the category name
     const products = await Product.find(query)

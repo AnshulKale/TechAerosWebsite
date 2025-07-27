@@ -4,15 +4,17 @@
 
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
+import { useRouter, useParams } from 'next/navigation';
 
-// 1. Import the new components
+// Import the new components
 import ProductImageCarousel from '@/components/product/ProductImageCarousel';
 import ProductDetails from '@/components/product/ProductDetails';
 import CommentsSection from '@/components/product/CommentsSection';
 
 import { Button } from '@/components/ui/button';
 
-export default function ProductPage({ params }) {
+export default function ProductPage() {
+    const params = useParams(); // This is the correct way
     const [product, setProduct] = useState(null);
     const [viewableImageUrls, setViewableImageUrls] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -76,7 +78,7 @@ export default function ProductPage({ params }) {
                 <h1 className="text-4xl font-extrabold tracking-tight">{product.name}</h1>
             </div>
 
-            {/* 2. Use the ProductImageCarousel component */}
+            {/* Use the ProductImageCarousel component */}
             <ProductImageCarousel images={viewableImageUrls} />
 
             {/* --- Purchase Card --- */}
@@ -87,7 +89,7 @@ export default function ProductPage({ params }) {
                 </Button>
             </div>
 
-            {/* 3. Use the ProductDetails component */}
+            {/* Use the ProductDetails component */}
             <ProductDetails
                 description={product.description}
                 attributes={product.attributes}
@@ -99,7 +101,7 @@ export default function ProductPage({ params }) {
                 onDownload={handleDownload}
             />
 
-            {/* 4. Use the CommentsSection component */}
+            {/* Use the CommentsSection component */}
             <CommentsSection productId={product._id} />
         </div>
     );
