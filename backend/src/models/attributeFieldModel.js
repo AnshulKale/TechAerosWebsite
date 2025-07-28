@@ -6,7 +6,7 @@ const attributeFieldSchema = new mongoose.Schema({
   type: { 
     type: String, 
     required: true, 
-    enum: ['Slider', 'Checkbox', 'Select'] 
+    enum: ['Slider', 'Checkbox', 'Select', 'Text'] 
   },
   options: [String]
 });

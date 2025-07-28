@@ -197,7 +197,9 @@ const handleSubmit = async (e) => {
                     <div key={field._id} className="grid grid-cols-2 items-center">
                       <Label htmlFor={field.name}>{field.displayName}</Label>
                       {field.type === 'Number' && <Input id={field.name} type="number" onChange={(e) => handleAttributeChange(field.name, e.target.value)} />}
+                      {field.type === 'Text' && <Input id={field.name} type="text" onChange={(e) => handleAttributeChange(field.name, e.target.value)} />}
                       {field.type === 'Checkbox' && <Checkbox id={field.name} onCheckedChange={(checked) => handleAttributeChange(field.name, checked)} />}
+                      {/* Add a case for 'Select' here too */}
                     </div>
                   ))}
                 </div>
