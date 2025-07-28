@@ -6,7 +6,7 @@ import { refreshAuth } from './middleware/authMiddleware.js';
 import authRoutes from './routes/authRoutes.js';
 import productRoutes from './routes/productRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
-import attributeFieldRoutes from './routes/attributeFieldRoutes.js'; // <-- IMPORT IT
+import attributeFieldRoutes from './routes/attributeFieldRoutes.js'; 
 import storeRoutes from './routes/storeRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 

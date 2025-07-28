@@ -1,37 +1,53 @@
-import Link from "next/link";
-import scrollbarHide from 'tailwind-scrollbar-hide';
+'use client';
 
-// This is a placeholder ProductCard. You would style this to your liking.
-const ProductCard = ({ product }) => (
-  <div className="flex-shrink-0 w-64 mr-4 border rounded-lg p-4">
-    <div className="w-full h-32 bg-gray-200 rounded-md mb-2"></div>
-    <h3 className="font-semibold">{product.name}</h3>
-    <p>${product.price}</p>
-  </div>
-);
+import Link from "next/link";
+// 1. Import the real ProductCard component
+import ProductCard from './ProductCard'; 
+
+// 2. Import the Carousel component from shadcn/ui for a better UX
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 
 export default function ProductCarousel({ categoryName, products }) {
+  // Don't show the section if there are no products for the category
+  if (!products || products.length === 0) {
+    return null;
+  }
+
   return (
     <section className="my-12">
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-2xl font-bold">{categoryName}</h2>
-        <Link href={`/category/${categoryName.toLowerCase().replace(' ', '-')}`} className="text-sm font-semibold hover:underline">
+        <Link href={`/category/${categoryName.toLowerCase().replace(/\s+/g, '-')}`} className="text-sm font-semibold hover:underline">
           Show All
         </Link>
       </div>
       
-      {/* This is the container with the fade effect */}
-      <div className="relative">
-        <div className="flex overflow-x-auto pb-4 -mb-4 scrollbar-hide">
-          {products.map(product => (
-            <ProductCard key={product.id} product={product} />
+      <Carousel
+        opts={{
+          align: "start",
+          dragFree: true, // Allows for a smoother, momentum-based scroll
+        }}
+        className="w-full"
+      >
+        <CarouselContent className="-ml-4">
+          {products.map((product) => (
+            <CarouselItem key={product._id} className="basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
+              <div className="h-full">
+                {/* 3. Use the imported ProductCard and the correct key */}
+                <ProductCard product={product} />
+              </div>
+            </CarouselItem>
           ))}
-        </div>
-        {/* Left Fade */}
-        <div className="absolute top-0 left-0 h-full w-16 bg-gradient-to-r from-background to-transparent pointer-events-none"></div>
-        {/* Right Fade */}
-        <div className="absolute top-0 right-0 h-full w-16 bg-gradient-to-l from-background to-transparent pointer-events-none"></div>
-      </div>
+        </CarouselContent>
+        <CarouselPrevious className="hidden md:flex" />
+        <CarouselNext className="hidden md:flex" />
+      </Carousel>
     </section>
   );
 }
