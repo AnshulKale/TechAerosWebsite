@@ -1,22 +1,27 @@
-import { notFound } from 'next/navigation';
+'use client';
+
+import { useState, useEffect } from 'react';
+import { notFound, useParams } from 'next/navigation';
+
+// Lightbox imports
+import Lightbox from "yet-another-react-lightbox";
+import "yet-another-react-lightbox/styles.css";
+
+// UI component imports
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { Heart, Share2 } from "lucide-react";
+import { Heart, Share2, Star } from "lucide-react"; // Star icon is now imported
 
-// This is our data fetching function
+// Data fetching function
 async function getProduct(slug) {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/products/${slug}`, {
-      cache: 'no-store', // Use 'no-store' for development to always get fresh data
-    });
-
-    if (!res.ok) {
-      return null; // Handle not found or other errors
-    }
+    // Make sure your .env.local file has NEXT_PUBLIC_API_URL=http://localhost:5000
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/products/${slug}`);
+    if (!res.ok) return null;
     return res.json();
   } catch (error) {
     console.error("Failed to fetch product:", error);
@@ -24,101 +29,172 @@ async function getProduct(slug) {
   }
 }
 
-// This is now an async Server Component
-export default async function ProductPage({ params }) {
+export default function ProductPage() {
+  // FIX: Use the 'useParams' hook to get URL params in a Client Component
+  const params = useParams();
   const { slug } = params;
-  const product = await getProduct(slug);
+  
+  const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [openLightbox, setOpenLightbox] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
 
-  // If no product is found, show the 404 page
-  if (!product) {
-    notFound();
+  useEffect(() => {
+    const loadProduct = async () => {
+      setLoading(true);
+      const productData = await getProduct(slug);
+      if (productData) {
+        setProduct(productData);
+      } else {
+        notFound();
+      }
+      setLoading(false);
+    };
+    if (slug) { // Only run fetch if slug is available
+        loadProduct();
+    }
+  }, [slug]);
+
+  if (loading || !product) {
+    return <div>Loading Product...</div>;
   }
 
+  const lightboxSlides = product.images?.map(img => ({
+    src: `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${img}`
+  
+  }));
+
+
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
-        
-        {/* --- Left Column: Images & Details --- */}
-        <div className="lg:col-span-2">
-          <Carousel className="w-full rounded-lg overflow-hidden border">
-            <CarouselContent>
-              {/* Use real image paths from the database */}
-              {product.images && product.images.map((img, index) => (
-                <CarouselItem key={index}>
-                  <div className="aspect-video bg-muted flex items-center justify-center">
-                    {/* In production, you'd use your R2 public URL */}
-                    <img src={`https://0d82d0939782c66b67307a15b3e83883.r2.cloudflarestorage.com/${img}`} alt={`${product.name} image ${index + 1}`} className="w-full h-full object-cover" />
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <CarouselPrevious className="left-4" />
-            <CarouselNext className="right-4" />
-          </Carousel>
-
-          <div className="mt-12 space-y-10">
-            <div>
-              <h2 className="text-2xl font-bold border-b pb-2 mb-4">Description</h2>
-              <p className="text-muted-foreground leading-relaxed">{product.description}</p>
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold border-b pb-2 mb-4">Technical Details</h2>
-              <ul className="list-disc list-inside space-y-1 text-muted-foreground pt-4">
-                {/* Dynamically list attributes from the database */}
-                {product.attributes && Object.entries(product.attributes).map(([key, value]) => (
-                  <li key={key}><strong>{key}:</strong> {String(value)}</li>
+    <>
+      <div className="container mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
+          
+          <div className="lg:col-span-2">
+            <Carousel className="w-full rounded-lg overflow-hidden border">
+              <CarouselContent>
+                {product.images && product.images.map((imgPath, index) => (
+                  <CarouselItem key={index}>
+                    <button 
+                      type="button" 
+                      className="w-full h-full"
+                      onClick={() => {
+                        setLightboxIndex(index);
+                        setOpenLightbox(true);
+                      }}
+                    >
+                      <div className="aspect-video bg-muted flex items-center justify-center">
+                        <img 
+                          src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${imgPath}`} 
+                          alt={`${product.name} image ${index + 1}`} 
+                          className="w-full h-full object-cover" 
+                        />
+                      </div>
+                    </button>
+                  </CarouselItem>
                 ))}
-              </ul>
+              </CarouselContent>
+              <CarouselPrevious className="left-4" />
+              <CarouselNext className="right-4" />
+            </Carousel>
+
+            <div className="mt-12 space-y-10">
+              <div>
+                <h2 className="text-2xl font-bold border-b pb-2 mb-4">Description</h2>
+                <p className="text-muted-foreground leading-relaxed">{product.description}</p>
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold border-b pb-2 mb-4">Technical Details</h2>
+                <ul className="list-disc list-inside space-y-1 text-muted-foreground pt-4">
+                  {product.attributes && Object.entries(product.attributes).map(([key, value]) => (
+                    <li key={key}><strong>{key}:</strong> {String(value)}</li>
+                  ))}
+                </ul>
+              </div>
             </div>
-            {/* ... (Reviews section can be added later) ... */}
           </div>
-        </div>
-        
-        {/* --- Right Column: Purchase Panel --- */}
-        <div className="lg:col-span-1">
-          <div className="sticky top-24 space-y-6 lg:border-l lg:pl-8">
-            <h1 className="text-3xl lg:text-4xl font-bold">{product.name}</h1>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-center text-4xl font-bold text-primary">
-                  {product.price === 0 ? 'Free' : `$${(product.price / 100).toFixed(2)}`}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Button size="lg" className="w-full text-lg">Buy Now</Button>
-                <Button size="lg" variant="secondary" className="w-full text-lg">Add to Cart</Button>
-                <div className="flex items-center space-x-2">
-                  <Checkbox id="terms" required />
-                  <label htmlFor="terms" className="text-xs text-muted-foreground">
-                    I agree to the <a href="/terms" className="underline">Terms and Conditions</a>.
-                  </label>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-4">
-                  <Avatar>
-                    <AvatarImage src={product.store?.owner?.avatarUrl} />
-                    <AvatarFallback>{product.store?.owner?.name.substring(0,2)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="font-semibold">{product.store?.owner?.name}</p>
-                    <a href={`/store/${product.store?.slug}`} className="text-sm text-primary hover:underline">View Store</a>
+          
+          <div className="lg:col-span-1">
+            <div className="sticky top-24 space-y-6 lg:border-l lg:pl-8">
+              <div className="space-y-2">
+                <h1 className="text-3xl lg:text-4xl font-bold">{product.name}</h1>
+                <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-1">
+                    <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+                    {/* FIX: Added optional chaining (?.) for safety */}
+                    <span className="font-medium text-foreground">{product.stats?.rating}</span>
+                    <span>({product.stats?.reviews} ratings)</span>
                   </div>
+                  {/* FIX: Accessing creator name through the correct path with optional chaining */}
+                  <span>by <a href="#" className="font-medium text-primary hover:underline">{product.store?.owner?.name}</a></span>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+              
+              <Card>
+                <CardHeader>
+                  <CardTitle>Order Summary</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                   <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Price</span>
+                      <span>${(product.price / 100).toFixed(2)}</span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-4">
+                      <Button size="lg">Buy Now</Button>
+                      <Button size="lg" variant="secondary">Add to Cart</Button>
+                  </div>
+                </CardContent>
+              </Card>
 
-            <div className="flex justify-center gap-2">
-              <Button variant="outline" size="icon"><Heart className="h-4 w-4" /></Button>
-              <Button variant="outline" size="icon"><Share2 className="h-4 w-4" /></Button>
+              <Card>
+                <CardContent className="pt-6 text-sm">
+                  <div className="space-y-2">
+                     {/* FIX: Added optional chaining to prevent errors if technicalDetails is missing */}
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Version</span>
+                      <span className="font-medium">{product.technicalDetails?.version}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">License</span>
+                      <a href="/licenses" className="font-medium underline hover:text-primary">{product.technicalDetails?.license}</a>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="flex items-center gap-4">
+                    <Avatar>
+                      <AvatarImage src={product.store?.owner?.avatarUrl} />
+                      <AvatarFallback>{product.store?.owner?.name?.substring(0,2)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="font-semibold">{product.store?.owner?.name}</p>
+                      <a href={`/store/${product.store?.slug}`} className="text-sm text-primary hover:underline">View Store</a>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="flex justify-center gap-2">
+                <Button variant="outline" size="icon"><Heart className="h-4 w-4" /></Button>
+                <Button variant="outline" size="icon"><Share2 className="h-4 w-4" /></Button>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+
+      <Lightbox
+        open={openLightbox}
+        close={() => setOpenLightbox(false)}
+        slides={lightboxSlides}
+        index={lightboxIndex}
+      />
+    </>
   );
 }

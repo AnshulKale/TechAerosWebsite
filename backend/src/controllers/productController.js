@@ -106,10 +106,10 @@ export const getProductBySlug = async (req, res) => {
     const product = await Product.findOne({ slug: req.params.slug })
       .populate({
         path: 'store',
-        select: 'name owner', // Select the store name and owner ID
+        select: 'name slug owner', // Get the store's details
         populate: {
-          path: 'owner',
-          select: 'name' // From the owner, select their name
+          path: 'owner', // --- NESTED POPULATE ---
+          select: 'name'  // From the store's owner, get their name
         }
       })
       .populate('category', 'name');
