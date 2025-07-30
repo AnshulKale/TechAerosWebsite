@@ -57,6 +57,7 @@ export default function ProductCard({ product }) {
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               // Use Tailwind classes for object-fit
               className="object-cover group-hover:scale-105 transition-transform duration-300"
+              priority
             />
             ) : (
               // This is a loading skeleton effect
