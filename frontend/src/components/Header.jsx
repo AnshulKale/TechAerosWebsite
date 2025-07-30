@@ -33,23 +33,23 @@ export default function Header() {
   }, [lastScrollY]);
 
   return (
-    <header className={`sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-transform duration-300 ${isVisible ? 'translate-y-0' : '-translate-y-full'}`}>
-      <div className="container flex h-16 items-center sm:justify-between">
+    <header className={`sticky top-0 z-50 w-full border-b border-gray-700 bg-gray-900 text-gray-300 transition-transform duration-300 ${isVisible ? 'translate-y-0' : '-translate-y-full'}`}>
+      <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Left Side: Brand */}
         <div className="flex gap-6 md:gap-10">
           <Link href="/" className="flex items-center space-x-2">
-            <span className="inline-block font-bold">TechAeros</span>
+            <span className="inline-block font-bold text-white">TechAeros</span>
           </Link>
         </div>
 
         {/* Middle: Search Bar */}
         <div className="flex flex-1 items-center justify-center px-8">
           <div className="relative w-full max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
             <Input
               type="search"
               placeholder="Search products..."
-              className="pl-10 h-10 rounded-full"
+              className="pl-10 h-10 rounded-full bg-gray-800 border-gray-600 text-white"
             />
           </div>
         </div>
@@ -105,7 +105,6 @@ export default function Header() {
               </DropdownMenu>
             </>
           ) : (
-            // --- RENDER THIS WHEN LOGGED OUT ---
             <div className="flex items-center space-x-2">
               <Button asChild><Link href="/login">Login</Link></Button>
               <Button variant="secondary" asChild><Link href="/register">Sign Up</Link></Button>
