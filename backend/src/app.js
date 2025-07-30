@@ -9,6 +9,8 @@ import categoryRoutes from './routes/categoryRoutes.js';
 import attributeFieldRoutes from './routes/attributeFieldRoutes.js'; 
 import storeRoutes from './routes/storeRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
+import seedRoutes from './routes/seedRoutes.js';
+
 
 const app = express();
 
@@ -33,6 +35,7 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/attributes', attributeFieldRoutes); // <-- USE IT
 app.use('/api/stores', storeRoutes); // <-- USE IT
 app.use('/api/uploads', uploadRoutes);
+app.use('/api/seed', seedRoutes); 
 
 
 

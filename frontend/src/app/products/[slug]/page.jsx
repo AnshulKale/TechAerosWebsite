@@ -47,7 +47,7 @@ export default async function ProductPage({ params }) {
                 <CarouselItem key={index}>
                   <div className="aspect-video bg-muted flex items-center justify-center">
                     {/* In production, you'd use your R2 public URL */}
-                    <img src={`YOUR_R2_PUBLIC_URL/${img}`} alt={`${product.name} image ${index + 1}`} className="w-full h-full object-cover" />
+                    <img src={`https://0d82d0939782c66b67307a15b3e83883.r2.cloudflarestorage.com/${img}`} alt={`${product.name} image ${index + 1}`} className="w-full h-full object-cover" />
                   </div>
                 </CarouselItem>
               ))}
