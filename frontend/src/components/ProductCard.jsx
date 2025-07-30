@@ -50,12 +50,15 @@ export default function ProductCard({ product }) {
           <div className="aspect-video w-full bg-muted relative">
             {coverImageUrl ? (
               <Image
-                src={coverImageUrl}
-                alt={product.name}
-                layout="fill"
-                objectFit="cover" // Ensures the image covers the area without distortion
-                className="group-hover:scale-105 transition-transform duration-300"
-              />
+              src={coverImageUrl}
+              alt={product.name}
+              fill // Use the modern 'fill' prop
+              // Add the 'sizes' prop to describe your responsive layout
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              // Use Tailwind classes for object-fit
+              className="object-cover group-hover:scale-105 transition-transform duration-300"
+              priority
+            />
             ) : (
               // This is a loading skeleton effect
               <div className="w-full h-full bg-gray-200 animate-pulse"></div>
