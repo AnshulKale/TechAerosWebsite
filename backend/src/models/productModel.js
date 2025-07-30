@@ -34,7 +34,14 @@ const productSchema = new mongoose.Schema({
   attributes: {
     type: Map,
     of: mongoose.Schema.Types.Mixed
-  }
+  },
+
+  stats: {
+    rating: { type: Number, default: 0 },
+    reviews: { type: Number, default: 0 },
+    sales: { type: Number, default: 0 },
+  },
+
 }, { timestamps: true });
 
 const Product = mongoose.model('Product', productSchema);
