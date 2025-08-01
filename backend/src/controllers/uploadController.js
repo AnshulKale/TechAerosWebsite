@@ -8,7 +8,7 @@ const randomFileName = (bytes = 16) => crypto.randomBytes(bytes).toString('hex')
 
 export const generateUploadUrl = async (req, res) => {
   try {
-    const { fileType, productId, fileCategory } = req.body;
+    const { fileType, uploadType, contextId } = req.body; // e.g., uploadType: 'storeBranding'
     
     const userStore = await Store.findOne({ owner: req.user._id });
     if (!userStore) {
@@ -16,7 +16,14 @@ export const generateUploadUrl = async (req, res) => {
     }
 
     const fileName = randomFileName();
-    const filePath = `stores/${userStore._id}/products/${productId}/${fileCategory}/${fileName}.${fileType}`;
+    let filePath;
+
+    // Create different paths based on the type of upload
+    if (uploadType === 'storeBranding') {
+      filePath = `stores/${userStore._id}/branding/${fileName}.${fileType}`;
+    } else { // Default to product media
+      filePath = `stores/${userStore._id}/products/${contextId}/media/${fileName}.${fileType}`;
+    }
 
     const command = new PutObjectCommand({
       Bucket: process.env.R2_BUCKET_NAME,
@@ -30,7 +37,6 @@ export const generateUploadUrl = async (req, res) => {
       uploadUrl: uploadUrl,
       filePath: filePath,
     });
-
   } catch (error) {
     console.error("Error generating upload URL:", error);
     res.status(500).json({ message: "Could not generate upload URL" });

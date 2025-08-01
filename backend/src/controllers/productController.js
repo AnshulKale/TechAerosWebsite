@@ -128,3 +128,28 @@ export const generateDownloadUrl = async (req, res) => {
     res.status(500).json({ message: 'Could not generate download URL' });
   }
 };
+
+
+/**
+ * @desc   Get all products for a specific store (for the dashboard)
+ * @route  GET /api/products/mystore/:storeId
+ * @access Private/Owner
+ */
+export const getMyStoreProducts = async (req, res) => {
+  try {
+    const { storeId } = req.params;
+
+    // First, verify the user owns this store
+    const store = await Store.findOne({ _id: storeId, owner: req.user._id });
+    if (!store) {
+      return res.status(401).json({ message: 'Not authorized to view these products.' });
+    }
+
+    // If they own the store, fetch all products for that store
+    const products = await Product.find({ store: storeId }).sort({ createdAt: -1 });
+    
+    res.json(products);
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
