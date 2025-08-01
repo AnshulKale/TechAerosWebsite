@@ -12,6 +12,7 @@ import uploadRoutes from './routes/uploadRoutes.js';
 import seedRoutes from './routes/seedRoutes.js';
 
 
+
 const app = express();
 
 app.use(cors({

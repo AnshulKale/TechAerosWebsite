@@ -76,4 +76,36 @@ const createCategory = async (req, res) => {
   }
 };
 
+export const getCategoryTree = async (req, res) => {
+  try {
+    const allCategories = await Category.find({});
+    
+    const categoryMap = new Map();
+    const categoryTree = [];
+
+    // First pass: create a map of all categories by their ID
+    allCategories.forEach(category => {
+      categoryMap.set(category._id.toString(), { ...category.toObject(), subcategories: [] });
+    });
+
+    // Second pass: build the tree structure
+    allCategories.forEach(category => {
+      if (category.parent) {
+        const parent = categoryMap.get(category.parent.toString());
+        if (parent) {
+          parent.subcategories.push(categoryMap.get(category._id.toString()));
+        }
+      } else {
+        // This is a top-level category
+        categoryTree.push(categoryMap.get(category._id.toString()));
+      }
+    });
+
+    res.json(categoryTree);
+  } catch (error) {
+    console.error("Error fetching category tree:", error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
 export { getCategories, getCategoryFilters, createCategory };
