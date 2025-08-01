@@ -60,7 +60,16 @@ export const getProducts = async (req, res) => {
   try {
     const limit = parseInt(req.query.limit) || 20;
     const page = parseInt(req.query.page) || 1;
-    const query = { isPublished: true };
+    
+    const query = { 
+      isPublished: true,
+      // --- THIS IS THE FIX ---
+      // This ensures we only fetch products that have a valid, existing category field.
+      // It will automatically ignore any documents with a missing or null category,
+      // preventing the .populate() command from crashing.
+      category: { $exists: true, $ne: null } 
+    };
+
     if (req.query.category) {
       const category = await Category.findOne({ slug: req.query.category });
       if (category) {
@@ -69,21 +78,25 @@ export const getProducts = async (req, res) => {
         return res.json({ products: [], totalPages: 0, currentPage: 1 });
       }
     }
+
     const products = await Product.find(query)
-      .populate('category', 'name slug')
+      .populate('category', 'name slug') // This will now only run on valid products
       .sort({ createdAt: -1 })
       .limit(limit)
       .skip((page - 1) * limit);
+
     const totalProducts = await Product.countDocuments(query);
-    const hasNextPage = page * limit < totalProducts;
+    const totalPages = Math.ceil(totalProducts / limit);
+
     res.json({
       products,
       currentPage: page,
-      totalPages: Math.ceil(totalProducts / limit),
-      hasNextPage,
+      totalPages,
       totalProducts,
     });
   } catch (error) {
+    // This catch block will now only be for unexpected server errors
+    console.error("Error fetching products:", error);
     res.status(500).json({ message: 'Server Error' });
   }
 };

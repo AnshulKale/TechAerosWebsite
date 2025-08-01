@@ -61,7 +61,10 @@ export default function ProductPage() {
 
   const lightboxSlides = product.images?.map(img => ({
     src: `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${img}`
+  
   }));
+
+
 
   return (
     <>
@@ -69,13 +72,25 @@ export default function ProductPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
           
           <div className="lg:col-span-2">
-            {/* Carousel and Image rendering (no changes here) */}
             <Carousel className="w-full rounded-lg overflow-hidden border">
               <CarouselContent>
                 {product.images && product.images.map((imgPath, index) => (
                   <CarouselItem key={index}>
-                    <button type="button" /* ... */ onClick={() => { /* ... */ }}>
-                      <img src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${imgPath}`} /* ... */ />
+                    <button 
+                      type="button" 
+                      className="w-full h-full"
+                      onClick={() => {
+                        setLightboxIndex(index);
+                        setOpenLightbox(true);
+                      }}
+                    >
+                      <div className="aspect-video bg-muted flex items-center justify-center">
+                        <img 
+                          src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${imgPath}`} 
+                          alt={`${product.name} image ${index + 1}`} 
+                          className="w-full h-full object-cover" 
+                        />
+                      </div>
                     </button>
                   </CarouselItem>
                 ))}
@@ -145,6 +160,21 @@ export default function ProductPage() {
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">License</span>
                       <a href="/licenses" className="font-medium underline hover:text-primary">{product.technicalDetails?.license}</a>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="flex items-center gap-4">
+                    <Avatar>
+                      <AvatarImage src={product.store?.owner?.avatarUrl} />
+                      <AvatarFallback>{product.store?.owner?.name?.substring(0,2)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="font-semibold">{product.store?.owner?.name}</p>
+                      <a href={`/store/${product.store?.slug}`} className="text-sm text-primary hover:underline">View Store</a>
                     </div>
                   </div>
                 </CardContent>
