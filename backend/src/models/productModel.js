@@ -24,6 +24,13 @@ const productSchema = new mongoose.Schema({
     ref: 'Category',
     required: true
   },
+  
+    subCategory: { // This is for the child category
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Category',
+    required: false // Optional, as not all main categories might have sub-categories
+  },
+
   store: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Store',

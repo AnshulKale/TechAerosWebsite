@@ -3,7 +3,7 @@ import User from '../models/userModel.js';
 
 // --- Re-add our helper functions here ---
 const generateAccessToken = (userId) => {
-  return jwt.sign({ userId }, process.env.JWT_ACCESS_SECRET, { expiresIn: '5s' }); // 5 seconds for testing
+  return jwt.sign({ userId }, process.env.JWT_ACCESS_SECRET, { expiresIn: '5m' }); // 5 seconds for testing
 };
 
 const generateRefreshToken = (userId) => {

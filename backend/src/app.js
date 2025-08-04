@@ -32,12 +32,10 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
-app.use('/api/attributes', attributeFieldRoutes); // <-- USE IT
-app.use('/api/stores', storeRoutes); // <-- USE IT
+app.use('/api/attributes', attributeFieldRoutes);
+app.use('/api/stores', storeRoutes); 
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/seed', seedRoutes); 
-
-
 
 
 export default app;

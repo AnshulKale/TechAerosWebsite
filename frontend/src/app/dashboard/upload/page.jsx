@@ -21,8 +21,11 @@ import FileUpload from '@/components/FileUpload';
 export default function UploadPage() {
   const [productName, setProductName] = useState('');
   const [description, setDescription] = useState('');
-  const [categories, setCategories] = useState([]);
+  const [allCategories, setAllCategories] = useState([]);
+  const [mainCategories, setMainCategories] = useState([]);
+  const [subCategories, setSubCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedSubCategory, setSelectedSubCategory] = useState('');
   const [selectedLicense, setSelectedLicense] = useState('');
   const [technicalFields, setTechnicalFields] = useState([]);
   const [attributes, setAttributes] = useState({});
@@ -39,8 +42,9 @@ export default function UploadPage() {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await api.get('/categories');
-        setCategories(response.data);
+        const response = await api.get('/categories/all');
+        setAllCategories(response.data);
+        setMainCategories(response.data.filter(cat => !cat.parent));
       } catch (err) { console.error("Failed to fetch categories", err); }
     };
     fetchCategories();
@@ -58,16 +62,27 @@ export default function UploadPage() {
 
   const handleCategoryChange = async (categoryId) => {
     setSelectedCategory(categoryId);
-    setAttributes({});
-    try {
-      const selectedCat = categories.find(c => c._id === categoryId);
-      if (selectedCat) {
+    setSelectedSubCategory('');
+    setTechnicalFields([]);
+    const children = allCategories.filter(cat => cat.parent === categoryId);
+    setSubCategories(children);
+    const selectedCat = allCategories.find(c => c._id === categoryId);
+    if (selectedCat && children.length === 0) {
+      try {
         const response = await api.get(`/categories/${selectedCat.slug}/filters`);
         setTechnicalFields(response.data);
-      }
-    } catch (err) {
-      console.error("Failed to fetch filters", err);
-      setTechnicalFields([]);
+      } catch (err) { console.error("Failed to fetch filters", err); }
+    }
+  };
+  
+  const handleSubCategoryChange = async (subCategoryId) => {
+    setSelectedSubCategory(subCategoryId);
+    const selectedSubCat = allCategories.find(c => c._id === subCategoryId);
+    if (selectedSubCat) {
+      try {
+        const response = await api.get(`/categories/${selectedSubCat.slug}/filters`);
+        setTechnicalFields(response.data);
+      } catch (err) { console.error("Failed to fetch filters", err); }
     }
   };
 
@@ -79,102 +94,50 @@ export default function UploadPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-
     try {
-        console.log("--- Starting Submission Process ---");
-        // STEP 1: Create a draft product to get an ID
-        const draftResponse = await api.post('/products', {
-            name: productName,
-            category: selectedCategory,
-        });
-        const product = draftResponse.data;
-        console.log("✅ Draft product created:", product);
+      // Create draft product first
+      const draftResponse = await api.post('/products', {
+        name: productName,
+        category: selectedCategory,
+      });
+      const product = draftResponse.data;
 
-        // STEP 2: Upload images to R2
-        const uploadedImagePaths = [];
-        for (const img of imageFiles) {
-            console.log("--- Preparing to upload IMAGE ---");
-            console.log("File object to be uploaded:", img);
-            console.log("Is it a valid File instance?", img.file instanceof File);
-            console.log("File name:", img.file.name);
-            console.log("File content type:", img.file.type);
+      // Upload files to R2
+      const uploadedImagePaths = [];
+      for (const img of imageFiles) {
+        const { data: urlData } = await api.post('/uploads/generate-url', { fileType: img.file.name.split('.').pop(), productId: product._id, fileCategory: 'media', contentType: img.file.type });
+        await fetch(urlData.uploadUrl, { method: 'PUT', body: img.file, headers: { 'Content-Type': img.file.type } });
+        uploadedImagePaths.push(urlData.filePath);
+      }
+      const uploadedProductFiles = [];
+      for (const pFile of productFiles) {
+        const { data: urlData } = await api.post('/uploads/generate-url', { fileType: pFile.extension, productId: product._id, fileCategory: 'files', contentType: pFile.fileObject.type });
+        await fetch(urlData.uploadUrl, { method: 'PUT', body: pFile.fileObject, headers: { 'Content-Type': pFile.fileObject.type } });
+        uploadedProductFiles.push({ fileName: pFile.name, filePath: urlData.filePath, fileSize: pFile.fileObject.size, version: pFile.version });
+      }
 
-            const { data: urlData } = await api.post('/uploads/generate-url', {
-                fileType: img.file.name.split('.').pop(),
-                productId: product._id,
-                fileCategory: 'media',
-                contentType: img.file.type,
-            });
-            
-            console.log("📄 Received presigned URL data from backend:", urlData);
-            console.log("URL to upload to:", urlData.uploadUrl);
-
-            console.log("🚀 Attempting to PUT file to R2...");
-            await fetch(urlData.uploadUrl, { method: 'PUT', body: img.file, headers: { 'Content-Type': img.file.type } });
-            console.log("✔️ Image upload successful for:", img.file.name);
-
-            uploadedImagePaths.push(urlData.filePath);
-        }
-
-        // STEP 2.5: Upload the main product files to R2
-        const uploadedProductFiles = [];
-        for (const pFile of productFiles) {
-             console.log("--- Preparing to upload PRODUCT FILE ---");
-            console.log("File object to be uploaded:", pFile);
-            console.log("Is it a valid File instance?", pFile.fileObject instanceof File);
-            console.log("File name:", pFile.name);
-            console.log("File content type:", pFile.fileObject.type);
-
-            const { data: urlData } = await api.post('/uploads/generate-url', {
-                fileType: pFile.extension,
-                productId: product._id,
-                fileCategory: 'files',
-                contentType: pFile.fileObject.type,
-            });
-
-            console.log("📄 Received presigned URL data from backend:", urlData);
-            console.log("URL to upload to:", urlData.uploadUrl);
-
-            await fetch(urlData.uploadUrl, {
-                method: 'PUT',
-                body: pFile.fileObject,
-                headers: { 'Content-Type': pFile.fileObject.type },
-            });
-             console.log("✔️ Product file upload successful for:", pFile.name);
-
-            uploadedProductFiles.push({
-                fileName: pFile.name,
-                filePath: urlData.filePath,
-                fileSize: pFile.fileObject.size,
-                version: pFile.version,
-            });
-        }
-        
-        // STEP 3: Update the product with all details
-        console.log("Updating final product details...");
-        const finalProductData = {
-            description,
-            attributes,
-            price: isFree ? 0 : price * 100,
-            tags,
-            license: selectedLicense,
-            images: uploadedImagePaths,
-            productFiles: uploadedProductFiles,
-            isPublished: true,
-        };
-        
-        await api.patch(`/products/${product._id}`, finalProductData);
-        console.log("✅ Product published successfully!");
-
-        router.push('/dashboard');
-
+      // Finalize product with all details
+      const finalProductData = {
+        description,
+        attributes,
+        price: isFree ? 0 : price * 100,
+        tags,
+        license: selectedLicense,
+        images: uploadedImagePaths,
+        productFiles: uploadedProductFiles,
+        isPublished: true,
+        subCategory: selectedSubCategory || null, // Add subCategory to the final data
+      };
+      
+      await api.patch(`/products/${product._id}`, finalProductData);
+      router.push('/dashboard');
     } catch (err) {
-        console.error("Submission Error:", err.response?.data || err);
-        setError(err.response?.data?.message || 'An error occurred during submission.');
+      console.error("Submission Error:", err.response?.data || err);
+      setError(err.response?.data?.message || 'An error occurred during submission.');
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
-};
+  };
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
@@ -187,14 +150,8 @@ export default function UploadPage() {
           <form onSubmit={handleSubmit} className="space-y-8">
             <section className="space-y-4">
               <h3 className="text-lg font-semibold border-b pb-2">Basic Information</h3>
-              <div className="grid gap-2">
-                <Label htmlFor="product-name">Product Name</Label>
-                <Input id="product-name" value={productName} onChange={(e) => setProductName(e.target.value)} required />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} required />
-              </div>
+              <div className="grid gap-2"><Label htmlFor="product-name">Product Name</Label><Input id="product-name" value={productName} onChange={(e) => setProductName(e.target.value)} required /></div>
+              <div className="grid gap-2"><Label htmlFor="description">Description</Label><Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} required /></div>
             </section>
             
             <section className="space-y-4">
@@ -205,29 +162,19 @@ export default function UploadPage() {
             
             <section className="space-y-4">
               <h3 className="text-lg font-semibold border-b pb-2">Details & Category</h3>
-              <div className="grid gap-2">
-                <Label>Category</Label>
-                <Select onValueChange={handleCategoryChange} required value={selectedCategory}>
-                  <SelectTrigger><SelectValue placeholder="Select a category..." /></SelectTrigger>
-                  <SelectContent>
-                    {categories.map(cat => (
-                      <SelectItem key={cat._id} value={cat._id}>{cat.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid gap-2"><Label>Main Category</Label><Select onValueChange={handleCategoryChange} required value={selectedCategory}><SelectTrigger><SelectValue placeholder="Select a main category..." /></SelectTrigger><SelectContent>{mainCategories.map(cat => (<SelectItem key={cat._id} value={cat._id}>{cat.name}</SelectItem>))}</SelectContent></Select></div>
+                
+                {subCategories.length > 0 && (
+                  <div className="grid gap-2"><Label>Sub-category</Label><Select onValueChange={handleSubCategoryChange} required value={selectedSubCategory}><SelectTrigger><SelectValue placeholder="Select a sub-category..." /></SelectTrigger><SelectContent>{subCategories.map(cat => (<SelectItem key={cat._id} value={cat._id}>{cat.name}</SelectItem>))}</SelectContent></Select></div>
+                )}
               </div>
               
-              {selectedCategory && technicalFields.length > 0 && (
+              {technicalFields.length > 0 && (
                 <div className="space-y-4 p-4 border rounded-md">
                   <h4 className="font-medium">Technical Details</h4>
                   {technicalFields.map(field => (
-                    <div key={field._id} className="grid grid-cols-2 items-center">
-                      <Label htmlFor={field.name}>{field.displayName}</Label>
-                      {field.type === 'Number' && <Input id={field.name} type="number" onChange={(e) => handleAttributeChange(field.name, e.target.value)} />}
-                      {field.type === 'Text' && <Input id={field.name} type="text" onChange={(e) => handleAttributeChange(field.name, e.target.value)} />}
-                      {field.type === 'Checkbox' && <Checkbox id={field.name} onCheckedChange={(checked) => handleAttributeChange(field.name, checked)} />}
-                      {/* Add a case for 'Select' here too */}
-                    </div>
+                    <div key={field._id} className="grid grid-cols-2 items-center"><Label htmlFor={field.name}>{field.displayName}</Label>{field.type === 'Number' && <Input id={field.name} type="number" onChange={(e) => handleAttributeChange(field.name, e.target.value)} />}{field.type === 'Text' && <Input id={field.name} type="text" onChange={(e) => handleAttributeChange(field.name, e.target.value)} />}{field.type === 'Checkbox' && <Checkbox id={field.name} onCheckedChange={(checked) => handleAttributeChange(field.name, checked)} />}</div>
                   ))}
                 </div>
               )}
@@ -235,57 +182,13 @@ export default function UploadPage() {
             
             <section className="space-y-4">
                <h3 className="text-lg font-semibold border-b pb-2">Pricing & Discovery</h3>
-               <div className="grid gap-2">
-                 <Label htmlFor="tags">Tags</Label>
-                 <Input id="tags" placeholder="Type a tag and press Enter..." value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={handleTagKeyDown} />
-                 <div className="flex flex-wrap gap-2 mt-2">
-                   {tags.map((tag, index) => (
-                     <div key={index} className="flex items-center bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm">
-                       <span>{tag}</span>
-                       <button type="button" onClick={() => removeTag(tag)} className="ml-2 text-muted-foreground hover:text-foreground">&times;</button>
-                     </div>
-                   ))}
-                 </div>
-               </div>
-
-               <div className="grid gap-6 sm:grid-cols-2 items-start">
-                 <div>
-                   <Label>Price</Label>
-                    <RadioGroup defaultValue="paid" className="mt-2" onValueChange={val => setIsFree(val === 'free')}>
-                      <div className="flex items-center space-x-2"><RadioGroupItem value="paid" id="paid" /><Label htmlFor="paid">Paid</Label></div>
-                      <div className="flex items-center space-x-2"><RadioGroupItem value="free" id="free" /><Label htmlFor="free">Free</Label></div>
-                    </RadioGroup>
-                 </div>
-                 {!isFree && (
-                    <div className="grid gap-2">
-                      <Label htmlFor="price-amount">Amount (USD)</Label>
-                      <Input id="price-amount" type="number" step="0.01" placeholder="29.99" value={price} onChange={e => setPrice(parseFloat(e.target.value) || 0)} />
-                    </div>
-                 )}
-               </div>
-
-               <div className="grid gap-2">
-                 <Label>License</Label>
-                 <Select required value={selectedLicense} onValueChange={setSelectedLicense}>
-                    <SelectTrigger><SelectValue placeholder="Select a license type..." /></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="Standard">Standard License</SelectItem>
-                        <SelectItem value="Extended">Extended Commercial License</SelectItem>
-                    </SelectContent>
-                 </Select>
-                 <p className="text-sm text-muted-foreground">
-                    Choose the license for this product. <Link href="/licenses" className="underline">Learn more</Link>.
-                 </p>
-               </div>
+               <div className="grid gap-2"><Label htmlFor="tags">Tags</Label><Input id="tags" placeholder="Type a tag and press Enter..." value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={handleTagKeyDown} /><div className="flex flex-wrap gap-2 mt-2">{tags.map((tag, index) => (<div key={index} className="flex items-center bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm"><span>{tag}</span><button type="button" onClick={() => removeTag(tag)} className="ml-2 text-muted-foreground hover:text-foreground">&times;</button></div>))}</div></div>
+               <div className="grid gap-6 sm:grid-cols-2 items-start"><div><Label>Price</Label><RadioGroup defaultValue="paid" className="mt-2" onValueChange={val => setIsFree(val === 'free')}><div className="flex items-center space-x-2"><RadioGroupItem value="paid" id="paid" /><Label htmlFor="paid">Paid</Label></div><div className="flex items-center space-x-2"><RadioGroupItem value="free" id="free" /><Label htmlFor="free">Free</Label></div></RadioGroup></div>{!isFree && (<div><Label htmlFor="price-amount">Amount (USD)</Label><Input id="price-amount" type="number" step="0.01" placeholder="29.99" value={price} onChange={e => setPrice(parseFloat(e.target.value) || 0)} /></div>)}</div>
+               <div className="grid gap-2"><Label>License</Label><Select required value={selectedLicense} onValueChange={setSelectedLicense}><SelectTrigger><SelectValue placeholder="Select a license type..." /></SelectTrigger><SelectContent><SelectItem value="Standard">Standard License</SelectItem><SelectItem value="Extended">Extended Commercial License</SelectItem></SelectContent></Select><p className="text-sm text-muted-foreground">Choose the license for this product. <Link href="/licenses" className="underline">Learn more</Link>.</p></div>
             </section>
             
             {error && <p className="text-sm text-red-500 text-center">{error}</p>}
-
-            <div className="flex justify-end">
-              <Button type="submit" size="lg" disabled={loading}>
-                {loading ? 'Publishing...' : 'Publish Product'}
-              </Button>
-            </div>
+            <div className="flex justify-end"><Button type="submit" size="lg" disabled={loading}>{loading ? 'Publishing...' : 'Publish Product'}</Button></div>
           </form>
         </CardContent>
       </Card>

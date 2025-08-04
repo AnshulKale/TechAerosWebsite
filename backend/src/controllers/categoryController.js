@@ -76,4 +76,18 @@ const createCategory = async (req, res) => {
   }
 };
 
-export { getCategories, getCategoryFilters, createCategory };
+/**
+ * @desc   Fetch all categories and sub-categories at once
+ * @route  GET /api/categories/all
+ * @access Public
+ */
+const getAllCategories = async (req, res) => {
+  try {
+    const categories = await Category.find({}); // Find all documents
+    res.json(categories);
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+export { getCategories, getCategoryFilters, createCategory, getAllCategories };
