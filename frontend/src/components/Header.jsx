@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Search, Bell, ShoppingCart, Upload } from 'lucide-react'; // Add Upload icon
-import { useAuth } from '@/context/AuthContext'; // Import the real auth hook
+import { Search, Bell, ShoppingCart, Upload } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
 
-// Shadcn UI Components
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,7 +13,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export default function Header() {
-  const { isAuthenticated, user, logout } = useAuth(); // Use the real auth state
+  const { isAuthenticated, user, logout } = useAuth();
+  const { itemCount } = useCart();
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
 
@@ -35,14 +36,12 @@ export default function Header() {
   return (
     <header className={`sticky top-0 z-50 w-full border-b border-gray-700 bg-gray-900 text-gray-300 transition-transform duration-300 ${isVisible ? 'translate-y-0' : '-translate-y-full'}`}>
       <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Left Side: Brand */}
         <div className="flex gap-6 md:gap-10">
           <Link href="/" className="flex items-center space-x-2">
             <span className="inline-block font-bold text-white">TechAeros</span>
           </Link>
         </div>
 
-        {/* Middle: Search Bar */}
         <div className="flex flex-1 items-center justify-center px-8">
           <div className="relative w-full max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -54,10 +53,8 @@ export default function Header() {
           </div>
         </div>
 
-        {/* Right Side: Actions & Profile */}
         <div className="flex items-center justify-end space-x-2 md:space-x-4">
           {isAuthenticated ? (
-            // --- RENDER THIS WHEN LOGGED IN ---
             <>
               <Button variant="ghost" size="icon" asChild>
                 <Link href="/dashboard/upload">
@@ -74,8 +71,15 @@ export default function Header() {
                 <PopoverContent className="w-80"><p>No new notifications.</p></PopoverContent>
               </Popover>
 
-              <Button variant="ghost" size="icon">
-                <ShoppingCart className="h-5 w-5" />
+              <Button variant="ghost" size="icon" className="relative" asChild>
+                <Link href="/cart">
+                  <ShoppingCart className="h-5 w-5" />
+                  {itemCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs text-white">
+                      {itemCount > 9 ? '9+' : itemCount}
+                    </span>
+                  )}
+                </Link>
               </Button>
 
               <Button variant="outline">Orders</Button>
