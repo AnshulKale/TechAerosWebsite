@@ -9,6 +9,8 @@ import { Separator } from '@/components/ui/separator';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
+import ProductCarousel from '@/components/ProductCarousel';
+import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"; // Import Pagination
 
 // A small component to handle fetching its own image
 const CartItemImage = ({ imagePath, alt }) => {
@@ -51,6 +53,47 @@ const CartItem = ({ item, onRemove }) => {
 
 export default function CartPage() {
   const { cartItems, removeFromCart, itemCount, cartTotal, clearCart } = useCart();
+  const [suggestedProducts, setSuggestedProducts] = useState([]);
+  
+  // --- NEW: Pagination State ---
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 30;
+
+  // --- NEW: Pagination Logic ---
+  const totalPages = Math.ceil(itemCount / itemsPerPage);
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentCartItems = cartItems.slice(indexOfFirstItem, indexOfLastItem);
+
+  const handlePageChange = (newPage) => {
+    if (newPage > 0 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+
+  // Fetch smart suggestions based on cart content
+  useEffect(() => {
+    const fetchSuggestions = async () => {
+      if (itemCount === 0) {
+        setSuggestedProducts([]);
+        return;
+      }
+      const categorySlugs = [...new Set(cartItems.map(item => item.category.slug))];
+      const excludeIds = cartItems.map(item => item._id);
+      try {
+        const params = new URLSearchParams({
+            categories: categorySlugs.join(','),
+            exclude: excludeIds.join(','),
+            limit: 12
+        });
+        const response = await api.get(`/products?${params.toString()}`);
+        setSuggestedProducts(response.data.products);
+      } catch (error) {
+        console.error("Failed to fetch suggested products:", error);
+      }
+    };
+    fetchSuggestions();
+  }, [cartItems, itemCount]);
 
   if (itemCount === 0) {
     return (
@@ -66,32 +109,60 @@ export default function CartPage() {
 
   return (
     <div className="container mx-auto py-8">
-      <h1 className="text-3xl font-bold mb-6">Your Shopping Cart</h1>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
         
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 space-y-12">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>My Cart ({itemCount} Items)</CardTitle>
               {itemCount > 0 && <Button variant="outline" size="sm" onClick={clearCart}>Clear All</Button>}
             </CardHeader>
             <CardContent className="divide-y">
-              {cartItems.map(item => (
+              {/* Display only the items for the current page */}
+              {currentCartItems.map(item => (
                 <CartItem key={item._id} item={item} onRemove={removeFromCart} />
               ))}
             </CardContent>
+            {/* --- NEW: Pagination for Cart Items --- */}
+            {totalPages > 1 && (
+              <CardFooter className="pt-6">
+                <Pagination>
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious href="#" onClick={(e) => { e.preventDefault(); handlePageChange(currentPage - 1); }} />
+                    </PaginationItem>
+                    <PaginationItem>
+                      <span className="px-4 text-sm">Page {currentPage} of {totalPages}</span>
+                    </PaginationItem>
+                    <PaginationItem>
+                      <PaginationNext href="#" onClick={(e) => { e.preventDefault(); handlePageChange(currentPage + 1); }} />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              </CardFooter>
+            )}
           </Card>
+
+          {suggestedProducts.length > 0 && (
+            <div>
+              <ProductCarousel 
+                categoryName="You Might Also Like" 
+                products={suggestedProducts} 
+              />
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-1">
-          <div className="lg:sticky lg:top-24"> {/* This makes the sidebar sticky */}
+          <div className="lg:sticky lg:top-24">
             <Card>
               <CardHeader>
                 <CardTitle>Order Summary</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Subtotal</span>
+                  {/* The total is still calculated from ALL items, not just the visible page */}
+                  <span>Subtotal ({itemCount} items)</span>
                   <span>${(cartTotal / 100).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">

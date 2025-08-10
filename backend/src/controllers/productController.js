@@ -69,25 +69,32 @@ export const getProducts = async (req, res) => {
     // --- Dynamic Filter Application ---
 
     // 1. Category Filter
-    if (req.query.category) {
+    // This handles both single category filtering and multi-category for suggestions
+    if (req.query.categories) {
+      const categorySlugs = req.query.categories.split(',');
+      const categories = await Category.find({ slug: { $in: categorySlugs } });
+      if (categories.length > 0) {
+        query.category = { $in: categories.map(c => c._id) };
+      }
+    } else if (req.query.category) {
       const category = await Category.findOne({ slug: req.query.category });
       if (category) {
-        // This logic now correctly filters by a specific subcategory if provided,
-        // or by a main category (including all its children) if a main category slug is given.
         const subcategories = await Category.find({ parent: category._id });
         const categoryIds = [category._id, ...subcategories.map(sub => sub._id)];
-        
-        // If the selected category has a parent, we are filtering by a subcategory.
-        // Otherwise, we filter by the main category and all its children.
         if (category.parent) {
              query.category = category._id;
         } else {
              query.category = { $in: categoryIds };
         }
-
       } else {
         return res.json({ products: [], totalPages: 0, currentPage: 1 });
       }
+    }
+
+    // NEW: Exclude certain products (e.g., items already in cart)
+    if (req.query.exclude) {
+        const excludeIds = req.query.exclude.split(',');
+        query._id = { $nin: excludeIds };
     }
 
     // 2. Price Filter
@@ -97,22 +104,17 @@ export const getProducts = async (req, res) => {
       if (req.query.price_max) query.price.$lte = parseInt(req.query.price_max, 10) * 100;
     }
 
-    // 3. Rating Filter (assumes a 'rating' field on your productModel)
+    // 3. Rating Filter
     if (req.query.rating) {
       query.rating = { $gte: parseInt(req.query.rating, 10) };
     }
 
     // 4. DYNAMIC ATTRIBUTE FILTERING
-    // This logic iterates over any other query params and treats them as attribute filters.
-    // e.g., ?polycount_min=10000&isRigged=true
     for (const key in req.query) {
-        if (['page', 'limit', 'sort', 'category', 'price_min', 'price_max', 'rating'].includes(key)) {
+        if (['page', 'limit', 'sort', 'category', 'categories', 'exclude', 'price_min', 'price_max', 'rating'].includes(key)) {
             continue; // Skip the reserved keys
         }
-
         const value = req.query[key];
-        
-        // Handle range queries (e.g., polycount_min, polycount_max)
         if (key.endsWith('_min')) {
             const attrName = key.replace('_min', '');
             const dbKey = `attributes.${attrName}`;
@@ -124,12 +126,10 @@ export const getProducts = async (req, res) => {
             if (!query[dbKey]) query[dbKey] = {};
             query[dbKey].$lte = parseInt(value, 10);
         } 
-        // Handle boolean queries (e.g., isRigged=true)
         else if (value === 'true' || value === 'false') {
             const dbKey = `attributes.${key}`;
             query[dbKey] = value === 'true';
         }
-        // Handle exact match queries (e.g., for 'Select' type attributes)
         else {
             const dbKey = `attributes.${key}`;
             query[dbKey] = value;
@@ -143,7 +143,18 @@ export const getProducts = async (req, res) => {
 
     // --- Execute Query ---
     const products = await Product.find(query)
+      // --- THIS IS THE ADDED CODE ---
+      // It populates the category AND the store/owner information
       .populate('category', 'name slug')
+      .populate({
+        path: 'store',
+        select: 'name slug',
+        populate: {
+          path: 'owner',
+          select: 'name'
+        }
+      })
+      // --- END OF ADDED CODE ---
       .sort(sortOption)
       .limit(limit)
       .skip((page - 1) * limit);

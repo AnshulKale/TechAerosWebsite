@@ -1,10 +1,7 @@
 'use client';
 
 import Link from "next/link";
-// 1. Import the real ProductCard component
-import ProductCard from './ProductCard'; 
-
-// 2. Import the Carousel component from shadcn/ui for a better UX
+import ProductCard from './ProductCard'; // It uses the same ProductCard for consistency
 import {
   Carousel,
   CarouselContent,
@@ -13,19 +10,26 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 
-export default function ProductCarousel({ categoryName, products }) {
-  // Don't show the section if there are no products for the category
+// Add a new prop `showViewAll` with a default value of true
+export default function ProductCarousel({ categoryName, products, showViewAll = true }) {
+  // If there are no products, don't render the section
   if (!products || products.length === 0) {
     return null;
   }
 
+  // Create a URL-safe slug for the link
+  const categorySlug = categoryName.toLowerCase().replace(/\s+/g, '-');
+
   return (
-    <section className="my-12">
-      <div className="flex justify-between items-center mb-4">
+    <section className="py-8">
+      <div className="flex justify-between items-center mb-6 px-1">
         <h2 className="text-2xl font-bold">{categoryName}</h2>
-        <Link href={`/category/${categoryName.toLowerCase().replace(/\s+/g, '-')}`} className="text-sm font-semibold hover:underline">
-          Show All
-        </Link>
+        {/* Conditionally render the "Show All" link based on the new prop */}
+        {showViewAll && (
+          <Link href={`/category/${categorySlug}`} className="text-sm font-semibold text-primary hover:underline">
+            Show All
+          </Link>
+        )}
       </div>
       
       <Carousel
@@ -37,14 +41,14 @@ export default function ProductCarousel({ categoryName, products }) {
       >
         <CarouselContent className="-ml-4">
           {products.map((product) => (
-            <CarouselItem key={product._id} className="basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
+            <CarouselItem key={product._id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5 pl-4">
               <div className="h-full">
-                {/* 3. Use the imported ProductCard and the correct key */}
                 <ProductCard product={product} />
               </div>
             </CarouselItem>
           ))}
         </CarouselContent>
+        {/* These buttons provide clear navigation on larger screens */}
         <CarouselPrevious className="hidden md:flex" />
         <CarouselNext className="hidden md:flex" />
       </Carousel>
