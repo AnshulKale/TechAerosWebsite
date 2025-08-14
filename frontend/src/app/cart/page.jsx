@@ -143,14 +143,14 @@ export default function CartPage() {
             )}
           </Card>
 
-          {suggestedProducts.length > 0 && (
+          {/* {suggestedProducts.length > 0 && (
             <div>
               <ProductCarousel 
                 categoryName="You Might Also Like" 
                 products={suggestedProducts} 
               />
             </div>
-          )}
+          )} */}
         </div>
 
         <div className="lg:col-span-1">
