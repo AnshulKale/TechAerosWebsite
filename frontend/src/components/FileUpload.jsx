@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { UploadCloud, X } from 'lucide-react';
 
 // This component now receives its state from the parent page
-export default function FileUpload({ productFiles, onFilesChange }) {
+export default function FileUpload({ productFiles, onFilesChange, existingFiles = [], onRemoveExisting }) {
 
   const handleFileChange = (event) => {
     const selectedFiles = Array.from(event.target.files);
@@ -58,7 +58,24 @@ export default function FileUpload({ productFiles, onFilesChange }) {
         />
       </Label>
 
+      {existingFiles.length > 0 && (
+        <div className="mt-4 space-y-2">
+          <h4 className="text-sm font-medium text-muted-foreground">Current Files:</h4>
+          {existingFiles.map((file) => (
+            <div key={file.filePath} className="grid grid-cols-[1fr,120px,80px,auto] gap-4 p-2 border rounded-md items-center">
+              <span className="truncate font-medium">{file.fileName}</span>
+              <Input placeholder="Version" defaultValue={file.version} className="h-8" />
+              <span className="text-sm text-muted-foreground uppercase justify-self-center">{file.fileName.split('.').pop()}</span>
+              <Button type="button" variant="ghost" size="icon" onClick={() => onRemoveExisting(file.filePath)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="mt-4 space-y-2">
+        {productFiles.length > 0 && <h4 className="text-sm font-medium text-muted-foreground">New Files to Upload:</h4>}
         {productFiles.map((file) => (
           <div key={file.id} className="grid grid-cols-[1fr,120px,80px,auto] gap-4 p-2 border rounded-md items-center">
             <span className="truncate font-medium">{file.name}</span>

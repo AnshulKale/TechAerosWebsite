@@ -1,28 +1,33 @@
 import Product from '../models/productModel.js';
 import Store from '../models/storeModel.js';
 import Category from '../models/categoryModel.js';
-import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, DeleteObjectCommand  } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2 } from '../config/r2.js';
 
 export const createDraftProduct = async (req, res) => {
   try {
-    const { name, category } = req.body;
-    if (!name || !category) {
-      return res.status(400).json({ message: 'Product name and category are required to create a draft.' });
+    // It now expects the storeId from the frontend
+    const { name, category, storeId } = req.body; 
+    if (!name || !category || !storeId) {
+      return res.status(400).json({ message: 'Name, category, and storeId are required.' });
     }
-    const store = await Store.findOne({ owner: req.user._id });
+
+    // Security Check: Verify the logged-in user owns the store they are uploading to
+    const store = await Store.findOne({ _id: storeId, owner: req.user._id });
     if (!store) {
-      return res.status(404).json({ message: 'User does not have a store.' });
+      return res.status(403).json({ message: 'Not authorized to add products to this store.' });
     }
+
     const product = new Product({
       name,
       slug: name.toLowerCase().replace(/\s+/g, '-').slice(0, 50) + '-' + Date.now(),
       category,
-      store: store._id,
+      store: store._id, // Use the verified storeId
       isPublished: false,
       description: 'Draft description',
     });
+
     const createdProduct = await product.save();
     res.status(201).json(createdProduct);
   } catch (error) {
@@ -40,15 +45,17 @@ export const updateProductDetails = async (req, res) => {
     if (store.owner.toString() !== req.user._id.toString()) {
       return res.status(401).json({ message: 'Not authorized to update this product' });
     }
-    const { description, price, tags, attributes, images, productFiles, isPublished, license } = req.body;
+    const { description, price, tags, attributes, images, productFiles, isPublished, license, subCategory  } = req.body;
     product.description = description;
     product.price = price;
     product.tags = tags;
     product.attributes = attributes;
     product.images = images;
+    product.thumbnailUrl = (req.body.images && req.body.images.length > 0) ? req.body.images[0] : product.thumbnailUrl;
     product.productFiles = productFiles;
     product.license = license;
     product.isPublished = isPublished;
+    product.subCategory = subCategory;
     const updatedProduct = await product.save();
     res.json(updatedProduct);
   } catch (error) {
@@ -164,5 +171,140 @@ export const getMyStoreProducts = async (req, res) => {
     res.json(products);
   } catch (error) {
     res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+/**
+ * @desc   Delete a product
+ * @route  DELETE /api/products/:id
+ * @access Private/Owner
+ */
+export const deleteProduct = async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    // Verify the user owns the store this product belongs to
+    const store = await Store.findById(product.store);
+    if (store.owner.toString() !== req.user._id.toString()) {
+      return res.status(401).json({ message: 'Not authorized to delete this product' });
+    }
+
+    // TODO: Add logic here to delete the associated files from your R2 bucket.
+
+    await product.deleteOne();
+    
+    res.json({ message: 'Product removed successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+/**
+ * @desc   Get a single product's details for editing
+ * @route  GET /api/products/:id/edit
+ * @access Private/Owner
+ */
+export const getProductForEdit = async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    // Verify ownership
+    const store = await Store.findById(product.store);
+    if (store.owner.toString() !== req.user._id.toString()) {
+      return res.status(401).json({ message: 'Not authorized to edit this product' });
+    }
+
+    res.json(product);
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+/**
+ * @desc   Delete a specific image from a product
+ * @route  DELETE /api/products/:id/images
+ * @access Private/Owner
+ */
+export const deleteProductImage = async (req, res) => {
+  try {
+    const { imagePath } = req.body; // The path of the image to delete
+    const product = await Product.findById(req.params.id);
+
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    // Verify ownership
+    const store = await Store.findById(product.store);
+    if (store.owner.toString() !== req.user._id.toString()) {
+      return res.status(401).json({ message: 'Not authorized' });
+    }
+
+    // 1. Delete the file from R2
+    const deleteCommand = new DeleteObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME,
+      Key: imagePath,
+    });
+    await r2.send(deleteCommand);
+
+    // 2. Remove the image path from the product's 'images' array in MongoDB
+    product.images = product.images.filter(img => img !== imagePath);
+    
+    // Also check if this was the thumbnail and clear it if so
+    if (product.thumbnailUrl === imagePath) {
+        product.thumbnailUrl = product.images[0] || ''; // Set to new first image or empty
+    }
+
+    await product.save();
+    
+    res.json({ message: 'Image deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error', error: error.message });
+  }
+};
+
+/**
+ * @desc   Delete a specific product file from a product
+ * @route  DELETE /api/products/:id/files
+ * @access Private/Owner
+ */
+export const deleteProductFile = async (req, res) => {
+  try {
+    const { filePath } = req.body; // The path of the file to delete
+    const product = await Product.findById(req.params.id);
+
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    // Verify ownership
+    const store = await Store.findById(product.store);
+    if (store.owner.toString() !== req.user._id.toString()) {
+      return res.status(401).json({ message: 'Not authorized' });
+    }
+
+    // 1. Delete the file from R2
+    const deleteCommand = new DeleteObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME,
+      Key: filePath,
+    });
+    await r2.send(deleteCommand);
+
+    // 2. Remove the file object from the product's 'productFiles' array
+    product.productFiles = product.productFiles.filter(file => file.filePath !== filePath);
+    
+    await product.save();
+    
+    res.json({ message: 'File deleted successfully', updatedFiles: product.productFiles });
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error', error: error.message });
   }
 };

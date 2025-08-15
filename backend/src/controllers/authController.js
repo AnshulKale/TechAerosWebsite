@@ -2,17 +2,16 @@ import User from '../models/userModel.js';
 import jwt from 'jsonwebtoken';
 import speakeasy from 'speakeasy';
 import qrcode from 'qrcode';
-import crypto from 'crypto';
 import sendEmail from '../utils/sendEmail.js';
 
-// --- Token Helpers ---
+//Token Helper Functions
 const generateAccessToken = (userId) => {
-  return jwt.sign({ userId }, process.env.JWT_ACCESS_SECRET, { expiresIn: '15m' });
+  return jwt.sign({ userId }, process.env.JWT_ACCESS_SECRET, {expiresIn: '15m'});
 };
 
 const generateRefreshToken = (userId) => {
-  return jwt.sign({ userId }, process.env.JWT_REFRESH_SECRET, { expiresIn: '7d' });
-};
+  return jwt.sign ({userId}, process.env.JWT_REFRESH_SECRET, {expiresIn: '7d'});
+}
 
 const setTokenCookies = (res, accessToken, refreshToken) => {
   res.cookie('accessToken', accessToken, {
@@ -30,46 +29,47 @@ const setTokenCookies = (res, accessToken, refreshToken) => {
 };
 
 
-// --- Controller Functions ---
+//Controller Functions
 
-export const registerUser = async (req, res) => {
-  const { name, username, email, password } = req.body;
-  try {
-    const userExists = await User.findOne({ email: email.toLowerCase() });
-    if (userExists) {
-      return res.status(400).json({ message: 'A user with that email already exists.' });
+//1 . Register User
+export const registerUser = async (req,res) => {
+  const {name, username, email, password} = req.body;
+  try{
+    const userExists = await User.findOne({email: email.toLowerCase()});
+    if(userExists){
+      return res.status(400).json({message: 'A user with that email already exists.'});
     }
-    const usernameExists = await User.findOne({ username });
-    if (usernameExists) {
-      return res.status(400).json({ message: 'That username is already taken.' });
+    const usernameExists = await User.findOne({username});
+    if(usernameExists){
+      return res.status(400).json({message: 'A user with that username already exists.'});
     }
-    const user = await User.create({ name, username, email, password });
-    if (user) {
+    const user = await User.create({ name, username, email, password});
+    if(user) {
       const accessToken = generateAccessToken(user._id);
       const refreshToken = generateRefreshToken(user._id);
       setTokenCookies(res, accessToken, refreshToken);
-      res.status(201).json({
+      res.status(200).json({
         _id: user._id,
         name: user.name,
         email: user.email,
         role: user.role,
       });
     } else {
-      res.status(400).json({ message: 'Invalid user data' });
+      res.status(400).json({ message: 'Invalid User Data'})
     }
   } catch (error) {
-     res.status(500).json({ message: 'Server Error', error: error.message });
+    res.status(500).json({ message: 'Server Error', error: error.message})
   }
 };
 
 export const loginUser = async (req, res) => {
   const { email, password } = req.body;
   const lowerCaseEmail = email.toLowerCase();
-  const user = await User.findOne({ email: lowerCaseEmail });
+  const user = await User.findOne({email: lowerCaseEmail});
 
-  if (user && (await user.matchPassword(password))) {
-    if (user.twoFactor && user.twoFactor.isVerified) {
-      return res.status(200).json({
+  if(user && (await User.matchPassword(password))){
+    if(user.twoFactor && user.twoFactor.isVerified == true){
+      res.status(200).json({
         message: 'Please enter your 2FA token.',
         twoFactorRequired: true,
         userId: user._id,
@@ -80,24 +80,23 @@ export const loginUser = async (req, res) => {
       setTokenCookies(res, accessToken, refreshToken);
       res.status(200).json({
         _id: user._id,
-        name: user.name,
-        email: user.email,
+        name: user.email,
         role: user.role,
       });
     }
-  } else {
-    res.status(401).json({ message: 'Invalid email or password' });
+  } else{
+    res.status(401).json({message: `Invalid Email or Password`});
   }
 };
 
-export const logoutUser = (req, res) => {
-  res.cookie('accessToken', '', { httpOnly: true, expires: new Date(0) });
-  res.cookie('refreshToken', '', { httpOnly: true, expires: new Date(0) });
-  res.status(200).json({ message: 'Logged out successfully' });
+export const logoutUser = async (req, res) => {
+  res.cookie('accessToken', '', {httpOnly: true, expires: new Date(0)});
+  res.cookie('refreshToken', '', {httpOnly: true, expires: new Date(0)});
+  res.status(200).json({message: 'User logged out Successfully'});
 };
 
-export const getUserProfile = async (req, res) => {
-  if (req.user) {
+export const getUserProfile = async(req,res) => {
+  if(req.user){
     res.json({
       _id: req.user._id,
       name: req.user.name,
@@ -105,21 +104,24 @@ export const getUserProfile = async (req, res) => {
       role: req.user.role,
       twoFactor: req.user.twoFactor,
     });
-  } else {
-    res.status(404).json({ message: 'User not found' });
+  }
+  else{
+    res.status(404).json({message: 'User not found'});
   }
 };
 
-export const refreshAccessToken = async (req, res) => {
+export const refreshAccessToken = async (req,res) => {
   const refreshToken = req.cookies.refreshToken;
-  if (!refreshToken) {
-    return res.status(401).json({ message: 'Not authorized, no refresh token' });
+  if(!refreshToken)
+  {
+    return res.status(401).json({message: 'Not authorized, User not found'});
   }
-  try {
+  try{
     const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
-    const user = await User.findById(decoded.userId);
-    if (!user) {
-      return res.status(401).json({ message: 'Not authorized, user not found' });
+    const user = findById(decoded.user_id);
+    if(!user)
+    {
+      res.status(401).json({message: 'Not authorized, User not found'});
     }
     const newAccessToken = generateAccessToken(user._id);
     res.cookie('accessToken', newAccessToken, {
@@ -135,18 +137,23 @@ export const refreshAccessToken = async (req, res) => {
 };
 
 export const generateTwoFactorSecret = async (req, res) => {
-  try {
-    const secret = speakeasy.generateSecret({ name: `TechAeros (${req.user.email})` });
+  try{
+    const secret = speakeasy.generateSecret({name: `TechAeros (${req.user.email})`});
     req.user.twoFactor.tempSecret = secret.base32;
     await req.user.save();
     qrcode.toDataURL(secret.otpauth_url, (err, data_url) => {
-      if (err) return res.status(500).json({ message: 'Error generating QR code' });
-      res.json({ qrCodeUrl: data_url });
-    });
-  } catch (error) {
-    res.status(500).json({ message: 'Server Error' });
+      if(err) {
+        return res.status(500).json({message: 'Error generating QR code'});
+      }
+      res.json({
+        qrCodeUrl: data_url,
+      })
+    })
+  } catch (err){
+    res.status(500).json({message: 'Server Error'});
   }
 };
+
 
 export const verifyTwoFactorToken = async (req, res) => {
   const { token } = req.body;

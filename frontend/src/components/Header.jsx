@@ -60,7 +60,7 @@ export default function Header() {
             // --- RENDER THIS WHEN LOGGED IN ---
             <>
               <Button variant="ghost" size="icon" asChild>
-                <Link href="/dashboard/upload">
+                <Link href="/dashboard/">
                   <Upload className="h-5 w-5" />
                 </Link>
               </Button>

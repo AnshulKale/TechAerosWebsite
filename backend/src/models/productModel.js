@@ -11,6 +11,7 @@ const productSchema = new mongoose.Schema({
   
   // File & Image URLs from R2
   images: [String], 
+  thumbnailUrl: { type: String, default: '' }, // Path to the small thumbnail image
   productFiles: [{
     fileName: String,
     filePath: String, // R2 Key
@@ -25,7 +26,7 @@ const productSchema = new mongoose.Schema({
     required: true
   },
   
-    subCategory: { // This is for the child category
+  subCategory: { // This is for the child category
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Category',
     required: false // Optional, as not all main categories might have sub-categories
