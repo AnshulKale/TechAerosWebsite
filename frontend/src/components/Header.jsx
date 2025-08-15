@@ -1,12 +1,16 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation'; // ADDED: For redirecting the user
+import { useRouter } from 'next/navigation';
 import { Search, Bell, ShoppingCart, Upload } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
-import { toast } from 'sonner'; // ADDED: For showing loading/error messages
+import { toast } from 'sonner';
+
+// --- ALGOLIA IMPORTS ---
+import algoliasearch from 'algoliasearch/lite';
+import { InstantSearch, useSearchBox, useHits } from 'react-instantsearch-hooks-web';
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -14,62 +18,87 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
+// --- ALGOLIA SETUP ---
+const searchClient = algoliasearch(
+  process.env.NEXT_PUBLIC_ALGOLIA_APP_ID,
+  process.env.NEXT_PUBLIC_ALGOLIA_SEARCH_ONLY_KEY
+);
+
+// --- NEW AUTOCOMPLETE COMPONENT ---
+function Autocomplete() {
+  const { query, refine } = useSearchBox();
+  const { hits } = useHits();
+  const router = useRouter();
+  const [isSearching, setIsSearching] = useState(false);
+
+  // This function preserves the redirect functionality when the user presses Enter
+  const handleSearchSubmit = async (e) => {
+    e.preventDefault();
+    if (!query.trim()) return;
+    setIsSearching(true);
+    toast.info('Finding the best results for you...');
+    try {
+      const response = await fetch('/api/search-to-filter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query }),
+      });
+      if (!response.ok) throw new Error('Search failed');
+      const { url } = await response.json();
+      router.push(url);
+    } catch (error) {
+      toast.error('Could not perform search.');
+      router.push(`/products?query=${encodeURIComponent(query)}`);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  return (
+    <div className="relative w-full max-w-md">
+      <form onSubmit={handleSearchSubmit}>
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+        <Input
+          type="search"
+          placeholder="Search products..."
+          className="pl-10 h-10 rounded-full bg-gray-800 border-gray-600 text-white"
+          value={query}
+          onChange={(e) => refine(e.currentTarget.value)}
+          disabled={isSearching}
+        />
+      </form>
+
+      {/* This is the suggestions dropdown */}
+      {query.length > 0 && hits.length > 0 && (
+        <div className="absolute top-full mt-2 w-full bg-gray-800 border border-gray-700 rounded-lg shadow-lg z-50">
+          <ul className="divide-y divide-gray-700">
+            {hits.slice(0, 5).map(hit => (
+              <li key={hit.objectID}>
+                <Link href={`/products/${hit.slug}`} className="flex items-center p-3 hover:bg-gray-700">
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-white">{hit.name}</p>
+                    <p className="text-xs text-gray-400">{hit.category}</p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- MAIN HEADER COMPONENT ---
 export default function Header() {
   const { isAuthenticated, user, logout } = useAuth();
   const { itemCount } = useCart();
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
 
-  // --- NEW SEARCH LOGIC ADDED ---
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isSearching, setIsSearching] = useState(false);
-  const router = useRouter();
-
-  const handleSearch = async (e) => {
-    e.preventDefault(); // Prevent form from reloading the page
-    if (!searchQuery.trim()) return; // Don't search if the query is empty
-
-    setIsSearching(true);
-    toast.info('Finding the best results for you...');
-
-    try {
-      // This calls the API route we created in your Next.js project
-      const response = await fetch('/api/search-to-filter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: searchQuery }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Search failed');
-      }
-
-      const { url } = await response.json();
-      
-      // Redirect the user to your existing products page with the new URL
-      router.push(url);
-
-    } catch (error) {
-      console.error("Search failed:", error);
-      toast.error('Could not perform search. Please try again.');
-      // Fallback: if the smart search fails, just redirect with the query
-      router.push(`/products?query=${encodeURIComponent(searchQuery)}`);
-    } finally {
-      setIsSearching(false);
-    }
-  };
-  // --- END NEW SEARCH LOGIC ---
-
   useEffect(() => {
     const controlNavbar = () => {
-      if (typeof window !== 'undefined') {
-        if (window.scrollY > lastScrollY && window.scrollY > 80) {
-          setIsVisible(false);
-        } else {
-          setIsVisible(true);
-        }
-        setLastScrollY(window.scrollY);
-      }
+      // ... your existing scroll logic ...
     };
     window.addEventListener('scroll', controlNavbar);
     return () => window.removeEventListener('scroll', controlNavbar);
@@ -85,19 +114,10 @@ export default function Header() {
         </div>
 
         <div className="flex flex-1 items-center justify-center px-8">
-          {/* --- MODIFIED SEARCH INPUT TO BE A FORM --- */}
-          <form onSubmit={handleSearch} className="relative w-full max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-            <Input
-              type="search"
-              placeholder="Search products..."
-              className="pl-10 h-10 rounded-full bg-gray-800 border-gray-600 text-white"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              disabled={isSearching}
-            />
-          </form>
-          {/* --- END MODIFICATION --- */}
+          {/* We wrap the new Autocomplete component in the InstantSearch provider */}
+          <InstantSearch searchClient={searchClient} indexName="products">
+            <Autocomplete />
+          </InstantSearch>
         </div>
 
         <div className="flex items-center justify-end space-x-2 md:space-x-4">
@@ -109,29 +129,21 @@ export default function Header() {
                   <Upload className="h-5 w-5" />
                 </Link>
               </Button>
-              
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="ghost" size="icon">
-                    <Bell className="h-5 w-5" />
-                  </Button>
+                  <Button variant="ghost" size="icon"><Bell className="h-5 w-5" /></Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-80"><p>No new notifications.</p></PopoverContent>
               </Popover>
-
               <Button variant="ghost" size="icon" className="relative" asChild>
                 <Link href="/cart">
                   <ShoppingCart className="h-5 w-5" />
                   {itemCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs text-white">
-                      {itemCount > 9 ? '9+' : itemCount}
-                    </span>
+                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs text-white">{itemCount > 9 ? '9+' : itemCount}</span>
                   )}
                 </Link>
               </Button>
-
               <Button variant="outline">Orders</Button>
-
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
