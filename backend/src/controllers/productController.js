@@ -77,10 +77,28 @@ export const getProducts = async (req, res) => {
       category: { $exists: true, $ne: null } 
     };
 
-    // --- Dynamic Filter Application ---
+    // --- SORTING AND PROJECTION LOGIC (THE FIX) ---
+    let sortOption = { createdAt: -1 }; // Default sort
+    let projection = {}; // Default projection (return all fields)
 
-    // 1. Category Filter
-    // This handles both single category filtering and multi-category for suggestions
+    // If a text search query exists, we MUST sort by relevance score.
+    if (req.query.query) {
+      query.$text = { $search: req.query.query };
+      // Tell MongoDB to calculate a relevance score for each result
+      projection = { score: { $meta: "textScore" } };
+      // Tell MongoDB to sort by that relevance score
+      sortOption = { score: { $meta: "textScore" } };
+    } 
+    // Otherwise, use the normal sorting from the URL
+    else if (req.query.sort === 'price-asc') {
+      sortOption = { price: 1 };
+    } else if (req.query.sort === 'price-desc') {
+      sortOption = { price: -1 };
+    }
+    // --- END OF FIX ---
+
+
+    // --- Dynamic Filter Application (Your existing code is unchanged) ---
     if (req.query.categories) {
       const categorySlugs = req.query.categories.split(',');
       const categories = await Category.find({ slug: { $in: categorySlugs } });
@@ -102,28 +120,24 @@ export const getProducts = async (req, res) => {
       }
     }
 
-    // NEW: Exclude certain products (e.g., items already in cart)
     if (req.query.exclude) {
         const excludeIds = req.query.exclude.split(',');
         query._id = { $nin: excludeIds };
     }
 
-    // 2. Price Filter
     if (req.query.price_min || req.query.price_max) {
       query.price = {};
       if (req.query.price_min) query.price.$gte = parseInt(req.query.price_min, 10) * 100;
       if (req.query.price_max) query.price.$lte = parseInt(req.query.price_max, 10) * 100;
     }
 
-    // 3. Rating Filter
     if (req.query.rating) {
       query.rating = { $gte: parseInt(req.query.rating, 10) };
     }
 
-    // 4. DYNAMIC ATTRIBUTE FILTERING
     for (const key in req.query) {
-        if (['page', 'limit', 'sort', 'category', 'categories', 'exclude', 'price_min', 'price_max', 'rating'].includes(key)) {
-            continue; // Skip the reserved keys
+        if (['page', 'limit', 'sort', 'category', 'categories', 'exclude', 'price_min', 'price_max', 'rating', 'query'].includes(key)) {
+            continue;
         }
         const value = req.query[key];
         if (key.endsWith('_min')) {
@@ -147,15 +161,8 @@ export const getProducts = async (req, res) => {
         }
     }
 
-    // --- Sorting ---
-    let sortOption = { createdAt: -1 };
-    if (req.query.sort === 'price-asc') sortOption = { price: 1 };
-    else if (req.query.sort === 'price-desc') sortOption = { price: -1 };
-
     // --- Execute Query ---
-    const products = await Product.find(query)
-      // --- THIS IS THE ADDED CODE ---
-      // It populates the category AND the store/owner information
+    const products = await Product.find(query, projection) // Pass the projection here
       .populate('category', 'name slug')
       .populate({
         path: 'store',
@@ -165,8 +172,7 @@ export const getProducts = async (req, res) => {
           select: 'name'
         }
       })
-      // --- END OF ADDED CODE ---
-      .sort(sortOption)
+      .sort(sortOption) // Pass the dynamic sort option here
       .limit(limit)
       .skip((page - 1) * limit);
 

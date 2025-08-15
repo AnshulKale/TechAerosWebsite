@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation'; // ADDED: For redirecting the user
 import { Search, Bell, ShoppingCart, Upload } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { toast } from 'sonner'; // ADDED: For showing loading/error messages
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -17,6 +19,46 @@ export default function Header() {
   const { itemCount } = useCart();
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
+
+  // --- NEW SEARCH LOGIC ADDED ---
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
+  const router = useRouter();
+
+  const handleSearch = async (e) => {
+    e.preventDefault(); // Prevent form from reloading the page
+    if (!searchQuery.trim()) return; // Don't search if the query is empty
+
+    setIsSearching(true);
+    toast.info('Finding the best results for you...');
+
+    try {
+      // This calls the API route we created in your Next.js project
+      const response = await fetch('/api/search-to-filter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: searchQuery }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Search failed');
+      }
+
+      const { url } = await response.json();
+      
+      // Redirect the user to your existing products page with the new URL
+      router.push(url);
+
+    } catch (error) {
+      console.error("Search failed:", error);
+      toast.error('Could not perform search. Please try again.');
+      // Fallback: if the smart search fails, just redirect with the query
+      router.push(`/products?query=${encodeURIComponent(searchQuery)}`);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+  // --- END NEW SEARCH LOGIC ---
 
   useEffect(() => {
     const controlNavbar = () => {
@@ -43,19 +85,25 @@ export default function Header() {
         </div>
 
         <div className="flex flex-1 items-center justify-center px-8">
-          <div className="relative w-full max-w-md">
+          {/* --- MODIFIED SEARCH INPUT TO BE A FORM --- */}
+          <form onSubmit={handleSearch} className="relative w-full max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
             <Input
               type="search"
               placeholder="Search products..."
               className="pl-10 h-10 rounded-full bg-gray-800 border-gray-600 text-white"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              disabled={isSearching}
             />
-          </div>
+          </form>
+          {/* --- END MODIFICATION --- */}
         </div>
 
         <div className="flex items-center justify-end space-x-2 md:space-x-4">
           {isAuthenticated ? (
             <>
+              {/* All your existing icons and logic are preserved */}
               <Button variant="ghost" size="icon" asChild>
                 <Link href="/dashboard/upload">
                   <Upload className="h-5 w-5" />

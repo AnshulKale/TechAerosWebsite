@@ -10,7 +10,9 @@ export default function AppliedFilters({ categoryTree }) {
   const searchParams = useSearchParams();
   const filters = Array.from(searchParams.entries());
 
-  const activeFilters = filters.filter(([key]) => key !== 'page' && key !== 'sort');
+  // --- THIS IS THE FIX ---
+  // We now also exclude the 'query' parameter from being displayed as a filter.
+  const activeFilters = filters.filter(([key]) => key !== 'page' && key !== 'sort' && key !== 'query');
 
   if (activeFilters.length === 0) return null;
 
@@ -23,14 +25,25 @@ export default function AppliedFilters({ categoryTree }) {
   };
 
   const clearAllFilters = () => {
-    router.push('/products');
+    const params = new URLSearchParams(searchParams);
+    // When clearing, we want to keep the original search query
+    const query = params.get('query');
+    if (query) {
+      router.push(`/products?query=${query}`);
+    } else {
+      router.push('/products');
+    }
   };
 
   const getCategoryName = (slug) => {
+    // This function might need adjustment if categoryTree is not available
+    if (!categoryTree || categoryTree.length === 0) return slug;
     for (const cat of categoryTree) {
         if (cat.slug === slug) return cat.name;
-        for (const sub of cat.subcategories) {
-            if (sub.slug === slug) return sub.name;
+        if (cat.subcategories) {
+            for (const sub of cat.subcategories) {
+                if (sub.slug === slug) return sub.name;
+            }
         }
     }
     return slug;
