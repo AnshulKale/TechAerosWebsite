@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, Bell, ShoppingCart, Upload } from 'lucide-react';
+import { Search, Bell, ShoppingCart, Upload, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { toast } from 'sonner';
@@ -24,14 +24,15 @@ const searchClient = algoliasearch(
   process.env.NEXT_PUBLIC_ALGOLIA_SEARCH_ONLY_KEY
 );
 
-// --- NEW AUTOCOMPLETE COMPONENT ---
+// --- UPDATED AUTOCOMPLETE COMPONENT ---
 function Autocomplete() {
   const { query, refine } = useSearchBox();
   const { hits } = useHits();
   const router = useRouter();
   const [isSearching, setIsSearching] = useState(false);
+  const [isSuggestionsVisible, setIsSuggestionsVisible] = useState(true); // 1. State to control visibility
+  const autocompleteRef = useRef(null); // 2. Ref to track the component's container
 
-  // This function preserves the redirect functionality when the user presses Enter
   const handleSearchSubmit = async (e) => {
     e.preventDefault();
     if (!query.trim()) return;
@@ -54,8 +55,27 @@ function Autocomplete() {
     }
   };
 
+  const clearSearch = () => {
+    refine('');
+  };
+
+  // 3. Effect to handle clicks outside the component
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (autocompleteRef.current && !autocompleteRef.current.contains(event.target)) {
+        setIsSuggestionsVisible(false);
+      }
+    }
+    // Bind the event listener
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      // Unbind the event listener on clean up
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [autocompleteRef]);
+
   return (
-    <div className="relative w-full max-w-md">
+    <div className="relative w-full max-w-md" ref={autocompleteRef}> {/* 4. Attach the ref */}
       <form onSubmit={handleSearchSubmit}>
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
         <Input
@@ -64,17 +84,31 @@ function Autocomplete() {
           className="pl-10 h-10 rounded-full bg-gray-800 border-gray-600 text-white"
           value={query}
           onChange={(e) => refine(e.currentTarget.value)}
+          onFocus={() => setIsSuggestionsVisible(true)} // 5. Show suggestions on focus
           disabled={isSearching}
         />
+        {query.length > 0 && (
+          <button
+            type="button"
+            onClick={clearSearch}
+            className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 hover:text-white"
+          >
+            <X />
+          </button>
+        )}
       </form>
 
-      {/* This is the suggestions dropdown */}
-      {query.length > 0 && hits.length > 0 && (
+      {/* 6. Use the visibility state to show/hide the dropdown */}
+      {isSuggestionsVisible && query.length > 0 && hits.length > 0 && (
         <div className="absolute top-full mt-2 w-full bg-gray-800 border border-gray-700 rounded-lg shadow-lg z-50">
           <ul className="divide-y divide-gray-700">
             {hits.slice(0, 5).map(hit => (
               <li key={hit.objectID}>
-                <Link href={`/products/${hit.slug}`} className="flex items-center p-3 hover:bg-gray-700">
+                <Link 
+                  href={`/products/${hit.slug}`} 
+                  className="flex items-center p-3 hover:bg-gray-700"
+                  onClick={() => setIsSuggestionsVisible(false)} // Hide on click
+                >
                   <div className="ml-3">
                     <p className="text-sm font-medium text-white">{hit.name}</p>
                     <p className="text-xs text-gray-400">{hit.category}</p>
@@ -89,7 +123,7 @@ function Autocomplete() {
   );
 }
 
-// --- MAIN HEADER COMPONENT ---
+// --- MAIN HEADER COMPONENT (UNCHANGED) ---
 export default function Header() {
   const { isAuthenticated, user, logout } = useAuth();
   const { itemCount } = useCart();
@@ -98,7 +132,14 @@ export default function Header() {
 
   useEffect(() => {
     const controlNavbar = () => {
-      // ... your existing scroll logic ...
+      if (typeof window !== 'undefined') {
+        if (window.scrollY > lastScrollY && window.scrollY > 80) {
+          setIsVisible(false);
+        } else {
+          setIsVisible(true);
+        }
+        setLastScrollY(window.scrollY);
+      }
     };
     window.addEventListener('scroll', controlNavbar);
     return () => window.removeEventListener('scroll', controlNavbar);
@@ -114,7 +155,6 @@ export default function Header() {
         </div>
 
         <div className="flex flex-1 items-center justify-center px-8">
-          {/* We wrap the new Autocomplete component in the InstantSearch provider */}
           <InstantSearch searchClient={searchClient} indexName="products">
             <Autocomplete />
           </InstantSearch>
@@ -123,11 +163,8 @@ export default function Header() {
         <div className="flex items-center justify-end space-x-2 md:space-x-4">
           {isAuthenticated ? (
             <>
-              {/* All your existing icons and logic are preserved */}
               <Button variant="ghost" size="icon" asChild>
-                <Link href="/dashboard/upload">
-                  <Upload className="h-5 w-5" />
-                </Link>
+                <Link href="/dashboard/upload"><Upload className="h-5 w-5" /></Link>
               </Button>
               <Popover>
                 <PopoverTrigger asChild>
@@ -138,9 +175,7 @@ export default function Header() {
               <Button variant="ghost" size="icon" className="relative" asChild>
                 <Link href="/cart">
                   <ShoppingCart className="h-5 w-5" />
-                  {itemCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs text-white">{itemCount > 9 ? '9+' : itemCount}</span>
-                  )}
+                  {itemCount > 0 && (<span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs text-white">{itemCount > 9 ? '9+' : itemCount}</span>)}
                 </Link>
               </Button>
               <Button variant="outline">Orders</Button>
