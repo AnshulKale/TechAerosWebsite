@@ -19,7 +19,6 @@ import { Heart, Share2, Star } from "lucide-react"; // Star icon is now imported
 // Data fetching function
 async function getProduct(slug) {
   try {
-    // Make sure your .env.local file has NEXT_PUBLIC_API_URL=http://localhost:5000
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/products/${slug}`);
     if (!res.ok) return null;
     return res.json();

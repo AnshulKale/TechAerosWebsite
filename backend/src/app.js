@@ -10,6 +10,8 @@ import attributeFieldRoutes from './routes/attributeFieldRoutes.js';
 import storeRoutes from './routes/storeRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import seedRoutes from './routes/seedRoutes.js';
+import syncRoutes from './routes/syncRoutes.js'; 
+
 
 
 const app = express();
@@ -36,6 +38,7 @@ app.use('/api/attributes', attributeFieldRoutes);
 app.use('/api/stores', storeRoutes); 
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/seed', seedRoutes); 
+app.use('/api/sync', syncRoutes);
 
 
 export default app;
