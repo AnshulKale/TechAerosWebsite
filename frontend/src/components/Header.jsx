@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation'; // ADDED: For redirecting the user
+import { useRouter } from 'next/navigation';
 import { Search, Bell, ShoppingCart, Upload } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import api from '@/lib/api'; // Add this import
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -19,22 +20,107 @@ export default function Header() {
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
 
-  // --- NEW SEARCH LOGIC ADDED ---
+  // Search and autocomplete state
   const [searchQuery, setSearchQuery] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const searchRef = useRef(null);
+  const suggestionsRef = useRef(null);
   const router = useRouter();
 
+  // Debounce hook for API calls
+  const useDebounce = (value, delay) => {
+    const [debouncedValue, setDebouncedValue] = useState(value);
+    useEffect(() => {
+      const handler = setTimeout(() => setDebouncedValue(value), delay);
+      return () => clearTimeout(handler);
+    }, [value, delay]);
+    return debouncedValue;
+  };
+
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
+
+  // Fetch suggestions when debounced query changes
+  useEffect(() => {
+    const fetchSuggestions = async () => {
+      if (debouncedSearchQuery.length < 2) {
+        setSuggestions([]);
+        setShowSuggestions(false);
+        return;
+      }
+
+      setIsLoadingSuggestions(true);
+      try {
+        const response = await api.get(`/products/suggestions?query=${encodeURIComponent(debouncedSearchQuery)}`);
+        setSuggestions(response.data.suggestions || []);
+        setShowSuggestions(true);
+      } catch (error) {
+        console.error('Failed to fetch suggestions:', error);
+        setSuggestions([]);
+      } finally {
+        setIsLoadingSuggestions(false);
+      }
+    };
+
+    fetchSuggestions();
+  }, [debouncedSearchQuery]);
+
+  // Handle search submission
   const handleSearch = (e) => {
-    e.preventDefault(); // Prevent the form from doing a full page reload
+    e.preventDefault();
+    setShowSuggestions(false);
     if (!searchQuery.trim()) {
-      // If the search is empty, just go to the main products page
       router.push('/products');
       return;
     }
-    // Redirect to the products page with the search query in the URL
     router.push(`/products?query=${encodeURIComponent(searchQuery)}`);
   };
-  // --- END NEW SEARCH LOGIC ---
 
+  // Handle suggestion click
+  const handleSuggestionClick = (suggestion) => {
+    setSearchQuery(suggestion);
+    setShowSuggestions(false);
+    router.push(`/products?query=${encodeURIComponent(suggestion)}`);
+  };
+
+  // Handle input change
+  const handleInputChange = (e) => {
+    setSearchQuery(e.target.value);
+    if (e.target.value.length < 2) {
+      setShowSuggestions(false);
+    }
+  };
+
+  // Handle clicks outside to close suggestions
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        searchRef.current && 
+        !searchRef.current.contains(event.target) &&
+        suggestionsRef.current &&
+        !suggestionsRef.current.contains(event.target)
+      ) {
+        setShowSuggestions(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Hide suggestions on escape key
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, []);
+
+  // Scroll behavior
   useEffect(() => {
     const controlNavbar = () => {
       if (typeof window !== 'undefined') {
@@ -60,24 +146,62 @@ export default function Header() {
         </div>
 
         <div className="flex flex-1 items-center justify-center px-8">
-          {/* --- MODIFIED SEARCH INPUT TO BE A FORM --- */}
-          <form onSubmit={handleSearch} className="relative w-full max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-            <Input
-              type="search"
-              placeholder="Search products..."
-              className="pl-10 h-10 rounded-full bg-gray-800 border-gray-600 text-white"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </form>
-          {/* --- END MODIFICATION --- */}
+          <div className="relative w-full max-w-md" ref={searchRef}>
+            <form onSubmit={handleSearch}>
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
+              <Input
+                type="search"
+                placeholder="Search products..."
+                className="pl-10 h-10 rounded-full bg-gray-800 border-gray-600 text-white"
+                value={searchQuery}
+                onChange={handleInputChange}
+                onFocus={() => {
+                  if (suggestions.length > 0 && searchQuery.length >= 2) {
+                    setShowSuggestions(true);
+                  }
+                }}
+                autoComplete="off"
+              />
+            </form>
+
+            {/* Autocomplete Suggestions */}
+            {showSuggestions && (
+              <div 
+                ref={suggestionsRef}
+                className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg shadow-lg z-50 max-h-64 overflow-y-auto"
+              >
+                {isLoadingSuggestions ? (
+                  <div className="p-3 text-center text-gray-400">
+                    <div className="animate-spin h-4 w-4 border-2 border-gray-400 border-t-transparent rounded-full mx-auto"></div>
+                  </div>
+                ) : suggestions.length > 0 ? (
+                  <ul>
+                    {suggestions.map((suggestion, index) => (
+                      <li key={index}>
+                        <button
+                          type="button"
+                          className="w-full text-left px-4 py-2 hover:bg-gray-700 text-white transition-colors duration-150 flex items-center gap-2"
+                          onClick={() => handleSuggestionClick(suggestion)}
+                        >
+                          <Search className="h-4 w-4 text-gray-400" />
+                          <span>{suggestion}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : searchQuery.length >= 2 && (
+                  <div className="p-3 text-center text-gray-400">
+                    No suggestions found
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center justify-end space-x-2 md:space-x-4">
           {isAuthenticated ? (
             <>
-              {/* All your existing icons and logic are preserved */}
               <Button variant="ghost" size="icon" asChild>
                 <Link href="/dashboard/upload">
                   <Upload className="h-5 w-5" />

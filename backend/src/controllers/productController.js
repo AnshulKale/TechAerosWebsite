@@ -212,3 +212,35 @@ export const generateDownloadUrl = async (req, res) => {
     res.status(500).json({ message: 'Could not generate download URL' });
   }
 };
+
+// --- NEW: autocomplete suggestions ---
+export const getSuggestions = async (req, res) => {
+  try {
+    const query = req.query.query;
+    if (!query || query.length < 2) {
+      return res.json({ suggestions: [] });
+    }
+
+    const results = await Product.aggregate([
+      {
+        $search: {
+          index: "default",
+          autocomplete: {
+            query,
+            path: "name",
+            fuzzy: { maxEdits: 1 }  // typo tolerance
+          }
+        }
+      },
+      { $limit: 5 },
+      { $project: { name: 1, _id: 0 } }
+    ]);
+
+    const suggestions = results.map(r => r.name);
+    res.json({ suggestions });
+
+  } catch (error) {
+    console.error("Error fetching suggestions:", error);
+    res.status(500).json({ message: "Server Error" });
+  }
+};
