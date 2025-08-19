@@ -71,123 +71,103 @@ export const getProducts = async (req, res) => {
   try {
     const limit = parseInt(req.query.limit) || 20;
     const page = parseInt(req.query.page) || 1;
-    
-    const query = { 
-      isPublished: true,
-      category: { $exists: true, $ne: null } 
-    };
 
-    // --- SORTING AND PROJECTION LOGIC (THE FIX) ---
-    let sortOption = { createdAt: -1 }; // Default sort
-    let projection = {}; // Default projection (return all fields)
+    const pipeline = [];
 
-    // If a text search query exists, we MUST sort by relevance score.
+    // --- 1. $search (only if query present) ---
     if (req.query.query) {
-      query.$text = { $search: req.query.query };
-      // Tell MongoDB to calculate a relevance score for each result
-      projection = { score: { $meta: "textScore" } };
-      // Tell MongoDB to sort by that relevance score
-      sortOption = { score: { $meta: "textScore" } };
-    } 
-    // Otherwise, use the normal sorting from the URL
-    else if (req.query.sort === 'price-asc') {
-      sortOption = { price: 1 };
-    } else if (req.query.sort === 'price-desc') {
-      sortOption = { price: -1 };
+      pipeline.push({
+        $search: {
+          index: "default",
+          compound: {
+            should: [
+              {
+                autocomplete: {
+                  query: req.query.query,
+                  path: "name",
+                  score: { boost: { value: 3 } }, // boost "name"
+                  fuzzy: { maxEdits: 1 }
+                }
+              },
+              {
+                text: {
+                  query: req.query.query,
+                  path: ["description", "tags"],
+                  fuzzy: { maxEdits: 1 }
+                }
+              }
+            ]
+          }
+        }
+      });
+
+      // Add score as numeric field so we can sort later
+      pipeline.push({ $addFields: { score: { $meta: "searchScore" } } });
     }
-    // --- END OF FIX ---
 
+    // --- 2. Filters ---
+    const matchStage = { isPublished: true };
 
-    // --- Dynamic Filter Application (Your existing code is unchanged) ---
-    if (req.query.categories) {
-      const categorySlugs = req.query.categories.split(',');
-      const categories = await Category.find({ slug: { $in: categorySlugs } });
-      if (categories.length > 0) {
-        query.category = { $in: categories.map(c => c._id) };
-      }
-    } else if (req.query.category) {
+    if (req.query.category) {
       const category = await Category.findOne({ slug: req.query.category });
       if (category) {
         const subcategories = await Category.find({ parent: category._id });
         const categoryIds = [category._id, ...subcategories.map(sub => sub._id)];
-        if (category.parent) {
-             query.category = category._id;
-        } else {
-             query.category = { $in: categoryIds };
-        }
+        matchStage.category = { $in: categoryIds };
       } else {
-        return res.json({ products: [], totalPages: 0, currentPage: 1 });
+        return res.json({ products: [], totalPages: 0, currentPage: 1, totalProducts: 0 });
       }
     }
 
-    if (req.query.exclude) {
-        const excludeIds = req.query.exclude.split(',');
-        query._id = { $nin: excludeIds };
-    }
-
     if (req.query.price_min || req.query.price_max) {
-      query.price = {};
-      if (req.query.price_min) query.price.$gte = parseInt(req.query.price_min, 10) * 100;
-      if (req.query.price_max) query.price.$lte = parseInt(req.query.price_max, 10) * 100;
+      matchStage.price = {};
+      if (req.query.price_min) matchStage.price.$gte = parseInt(req.query.price_min, 10) * 100;
+      if (req.query.price_max) matchStage.price.$lte = parseInt(req.query.price_max, 10) * 100;
     }
 
     if (req.query.rating) {
-      query.rating = { $gte: parseInt(req.query.rating, 10) };
+      matchStage.rating = { $gte: parseInt(req.query.rating, 10) };
     }
 
-    for (const key in req.query) {
-        if (['page', 'limit', 'sort', 'category', 'categories', 'exclude', 'price_min', 'price_max', 'rating', 'query'].includes(key)) {
-            continue;
-        }
-        const value = req.query[key];
-        if (key.endsWith('_min')) {
-            const attrName = key.replace('_min', '');
-            const dbKey = `attributes.${attrName}`;
-            if (!query[dbKey]) query[dbKey] = {};
-            query[dbKey].$gte = parseInt(value, 10);
-        } else if (key.endsWith('_max')) {
-            const attrName = key.replace('_max', '');
-            const dbKey = `attributes.${attrName}`;
-            if (!query[dbKey]) query[dbKey] = {};
-            query[dbKey].$lte = parseInt(value, 10);
-        } 
-        else if (value === 'true' || value === 'false') {
-            const dbKey = `attributes.${key}`;
-            query[dbKey] = value === 'true';
-        }
-        else {
-            const dbKey = `attributes.${key}`;
-            query[dbKey] = value;
-        }
+    pipeline.push({ $match: matchStage });
+
+    // --- 3. Sorting ---
+    let sortStage = { $sort: { createdAt: -1 } };
+    if (req.query.query) {
+      sortStage = { $sort: { score: -1 } }; // safe numeric sort
+    } else if (req.query.sort === "price-asc") {
+      sortStage = { $sort: { price: 1 } };
+    } else if (req.query.sort === "price-desc") {
+      sortStage = { $sort: { price: -1 } };
     }
+    pipeline.push(sortStage);
 
-    // --- Execute Query ---
-    const products = await Product.find(query, projection) // Pass the projection here
-      .populate('category', 'name slug')
-      .populate({
-        path: 'store',
-        select: 'name slug',
-        populate: {
-          path: 'owner',
-          select: 'name'
-        }
-      })
-      .sort(sortOption) // Pass the dynamic sort option here
-      .limit(limit)
-      .skip((page - 1) * limit);
+    // --- 4. Pagination + Populate ---
+    pipeline.push({
+      $facet: {
+        products: [
+          { $skip: (page - 1) * limit },
+          { $limit: limit },
+          { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
+          { $unwind: { path: "$category", preserveNullAndEmptyArrays: true } },
+          { $lookup: { from: "stores", localField: "store", foreignField: "_id", as: "store" } },
+          { $unwind: { path: "$store", preserveNullAndEmptyArrays: true } }
+        ],
+        pagination: [{ $count: "total" }]
+      }
+    });
 
-    const totalProducts = await Product.countDocuments(query);
+    const results = await Product.aggregate(pipeline);
+
+    const products = results[0]?.products || [];
+    const totalProducts = results[0]?.pagination[0]?.total || 0;
     const totalPages = Math.ceil(totalProducts / limit);
 
-    res.json({
-      products,
-      currentPage: page,
-      totalPages,
-      totalProducts,
-    });
+    res.json({ products, currentPage: page, totalPages, totalProducts });
+
   } catch (error) {
     console.error("Error fetching products:", error);
-    res.status(500).json({ message: 'Server Error' });
+    res.status(500).json({ message: "Server Error" });
   }
 };
 
