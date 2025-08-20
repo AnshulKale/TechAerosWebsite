@@ -228,7 +228,7 @@ export default function Header() {
                 </Link>
               </Button>
 
-              <Button variant="outline">Orders</Button>
+              
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
