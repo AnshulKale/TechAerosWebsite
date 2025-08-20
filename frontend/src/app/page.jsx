@@ -6,6 +6,8 @@ import { useState, useEffect } from 'react';
 import api from '@/lib/api';
 import ProductCarousel from "@/components/ProductCarousel";
 import ProductGrid from "@/components/ProductGrid";
+import HomePageSkeleton from "@/components/HomePageSkeleton";
+
 
 export default function HomePage() {
   const [products, setProducts] = useState([]);
@@ -29,7 +31,7 @@ export default function HomePage() {
 
   if (loading) {
     // You can replace this with a more sophisticated loading skeleton UI
-    return <div className="container text-center py-20">Loading products...</div>;
+    return <HomePageSkeleton />;
   }
 
   return (

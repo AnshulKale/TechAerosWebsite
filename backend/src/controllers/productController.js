@@ -4,7 +4,7 @@ import Category from '../models/categoryModel.js';
 import { GetObjectCommand, DeleteObjectCommand  } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2 } from '../config/r2.js';
-import { syncProductToAlgolia, deleteProductFromAlgolia } from '../utils/algoliaService.js';
+
 
 export const createDraftProduct = async (req, res) => {
   try {
@@ -34,7 +34,7 @@ export const createDraftProduct = async (req, res) => {
         .populate('category')
         .populate('store');
     
-    await syncProductToAlgolia(productForSync);
+    
     res.status(201).json(createdProduct);
   } catch (error) {
     res.status(400).json({ message: 'Draft product creation failed', error: error.message });
@@ -67,7 +67,7 @@ export const updateProductDetails = async (req, res) => {
             .populate('category')
             .populate('store');
 
-        await syncProductToAlgolia(productForSync);
+        
     res.json(updatedProduct);
   } catch (error) {
     res.status(400).json({ message: 'Product update failed', error: error.message });
