@@ -1,5 +1,8 @@
 import Store from '../models/storeModel.js';
 import User from '../models/userModel.js';
+import Product from '../models/productModel.js'; 
+import Category from '../models/categoryModel.js'; 
+import AttributeField from '../models/attributeFieldModel.js';
 
 export const createStore = async (req, res) => {
   try {
@@ -72,6 +75,32 @@ export const getStoreBySlug = async (req, res) => {
     }
     res.json(store);
   } catch (error) {
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+export const getStoreFilters = async (req, res) => {
+  try {
+    const store = await Store.findOne({ slug: req.params.slug });
+    if (!store) {
+      return res.status(404).json({ message: 'Store not found' });
+    }
+    // Find all products that belong to this store
+    const productsInStore = await Product.find({ store: store._id, isPublished: true });
+    if (productsInStore.length === 0) {
+      return res.json({ categories: [], attributes: [] });
+    }
+    // Get all unique category IDs from these products
+    const categoryIds = [...new Set(productsInStore.map(p => p.category.toString()))];
+    const categories = await Category.find({ '_id': { $in: categoryIds } }).select('name slug parent');
+    
+    // Get all unique attribute field names used by these products
+    const attributeNames = [...new Set(productsInStore.flatMap(p => Array.from(p.attributes.keys())))];
+    const attributes = await AttributeField.find({ 'name': { $in: attributeNames } });
+    
+    res.json({ categories, attributes });
+  } catch (error) {
+    console.error("Error fetching store filters:", error);
     res.status(500).json({ message: 'Server Error' });
   }
 };

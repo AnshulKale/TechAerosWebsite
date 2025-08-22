@@ -78,8 +78,22 @@ export default function CartPage() {
         setSuggestedProducts([]);
         return;
       }
-      const categorySlugs = [...new Set(cartItems.map(item => item.category.slug))];
+      
+      // FIXED: Use optional chaining and filter out undefined values
+      const categorySlugs = [...new Set(
+        cartItems
+          .map(item => item.category?.slug)
+          .filter(Boolean) // Remove undefined/null values
+      )];
+      
       const excludeIds = cartItems.map(item => item._id);
+      
+      // Only fetch suggestions if we have valid category slugs
+      if (categorySlugs.length === 0) {
+        setSuggestedProducts([]);
+        return;
+      }
+      
       try {
         const params = new URLSearchParams({
             categories: categorySlugs.join(','),

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import api from '@/lib/api';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,7 @@ export default function FilterSidebar() {
   
   const router = useRouter();
   const searchParams = useSearchParams();
+  const pathname = usePathname(); // Get the current path, e.g., '/store/my-store'
   const activeCategorySlug = searchParams.get('category');
 
   const activeCategory = categoryTree.flatMap(c => [c, ...c.subcategories]).find(sc => sc.slug === activeCategorySlug);
@@ -53,12 +54,18 @@ export default function FilterSidebar() {
     });
   }, [activeCategorySlug]);
 
+  // --- THIS IS THE FIX ---
+  // The function now uses the current `pathname` to build the new URL,
+  // ensuring it stays on the store page.
   const updateQueryParam = (key, value) => {
     const params = new URLSearchParams(searchParams);
-    if (value) params.set(key, value);
-    else params.delete(key);
+    if (value) {
+      params.set(key, value);
+    } else {
+      params.delete(key);
+    }
     params.set('page', '1');
-    router.push(`/products?${params.toString()}`);
+    router.push(`${pathname}?${params.toString()}`);
   };
 
   const updateRangeQuery = (key, min, max) => {
@@ -66,7 +73,7 @@ export default function FilterSidebar() {
     params.set(`${key}_min`, min);
     params.set(`${key}_max`, max);
     params.set('page', '1');
-    router.push(`/products?${params.toString()}`);
+    router.push(`${pathname}?${params.toString()}`);
   }
 
   if (loading) return <SidebarSkeleton />;
