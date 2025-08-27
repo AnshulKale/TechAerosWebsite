@@ -16,7 +16,7 @@ import CreateStoreForm from '@/components/CreateStoreForm';
 import ProductList from '@/components/ProductList';
 import UploadProductForm from '@/components/UploadProductForm';
 import StoreSettings from '@/components/StoreSettings'
-import DashboardSkeleton from '@/components/DashboardSkeleton';
+import DashboardSkeleton from '@/components/skeletons/DashboardSkeleton';
 import AnalyticsTab from '@/components/AnalyticsTab';
     
 

@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import ProductCarousel from '@/components/ProductCarousel';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"; // Import Pagination
+import PayPalButtonsWrapper from "@/components/PayPalButtonsWrapper";
 
 // A small component to handle fetching its own image
 const CartItemImage = ({ imagePath, alt }) => {
@@ -176,7 +177,7 @@ export default function CartPage() {
                 </div>
               </CardContent>
               <CardFooter>
-                <Button size="lg" className="w-full">Proceed to Checkout</Button>
+                <PayPalButtonsWrapper />
               </CardFooter>
             </Card>
           </div>

@@ -50,6 +50,11 @@ const productSchema = new mongoose.Schema({
     sales: { type: Number, default: 0 },
   },
 
+  viewCount: {
+    type: Number,
+    default: 0,
+  },
+
 }, { timestamps: true });
 
 const Product = mongoose.model('Product', productSchema);

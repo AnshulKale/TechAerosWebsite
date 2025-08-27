@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { notFound, useParams } from 'next/navigation';
+import api from '@/lib/api';
+import ProductPageSkeleton from '@/components/skeletons/ProductPageSkeleton';
 
 // Lightbox imports
 import Lightbox from "yet-another-react-lightbox";
@@ -29,7 +31,6 @@ async function getProduct(slug) {
 }
 
 export default function ProductPage() {
-  // FIX: Use the 'useParams' hook to get URL params in a Client Component
   const params = useParams();
   const { slug } = params;
   
@@ -38,32 +39,46 @@ export default function ProductPage() {
   const [openLightbox, setOpenLightbox] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
+  const trackedSlugRef = useRef(null);
   useEffect(() => {
     const loadProduct = async () => {
       setLoading(true);
       const productData = await getProduct(slug);
+      
       if (productData) {
         setProduct(productData);
+
+        // The check to prevent double-calls is correctly placed here.
+        if (trackedSlugRef.current !== slug) {
+          api.post(`/products/${productData._id}/view`, { storeId: productData.store?._id })
+            .catch(err => console.error("Failed to log view on client:", err));
+          
+          // Mark this slug as tracked.
+          trackedSlugRef.current = slug;
+        }
+
       } else {
         notFound();
       }
+      
+      // This will now be reached correctly on every run.
       setLoading(false);
     };
-    if (slug) { // Only run fetch if slug is available
+
+    // FIX: The outer condition was removed.
+    // We always want to load the product if the slug exists.
+    if (slug) {
         loadProduct();
     }
-  }, [slug]);
+}, [slug]);
 
   if (loading || !product) {
-    return <div>Loading Product...</div>;
+    return <ProductPageSkeleton/>;
   }
 
-  const lightboxSlides = product.images?.map(img => ({
+ const lightboxSlides = product.images?.map(img => ({
     src: `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${img}`
-  
   }));
-
-
 
   return (
     <>

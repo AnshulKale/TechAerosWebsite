@@ -1,5 +1,6 @@
 import RawAnalyticsEvent from '../models/rawAnalyticsEventModel.js';
 import mongoose from 'mongoose';
+
 /**
  * @desc   Log a single analytics event (e.g., an impression)
  * @route  POST /api/analytics/log
@@ -26,37 +27,51 @@ export const logAnalyticsEvent = async (req, res) => {
 };
 
 /**
- * @desc   Get aggregated dashboard analytics for the last 30 days
+ * @desc   Get aggregated dashboard analytics for a dynamic date range
  * @route  GET /api/analytics/dashboard/:storeId
  * @access Private
  */
 export const getDashboardAnalytics = async (req, res) => {
   try {
     const { storeId } = req.params;
-    const days = 30;
+    // Get date range from query params
+    const { from, to } = req.query;
 
-    // --- 🕵️‍♂️ START DEBUGGING ---
-    console.log(`\n--- Analytics Request for storeId: ${storeId} ---`);
-    if (!mongoose.Types.ObjectId.isValid(storeId)) {
-        console.error("The provided storeId is not a valid MongoDB ObjectId.");
-        // You might want to return an error here as well
+    // Use provided dates or default to the last 30 days
+    const endDate = to ? new Date(to) : new Date();
+    const startDate = from ? new Date(from) : new Date();
+
+    if (!from) {
+      // Default to last 30 days if 'from' is not provided
+      startDate.setDate(startDate.getDate() - 29);
     }
-    // --- END DEBUGGING ---
 
-    const endDate = new Date();
-    const startDate = new Date();
-    startDate.setDate(endDate.getDate() - days);
+    // Set time to start/end of day for accurate querying
+    startDate.setHours(0, 0, 0, 0);
+    endDate.setHours(23, 59, 59, 999);
 
-    // A single, powerful aggregation query on the event collection
+    // Initialize the map for the full, dynamic date range
+    const analyticsData = {};
+    const dateCursor = new Date(startDate);
+    while (dateCursor <= endDate) {
+        const dateString = dateCursor.toISOString().split('T')[0];
+        analyticsData[dateString] = {
+            date: dateString,
+            impressionCount: 0,
+            viewCount: 0,
+            salesCount: 0,
+        };
+        dateCursor.setDate(dateCursor.getDate() + 1);
+    }
+
+    // The aggregation query uses the same dynamic startDate and endDate
     const results = await RawAnalyticsEvent.aggregate([
-      // 1. Filter for the specific store and date range
       {
         $match: {
           storeId: new mongoose.Types.ObjectId(storeId),
           createdAt: { $gte: startDate, $lte: endDate },
         },
       },
-      // 2. Group by both date AND the event type, and count them
       {
         $group: {
           _id: {
@@ -66,56 +81,28 @@ export const getDashboardAnalytics = async (req, res) => {
           count: { $sum: 1 },
         },
       },
-      // 3. Project for easier processing
-      {
-          $project: {
-              _id: 0,
-              date: '$_id.date',
-              type: '$_id.type',
-              count: '$count'
-          }
-      }
     ]);
 
-     // --- 🕵️‍♂️ START DEBUGGING ---
-    console.log(`Date Range: ${startDate.toISOString()} to ${endDate.toISOString()}`);
-    console.log(`Aggregation query found ${results.length} results.`);
-    console.log("Raw aggregation results:", JSON.stringify(results, null, 2));
-    // --- END DEBUGGING ---
-
-
-    // Initialize a map with all dates in the range
-    const analyticsData = {};
-    for (let i = 0; i < days; i++) {
-        const d = new Date(startDate);
-        d.setDate(d.getDate() + i);
-        const dateString = d.toISOString().split('T')[0];
-        analyticsData[dateString] = {
-            date: dateString,
-            impressionCount: 0,
-            viewCount: 0,
-            salesCount: 0,
-        };
-    }
-
-    // Populate the map with the data from our query
+    // Populate the map with results from the database
     results.forEach(item => {
-      if (analyticsData[item.date]) {
-        switch (item.type) {
+      if (analyticsData[item._id.date]) {
+        switch (item._id.type) {
           case 'impression':
-            analyticsData[item.date].impressionCount = item.count;
+            analyticsData[item._id.date].impressionCount = item.count;
             break;
           case 'view':
-            analyticsData[item.date].viewCount = item.count;
+            analyticsData[item._id.date].viewCount = item.count;
             break;
           case 'sale':
-            analyticsData[item.date].salesCount = item.count;
+            analyticsData[item._id.date].salesCount = item.count;
             break;
         }
       }
     });
 
     const finalData = Object.values(analyticsData);
+    finalData.sort((a, b) => new Date(a.date) - new Date(b.date));
+
     res.json(finalData);
 
   } catch (error) {

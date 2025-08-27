@@ -17,6 +17,12 @@ const userSchema = new mongoose.Schema({
     tempSecret: String, // A temporary secret used only during the setup process
     isVerified: { type: Boolean, default: false }
   },
+  paypalMerchantId: {
+    type: String,
+  },
+  paypalEmail: {
+    type: String,
+  },
   passwordResetToken: String,
   passwordResetExpires: Date,
 }, { timestamps: true });

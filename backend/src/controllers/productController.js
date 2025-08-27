@@ -4,7 +4,7 @@ import Category from '../models/categoryModel.js';
 import { GetObjectCommand, DeleteObjectCommand  } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2 } from '../config/r2.js';
-
+import RawAnalyticsEvent from '../models/rawAnalyticsEventModel.js';
 
 export const createDraftProduct = async (req, res) => {
   try {
@@ -412,3 +412,41 @@ export const getSuggestions = async (req, res) => {
   }
 };
 
+/**
+ * @desc   Log a view for a product (fire-and-forget)
+ * @route  POST /api/products/:productId/view
+ * @access Public
+ */
+export const logProductView = async (req, res) => {
+  try {
+    const { productId } = req.params;
+    // The storeId is needed for the historical analytics event
+    const { storeId } = req.body; 
+
+    if (!storeId) {
+        // Silently fail if storeId is missing, or return a 202 anyway
+        return res.status(202).json({ message: 'Event accepted.' });
+    }
+
+    // --- Fire-and-forget asynchronously ---
+
+    // 1. Log the event for the historical chart data
+    RawAnalyticsEvent.create({
+        type: 'view',
+        productId,
+        storeId,
+    }).catch(err => console.error('Failed to log view event:', err)); // Log errors on server
+
+    // 2. Increment the lifetime viewCount on the Product model
+    Product.updateOne({ _id: productId }, { $inc: { viewCount: 1 } })
+        .catch(err => console.error('Failed to increment view count:', err)); // Log errors on server
+
+    // --- Respond immediately ---
+    res.status(202).json({ message: 'View accepted for processing.' });
+
+  } catch (error) {
+    // This outer catch is for synchronous errors, though there shouldn't be any
+    console.error('Initial error in logProductView:', error);
+    res.status(202).json({ message: 'View accepted for processing.' });
+  }
+};

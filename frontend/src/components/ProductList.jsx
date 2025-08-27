@@ -23,7 +23,7 @@ const ProductList = ({ store, products, loading, onProductDelete, onAddNewProduc
         } catch (error) { console.error('Failed to delete product:', error); } 
         finally { setIsAlertOpen(false); setProductToDelete(null); }
     };
-    if (loading) return <p>Loading products...</p>;
+    
     return (
         <>
             <Card>

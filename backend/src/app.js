@@ -11,8 +11,9 @@ import storeRoutes from './routes/storeRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import seedRoutes from './routes/seedRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
-
-
+import cartRoutes from './routes/cartRoutes.js'
+import orderRoutes from './routes/orderRoutes.js'
+import paypalRoutes from './routes/paypalRoutes.js'
 
 const app = express();
 
@@ -39,6 +40,8 @@ app.use('/api/stores', storeRoutes);
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/seed', seedRoutes); 
 app.use('/api/analytics', analyticsRoutes);
-
+app.use('/api/cart', cartRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/paypal', paypalRoutes);
 
 export default app;

@@ -1,6 +1,6 @@
 import express from 'express';
 
-import { getProducts, createDraftProduct, updateProductDetails,getProductBySlug,generateDownloadUrl, getMyStoreProducts, deleteProduct, getProductForEdit, deleteProductImage, deleteProductFile, getSuggestions  } from '../controllers/productController.js';
+import { getProducts, createDraftProduct, updateProductDetails,getProductBySlug,generateDownloadUrl, getMyStoreProducts, deleteProduct, getProductForEdit, deleteProductImage, deleteProductFile, getSuggestions, logProductView  } from '../controllers/productController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -34,5 +34,7 @@ router.delete('/:id/files', protect, admin, deleteProductFile);
 router.route('/:id')
   .patch(protect, admin, updateProductDetails)
   .delete(protect, admin, deleteProduct);
+
+router.post('/:productId/view', logProductView);
 
 export default router;

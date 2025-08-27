@@ -8,6 +8,12 @@ const nextConfig = {
         port: '',
         pathname: '/**', // This allows any image path from this hostname
       },
+      {
+        protocol: 'https',
+        hostname: 'techaeros-assets.0d82d0939782c66b67307a15b3e83883.r2.cloudflarestorage.com',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
 };
