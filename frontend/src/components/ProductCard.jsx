@@ -20,7 +20,7 @@ export default function ProductCard({ product }) {
   // 'product.thumbnailUrl' as the direct path to the file in your R2 bucket.
   const thumbnailUrl = product?.thumbnailUrl
     ? `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${product.thumbnailUrl}`
-    : '/placeholder-image.png'; // A fallback image
+    : '/placeholder-image.svg'; // A fallback image
 
   const handleAddToCart = (e) => {
     // Prevent the parent Link from navigating when the button is clicked.

@@ -26,13 +26,13 @@ const getPayPalAccessToken = async () => {
  */
 export const createOrder = async (req, res) => {
   try {
-    // 1. Get cart and populate product, store, and owner details
+    // 1. Get cart and populate product, store, AND the store's owner
     const cart = await Cart.findOne({ user: req.user._id }).populate({
       path: 'items.product',
       populate: {
         path: 'store',
         model: 'Store',
-        populate: { path: 'owner', model: 'User' }
+        populate: { path: 'owner', model: 'User' } // <-- FIX: This now populates the store's owner
       }
     });
     
@@ -49,28 +49,31 @@ export const createOrder = async (req, res) => {
     // 3. Calculate total and platform fee (e.g., 10% fee) on the server
     const totalInCents = cart.items.reduce((acc, item) => acc + item.product.price, 0);
     const totalValue = (totalInCents / 100).toFixed(2);
-    const platformFee = (Math.round(totalInCents * 0.10) / 100).toFixed(2); // 10% commission
+    const platformFee = (Math.round(totalInCents * 0.10) / 100).toFixed(2);
 
-    // 4. Get PayPal access token
     const accessToken = await getPayPalAccessToken();
     
-    // 5. Create a PLATFORM order with PayPal, including payee and platform fee
     const response = await axios.post(`${process.env.PAYPAL_API_BASE}/v2/checkout/orders`, {
       intent: 'CAPTURE',
+
+      application_context: {
+        shipping_preference: 'NO_SHIPPING',
+      },
+
       purchase_units: [{
         amount: {
-          currency_code: 'USD', // Change if needed
+          currency_code: 'USD',
           value: totalValue,
         },
         payee: {
-            email_address: seller.paypalEmail, // The creator's PayPal email
+          email_address: seller.paypalEmail,
         },
         payment_instruction: {
             platform_fees: [
                 {
                     amount: {
                         currency_code: 'USD',
-                        value: platformFee, // Your commission
+                        value: platformFee,
                     }
                 }
             ],

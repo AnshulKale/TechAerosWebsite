@@ -15,7 +15,7 @@ import PayPalButtonsWrapper from "@/components/PayPalButtonsWrapper";
 
 // A small component to handle fetching its own image
 const CartItemImage = ({ imagePath, alt }) => {
-    const [imageUrl, setImageUrl] = useState('/placeholder-image.png');
+    const [imageUrl, setImageUrl] = useState('/placeholder-image.svg');
 
     useEffect(() => {
         if (imagePath) {

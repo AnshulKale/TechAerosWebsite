@@ -67,53 +67,31 @@ export const generateOnboardingLink = async (req, res) => {
  * @access Private
  */
 export const finalizeOnboarding = async (req, res) => {
-  console.log('\n--- [START] finalizeOnboarding function initiated ---');
   try {
     const { merchantId } = req.body;
-    console.log(`Step 1: Received merchantId from frontend: ${merchantId}`);
 
     if (!merchantId) {
-      console.error('Error: merchantId was not received from the frontend.');
       return res.status(400).json({ message: 'Merchant ID is required.' });
     }
 
-    const accessToken = await getPayPalAccessToken();
-    console.log('Step 2: Successfully retrieved PayPal access token.');
-
-    // Call PayPal to get the seller's merchant details
-    const merchantDetailsResponse = await axios.get(`${process.env.PAYPAL_API_BASE}/v2/customer/merchants/${merchantId}`, {
-      headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' }
-    });
-    console.log('Step 3: Successfully fetched merchant details from PayPal.');
-
-    const primaryEmail = merchantDetailsResponse.data.primary_email_address;
-    if (!primaryEmail) {
-      console.error('Error: Could not find primary_email_address in PayPal response.');
-      return res.status(400).json({ message: 'Could not retrieve primary email from PayPal.' });
-    }
-    console.log(`Step 4: Found primary email: ${primaryEmail}`);
-
-    // Save the merchant ID and email to the user's document
+    // Since the email is not provided, we only need to save the merchant ID.
+    // We no longer need to make an extra API call to PayPal here.
     const user = await User.findById(req.user._id);
-    console.log(`Step 5: Found user document for: ${user.email}`);
-
     user.paypalMerchantId = merchantId;
-    user.paypalEmail = primaryEmail;
+    
+    // We will set a placeholder for the email for now.
+    // You can build a feature later for users to set a public business email.
+    user.paypalEmail = "Not set"; 
+
     await user.save();
-    console.log('Step 6: Successfully saved Merchant ID and Email to user document.');
 
     res.json({
       message: 'PayPal account connected successfully.',
       paypalMerchantId: merchantId,
-      paypalEmail: primaryEmail,
     });
 
   } catch (error) {
-    console.error('\n--- [CRITICAL ERROR] in finalizeOnboarding ---');
-    console.error(error);
-    if (error.response) {
-      console.error('PayPal Error Body:', JSON.stringify(error.response.data, null, 2));
-    }
+    console.error('Error finalizing PayPal onboarding:', error);
     res.status(500).json({ message: 'Server error while finalizing onboarding.' });
   }
 };

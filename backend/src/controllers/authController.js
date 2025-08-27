@@ -67,7 +67,7 @@ export const loginUser = async (req, res) => {
   const lowerCaseEmail = email.toLowerCase();
   const user = await User.findOne({email: lowerCaseEmail});
 
-  if(user && (await User.matchPassword(password))){
+  if(user && (await user.matchPassword(password))){
     if(user.twoFactor && user.twoFactor.isVerified == true){
       res.status(200).json({
         message: 'Please enter your 2FA token.',
