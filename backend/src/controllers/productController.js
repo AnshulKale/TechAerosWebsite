@@ -78,14 +78,13 @@ export const updateProductDetails = async (req, res) => {
 
 export const getProducts = async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit) || 48;
+    const limit = parseInt(req.query.limit) || 20;
     const page = parseInt(req.query.page) || 1;
 
     const pipeline = [];
 
-    // --- 1. $search (only if search query present) ---
-    // FIX: Changed from req.query.query to req.query.search to match the frontend
-    if (req.query.search) {
+    // --- 1. $search (only if query present) ---
+    if (req.query.query) {
       pipeline.push({
         $search: {
           index: "default",
@@ -93,15 +92,15 @@ export const getProducts = async (req, res) => {
             should: [
               {
                 autocomplete: {
-                  query: req.query.search, // FIX: Use req.query.search
+                  query: req.query.query,
                   path: "name",
-                  score: { boost: { value: 3 } },
+                  score: { boost: { value: 3 } }, // boost "name"
                   fuzzy: { maxEdits: 1 }
                 }
               },
               {
                 text: {
-                  query: req.query.search, // FIX: Use req.query.search
+                  query: req.query.query,
                   path: ["description", "tags"],
                   fuzzy: { maxEdits: 1 }
                 }
@@ -110,15 +109,18 @@ export const getProducts = async (req, res) => {
           }
         }
       });
+
+      // Add score as numeric field so we can sort later
       pipeline.push({ $addFields: { score: { $meta: "searchScore" } } });
     }
 
     // --- 2. Filters ---
     const matchStage = { isPublished: true };
 
-    // FIX: Added logic to filter by a specific store slug
-    if (req.query.storeSlug) {
-      const store = await Store.findOne({ slug: req.query.storeSlug }).select('_id');
+    
+// It checks if a 'store' slug is provided in the URL and adds it to the filter.
+    if (req.query.store) {
+      const store = await Store.findOne({ slug: req.query.store });
       if (store) {
         matchStage.store = store._id;
       } else {
@@ -126,6 +128,7 @@ export const getProducts = async (req, res) => {
         return res.json({ products: [], totalPages: 0, currentPage: 1, totalProducts: 0 });
       }
     }
+
 
     if (req.query.category) {
       const category = await Category.findOne({ slug: req.query.category });
@@ -140,8 +143,8 @@ export const getProducts = async (req, res) => {
 
     if (req.query.price_min || req.query.price_max) {
       matchStage.price = {};
-      if (req.query.price_min) matchStage.price.$gte = parseInt(req.query.price_min, 10);
-      if (req.query.price_max) matchStage.price.$lte = parseInt(req.query.price_max, 10);
+      if (req.query.price_min) matchStage.price.$gte = parseInt(req.query.price_min, 10) * 100;
+      if (req.query.price_max) matchStage.price.$lte = parseInt(req.query.price_max, 10) * 100;
     }
 
     if (req.query.rating) {
@@ -151,19 +154,15 @@ export const getProducts = async (req, res) => {
     pipeline.push({ $match: matchStage });
 
     // --- 3. Sorting ---
-    // FIX: Updated sorting logic to handle sortBy and order, prioritizing search score
-    let sortStage = { $sort: { createdAt: -1 } }; // Default sort is newest
-
-    if (req.query.search) {
-      // If there's a search query, always sort by relevance (score)
-      sortStage = { $sort: { score: -1 } };
-    } else if (req.query.sortBy) {
-      // Otherwise, use the sortBy and order parameters from the frontend
-      const order = req.query.order === 'asc' ? 1 : -1;
-      sortStage = { $sort: { [req.query.sortBy]: order } };
+    let sortStage = { $sort: { createdAt: -1 } };
+    if (req.query.query) {
+      sortStage = { $sort: { score: -1 } }; // safe numeric sort
+    } else if (req.query.sort === "price-asc") {
+      sortStage = { $sort: { price: 1 } };
+    } else if (req.query.sort === "price-desc") {
+      sortStage = { $sort: { price: -1 } };
     }
     pipeline.push(sortStage);
-
 
     // --- 4. Pagination + Populate ---
     pipeline.push({

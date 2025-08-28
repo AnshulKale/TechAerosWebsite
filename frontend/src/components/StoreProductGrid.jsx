@@ -39,7 +39,8 @@ function StoreProductGridContent({ storeSlug }) {
       try {
         const params = new URLSearchParams(searchParams);
         // Add the store's slug to the API query
-        params.set('storeSlug', storeSlug);
+       // Inside the useEffect in StoreProductGrid.jsx
+        params.set('store', storeSlug);
 
         console.log('Fetching products with params:', params.toString()); // Debug log
 
