@@ -44,6 +44,12 @@ const productSchema = new mongoose.Schema({
     of: mongoose.Schema.Types.Mixed
   },
 
+  status: {
+    type: String,
+    enum: ['Published', 'Under Review', 'Unpublished'],
+    default: 'Published'
+  },
+
   stats: {
     rating: { type: Number, default: 0 },
     reviews: { type: Number, default: 0 },

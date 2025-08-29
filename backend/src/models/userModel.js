@@ -17,6 +17,9 @@ const userSchema = new mongoose.Schema({
     tempSecret: String, // A temporary secret used only during the setup process
     isVerified: { type: Boolean, default: false }
   },
+  strikes: { type: Number, default: 0 },
+  isSuspendedUntil: { type: Date, default: null },
+
   passwordResetToken: String,
   passwordResetExpires: Date,
 }, { timestamps: true });

@@ -99,10 +99,20 @@ export default function ProductPage() {
             </Carousel>
 
             <div className="mt-12 space-y-10">
-              <div>
-                <h2 className="text-2xl font-bold border-b pb-2 mb-4">Description</h2>
-                <p className="text-muted-foreground leading-relaxed">{product.description}</p>
+            <div>
+        
+              <div className="flex justify-between items-center border-b pb-2 mb-4">
+                <h2 className="text-2xl font-bold">Description</h2>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-red-500 bg-black  hover:text-red-400 hover:bg-red-950 text-xs"
+                >
+                  Report Product
+                </Button>
               </div>
+              <p className="text-muted-foreground leading-relaxed">{product.description}</p>
+            </div>
               <div>
                 <h2 className="text-2xl font-bold border-b pb-2 mb-4">Technical Details</h2>
                 <ul className="list-disc list-inside space-y-1 text-muted-foreground pt-4">
