@@ -129,7 +129,7 @@ const AnalyticsTab = ({ store }) => {
                         mode="range"
                         defaultMonth={dateRange?.from}
                         selected={dateRange}
-                        onSelect={setDateRange}
+                        onSelect={handleCustomDateChange} // Corrected prop
                         numberOfMonths={2}
                     />
                 </PopoverContent>

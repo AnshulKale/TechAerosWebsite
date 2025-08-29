@@ -19,9 +19,8 @@ const CartItemImage = ({ imagePath, alt }) => {
 
     useEffect(() => {
         if (imagePath) {
-            api.post('/products/download-url', { filePath: imagePath })
-                .then(res => setImageUrl(res.data.downloadUrl))
-                .catch(err => console.error("Failed to fetch cart image", err));
+            const publicUrl = `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${imagePath}`;
+            setImageUrl(publicUrl);
         }
     }, [imagePath]);
 

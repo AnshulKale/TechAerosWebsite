@@ -8,7 +8,43 @@
   --background-end-rgb: 255, 255, 255;
 }
 
+/* Add these new keyframes and class */
+@layer base {
+  @keyframes shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
 
+  .shimmer {
+    @apply relative overflow-hidden bg-muted;
+  }
+
+  .shimmer::after {
+    @apply absolute inset-0;
+    content: '';
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    animation: shimmer 1.5s infinite;
+  }
+
+  .dark .shimmer::after {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+  }
+}
+
+@layer base {
+  .loader-bar {
+    @apply fixed top-0 left-0 right-0 h-1 bg-primary z-50 transform -translate-x-full transition-transform duration-1000 ease-out;
+    opacity: 0;
+    transition: transform 1s ease, opacity 0.3s ease-in 0.8s;
+  }
+
+  .loader-bar.loading {
+    @apply transform-none opacity-100;
+    transition: transform 10s cubic-bezier(0,1,0.7,1); /* A slow, long transition to simulate loading */
+  }
+}
 
 @layer base {
   :root {
