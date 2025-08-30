@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { notFound, useParams } from 'next/navigation';
 import api from '@/lib/api';
 import ProductPageSkeleton from '@/components/skeletons/ProductPageSkeleton';
+import { getVisitorId } from '@/lib/visitorId'; // 1. Import the visitorId utility
 
 // Lightbox imports
 import Lightbox from "yet-another-react-lightbox";
@@ -13,15 +14,16 @@ import "yet-another-react-lightbox/styles.css";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
-import { Heart, Share2, Star } from "lucide-react"; // Star icon is now imported
+import { Heart, Share2, Star } from "lucide-react";
 
-// Data fetching function
+// This is a server-side compatible data fetching function
 async function getProduct(slug) {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/products/${slug}`);
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/products/${slug}`, {
+      // Using cache revalidation for better performance
+      next: { revalidate: 3600 } // Revalidate every hour
+    });
     if (!res.ok) return null;
     return res.json();
   } catch (error) {
@@ -39,44 +41,48 @@ export default function ProductPage() {
   const [openLightbox, setOpenLightbox] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
-  const trackedSlugRef = useRef(null);
+  // useRef to prevent logging the same view multiple times if the component re-renders
+  const viewLoggedRef = useRef(false);
+
   useEffect(() => {
     const loadProduct = async () => {
+      if (!slug) return;
+      
       setLoading(true);
       const productData = await getProduct(slug);
       
       if (productData) {
         setProduct(productData);
 
-        // The check to prevent double-calls is correctly placed here.
-        if (trackedSlugRef.current !== slug) {
-          api.post(`/products/${productData._id}/view`, { storeId: productData.store?._id })
+        // --- THIS IS THE FIX ---
+        // Log the view event only once per page load
+        if (!viewLoggedRef.current) {
+          const visitorId = getVisitorId(); // 2. Get the unique visitor ID
+          
+          // 3. Send the 'view' event with the visitorId to the backend
+          api.post(`/products/${productData._id}/view`, { 
+              storeId: productData.store?._id,
+              visitorId: visitorId 
+            })
             .catch(err => console.error("Failed to log view on client:", err));
           
-          // Mark this slug as tracked.
-          trackedSlugRef.current = slug;
+          viewLoggedRef.current = true; // Mark view as logged for this session
         }
-
       } else {
         notFound();
       }
       
-      // This will now be reached correctly on every run.
       setLoading(false);
     };
 
-    // FIX: The outer condition was removed.
-    // We always want to load the product if the slug exists.
-    if (slug) {
-        loadProduct();
-    }
-}, [slug]);
+    loadProduct();
+  }, [slug]);
 
   if (loading || !product) {
-    return <ProductPageSkeleton/>;
+    return <ProductPageSkeleton />;
   }
 
- const lightboxSlides = product.images?.map(img => ({
+  const lightboxSlides = product.images?.map(img => ({
     src: `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${img}`
   }));
 
@@ -136,11 +142,9 @@ export default function ProductPage() {
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-                    {/* FIX: Added optional chaining (?.) for safety */}
                     <span className="font-medium text-foreground">{product.stats?.rating}</span>
                     <span>({product.stats?.reviews} ratings)</span>
                   </div>
-                  {/* FIX: Accessing creator name through the correct path with optional chaining */}
                   <span>by <a href="#" className="font-medium text-primary hover:underline">{product.store?.owner?.name}</a></span>
                 </div>
               </div>
@@ -166,7 +170,6 @@ export default function ProductPage() {
               <Card>
                 <CardContent className="pt-6 text-sm">
                   <div className="space-y-2">
-                     {/* FIX: Added optional chaining to prevent errors if technicalDetails is missing */}
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Version</span>
                       <span className="font-medium">{product.technicalDetails?.version}</span>

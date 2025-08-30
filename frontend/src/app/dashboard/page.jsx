@@ -25,7 +25,6 @@ import PayoutsTab from '@/components/PayoutsTab';
 // --- MAIN DASHBOARD PAGE COMPONENT ---
 export default function DashboardPage() {
     // --- STATE MANAGEMENT ---
-    // (All your existing state variables remain unchanged)
     const [stores, setStores] = useState([]);
     const [selectedStore, setSelectedStore] = useState(null);
     const [activeTab, setActiveTab] = useState('products');
@@ -37,7 +36,6 @@ export default function DashboardPage() {
     const [loadingProducts, setLoadingProducts] = useState(false);
 
     // --- DATA FETCHING ---
-    // (All your existing useEffect hooks for fetching data remain unchanged)
     useEffect(() => {
         const fetchInitialData = async () => {
             setLoading(true);
@@ -65,7 +63,6 @@ export default function DashboardPage() {
     }, [selectedStore]);
 
     // --- HANDLER FUNCTIONS ---
-    // (All your existing handler functions remain unchanged)
     const handleProductDelete = (productId) => setProducts(products.filter(p => p._id !== productId));
     const handleStoreCreated = (newStore) => { setStores([...stores, newStore]); setSelectedStore(newStore); setShowCreateForm(false); };
     const handleStoreUpdate = (updatedStore) => { const updatedStores = stores.map(s => s._id === updatedStore._id ? updatedStore : s); setStores(updatedStores); setSelectedStore(updatedStore); };
@@ -77,6 +74,13 @@ export default function DashboardPage() {
             .finally(() => { setLoadingProducts(false); setView('list'); });
     };
     
+    // --- NEW: Centralized function to handle tab switching ---
+    const handleTabClick = (tabName) => {
+        setActiveTab(tabName);
+        // Always reset to 'list' view when changing tabs to avoid state conflicts
+        setView('list');
+    };
+
     // --- RENDER LOGIC ---
     const renderContent = () => {
         if (showCreateForm) {
@@ -94,13 +98,10 @@ export default function DashboardPage() {
                     return <ProductList store={selectedStore} products={products} loading={loadingProducts} onProductDelete={handleProductDelete} onAddNewProduct={() => setView('upload')} />;
                 case 'store-settings':
                     return <StoreSettings store={selectedStore} onStoreUpdate={handleStoreUpdate} />;
-                
                 case 'analytics':
                     return <AnalyticsTab store={selectedStore} />;
-                
                 case 'payouts':
                     return <PayoutsTab store={selectedStore} />;
-
                 default: return null;
             }
         }
@@ -113,7 +114,6 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 md:grid-cols-5">
             <aside className="md:col-span-1 border-r min-h-screen p-6">
                 <div className="sticky top-24">
-                    {/* Sidebar layout remains unchanged */}
                     <div className="flex justify-between items-center mb-4">
                         <h2 className="text-lg font-semibold">My Stores</h2>
                         <Button variant="ghost" size="icon" onClick={() => setShowCreateForm(true)}><PlusCircle className="h-4 w-4" /></Button>
@@ -125,11 +125,13 @@ export default function DashboardPage() {
                         </Select>
                     )}
                     {selectedStore && (<Button variant="outline" size="sm" asChild className="w-full mt-2"><Link href={`/store/${selectedStore.slug}`}><Eye className="mr-2 h-4 w-4" /> View Store</Link></Button>)}
+                    
+                    {/* --- UPDATED: onClick handlers now use the new function --- */}
                     <div className="flex flex-col space-y-2 mt-6">
-                        <Button variant={activeTab === 'products' ? 'secondary' : 'ghost'} onClick={() => {setActiveTab('products'); setView('list');}} className="justify-start">Products</Button>
-                        <Button variant={activeTab === 'store-settings' ? 'secondary' : 'ghost'} onClick={() => setActiveTab('store-settings')} className="justify-start">Store Settings</Button>
-                        <Button variant={activeTab === 'analytics' ? 'secondary' : 'ghost'} onClick={() => setActiveTab('analytics')} className="justify-start">Analytics</Button>
-                        <Button variant={activeTab === 'payouts' ? 'secondary' : 'ghost'} onClick={() => setActiveTab('payouts')} className="justify-start">Payouts</Button>
+                        <Button variant={activeTab === 'products' ? 'secondary' : 'ghost'} onClick={() => handleTabClick('products')} className="justify-start">Products</Button>
+                        <Button variant={activeTab === 'store-settings' ? 'secondary' : 'ghost'} onClick={() => handleTabClick('store-settings')} className="justify-start">Store Settings</Button>
+                        <Button variant={activeTab === 'analytics' ? 'secondary' : 'ghost'} onClick={() => handleTabClick('analytics')} className="justify-start">Analytics</Button>
+                        <Button variant={activeTab === 'payouts' ? 'secondary' : 'ghost'} onClick={() => handleTabClick('payouts')} className="justify-start">Payouts</Button>
                     </div>
                 </div>
             </aside>

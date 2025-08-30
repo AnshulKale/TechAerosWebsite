@@ -5,6 +5,7 @@ import { GetObjectCommand, DeleteObjectCommand  } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2 } from '../config/r2.js';
 import RawAnalyticsEvent from '../models/rawAnalyticsEventModel.js';
+import pool from '../config/db_sql.js';
 
 export const createDraftProduct = async (req, res) => {
   try {
@@ -420,32 +421,26 @@ export const getSuggestions = async (req, res) => {
 export const logProductView = async (req, res) => {
   try {
     const { productId } = req.params;
-    // The storeId is needed for the historical analytics event
-    const { storeId } = req.body; 
+    // --- THIS IS THE FIX ---
+    const { storeId, visitorId } = req.body; // 1. Get the visitorId from the request body
 
     if (!storeId) {
-        // Silently fail if storeId is missing, or return a 202 anyway
         return res.status(202).json({ message: 'Event accepted.' });
     }
 
-    // --- Fire-and-forget asynchronously ---
-
-    // 1. Log the event for the historical chart data
-    RawAnalyticsEvent.create({
-        type: 'view',
-        productId,
-        storeId,
-    }).catch(err => console.error('Failed to log view event:', err)); // Log errors on server
-
-    // 2. Increment the lifetime viewCount on the Product model
+    // 2. Log the event to PostgreSQL with the visitorId
+    pool.query(
+      'INSERT INTO analytics_events (type, product_id, store_id, visitor_id) VALUES ($1, $2, $3, $4)',
+      ['view', productId, storeId, visitorId] // 3. Pass it to the query
+    ).catch(err => console.error('Failed to log view event to PostgreSQL:', err));
+    
+    // Increment the lifetime viewCount on the Product model in Mongo
     Product.updateOne({ _id: productId }, { $inc: { viewCount: 1 } })
-        .catch(err => console.error('Failed to increment view count:', err)); // Log errors on server
+        .catch(err => console.error('Failed to increment view count:', err));
 
-    // --- Respond immediately ---
     res.status(202).json({ message: 'View accepted for processing.' });
 
   } catch (error) {
-    // This outer catch is for synchronous errors, though there shouldn't be any
     console.error('Initial error in logProductView:', error);
     res.status(202).json({ message: 'View accepted for processing.' });
   }
