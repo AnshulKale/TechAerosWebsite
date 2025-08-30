@@ -35,7 +35,10 @@
 
 @layer base {
   .loader-bar {
-    @apply fixed top-0 left-0 right-0 h-1 bg-primary z-50 transform -translate-x-full transition-transform duration-1000 ease-out;
+    /* REMOVED `bg-primary` from this line */
+    @apply fixed top-0 left-0 right-0 h-1 z-50 transform -translate-x-full transition-transform duration-1000 ease-out;
+    /* ADDED !important to ensure this color is applied */
+    background-color: #3b82f6 !important; 
     opacity: 0;
     transition: transform 1s ease, opacity 0.3s ease-in 0.8s;
   }

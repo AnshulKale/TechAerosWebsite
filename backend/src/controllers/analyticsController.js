@@ -1,3 +1,4 @@
+import Order from '../models/orderModel.js'; 
 import RawAnalyticsEvent from '../models/rawAnalyticsEventModel.js';
 import DailyProductStats from '../models/dailyProductStatsModel.js'; // Import the correct model
 import mongoose from 'mongoose';
@@ -99,4 +100,49 @@ export const getDashboardAnalytics = async (req, res) => {
     console.error('Error fetching dashboard analytics:', error);
     res.status(500).send('Server Error');
   }
+};
+
+/**
+ * @desc   Get detailed earnings and sales data for a store
+ * @route  GET /api/analytics/earnings/:storeId
+ * @access Private
+ */
+export const getEarningsData = async (req, res) => {
+    try {
+        const { storeId } = req.params;
+
+        const store = await mongoose.model('Store').findOne({ _id: storeId, owner: req.user._id });
+        if (!store) {
+            return res.status(403).json({ message: 'You are not authorized to view this data.' });
+        }
+
+        const orders = await Order.find({ store: storeId, isPaid: true })
+            .populate('orderItems.product', 'name')
+            .sort({ createdAt: -1 });
+
+        const earnings = orders.flatMap(order => 
+            order.orderItems.map(item => {
+                const revenue = item.price;
+                const platformFee = Math.round(revenue * 0.10);
+                const netEarning = revenue - platformFee;
+
+                return {
+                    // --- THIS IS THE FIX ---
+                    // Use the unique ID of the order item itself as the key.
+                    uniqueKey: item._id, 
+                    date: order.createdAt,
+                    productName: item.product.name,
+                    revenue,
+                    platformFee,
+                    netEarning,
+                };
+            })
+        );
+        
+        res.json(earnings);
+
+    } catch (error) {
+        console.error('Error fetching earnings data:', error);
+        res.status(500).json({ message: 'Server Error' });
+    }
 };

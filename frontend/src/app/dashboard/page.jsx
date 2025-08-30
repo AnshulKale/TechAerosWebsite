@@ -18,6 +18,7 @@ import UploadProductForm from '@/components/UploadProductForm';
 import StoreSettings from '@/components/StoreSettings'
 import DashboardSkeleton from '@/components/skeletons/DashboardSkeleton';
 import AnalyticsTab from '@/components/AnalyticsTab';
+import PayoutsTab from '@/components/PayoutsTab';
     
 
 
@@ -94,9 +95,11 @@ export default function DashboardPage() {
                 case 'store-settings':
                     return <StoreSettings store={selectedStore} onStoreUpdate={handleStoreUpdate} />;
                 
-                // 2. THIS IS THE KEY CHANGE
                 case 'analytics':
                     return <AnalyticsTab store={selectedStore} />;
+                
+                case 'payouts':
+                    return <PayoutsTab store={selectedStore} />;
 
                 default: return null;
             }
@@ -126,6 +129,7 @@ export default function DashboardPage() {
                         <Button variant={activeTab === 'products' ? 'secondary' : 'ghost'} onClick={() => {setActiveTab('products'); setView('list');}} className="justify-start">Products</Button>
                         <Button variant={activeTab === 'store-settings' ? 'secondary' : 'ghost'} onClick={() => setActiveTab('store-settings')} className="justify-start">Store Settings</Button>
                         <Button variant={activeTab === 'analytics' ? 'secondary' : 'ghost'} onClick={() => setActiveTab('analytics')} className="justify-start">Analytics</Button>
+                        <Button variant={activeTab === 'payouts' ? 'secondary' : 'ghost'} onClick={() => setActiveTab('payouts')} className="justify-start">Payouts</Button>
                     </div>
                 </div>
             </aside>
