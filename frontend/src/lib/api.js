@@ -26,4 +26,24 @@ api.interceptors.response.use(
   }
 );
 
+export const submitReport = (reportData) => {
+  return api.post('/reports', reportData);
+};
+
+/**
+ * Fetches all notifications for the currently logged-in user.
+ */
+export const getNotifications = () => {
+  return api.get('/notifications');
+};
+
+/**
+ * Marks a specific notification as read.
+ * @param {string} notificationId - The ID of the notification to update.
+ */
+export const markNotificationAsRead = (notificationId) => {
+  return api.put(`/notifications/${notificationId}/read`);
+};
+
+
 export default api;

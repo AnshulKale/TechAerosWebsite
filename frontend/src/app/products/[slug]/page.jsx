@@ -3,18 +3,16 @@
 import { useState, useEffect } from 'react';
 import { notFound, useParams } from 'next/navigation';
 
-// Lightbox imports
+// Component Imports
 import Lightbox from "yet-another-react-lightbox";
 import "yet-another-react-lightbox/styles.css";
-
-// UI component imports
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
-import { Heart, Share2, Star } from "lucide-react"; // Star icon is now imported
+import { Heart, Share2, Star } from "lucide-react";
+import ReportModal from '@/components/ReportModal'; // Import the new modal component
+import { useToast } from "@/hooks/use-toast"; // This is the correct path
 
 // Data fetching function
 async function getProduct(slug) {
@@ -29,7 +27,6 @@ async function getProduct(slug) {
 }
 
 export default function ProductPage() {
-  // FIX: Use the 'useParams' hook to get URL params in a Client Component
   const params = useParams();
   const { slug } = params;
   
@@ -37,6 +34,7 @@ export default function ProductPage() {
   const [loading, setLoading] = useState(true);
   const [openLightbox, setOpenLightbox] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false); // State for the report modal
 
   useEffect(() => {
     const loadProduct = async () => {
@@ -49,21 +47,19 @@ export default function ProductPage() {
       }
       setLoading(false);
     };
-    if (slug) { // Only run fetch if slug is available
+    if (slug) {
         loadProduct();
     }
   }, [slug]);
 
   if (loading || !product) {
+    // A simple skeleton loader can be placed here
     return <div>Loading Product...</div>;
   }
 
   const lightboxSlides = product.images?.map(img => ({
     src: `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${img}`
-  
   }));
-
-
 
   return (
     <>
@@ -99,25 +95,26 @@ export default function ProductPage() {
             </Carousel>
 
             <div className="mt-12 space-y-10">
-            <div>
-        
-              <div className="flex justify-between items-center border-b pb-2 mb-4">
-                <h2 className="text-2xl font-bold">Description</h2>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-red-500 bg-black  hover:text-red-400 hover:bg-red-950 text-xs"
-                >
-                  Report Product
-                </Button>
+              <div>
+                <div className="flex justify-between items-center border-b pb-2 mb-4">
+                  <h2 className="text-2xl font-bold">Description</h2>
+                  {/* This button now opens the modal */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-amber-500 border-amber-500 hover:text-amber-400 hover:bg-amber-950 text-xs"
+                    onClick={() => setIsReportModalOpen(true)}
+                  >
+                    Report Product
+                  </Button>
+                </div>
+                <p className="text-muted-foreground leading-relaxed">{product.description}</p>
               </div>
-              <p className="text-muted-foreground leading-relaxed">{product.description}</p>
-            </div>
               <div>
                 <h2 className="text-2xl font-bold border-b pb-2 mb-4">Technical Details</h2>
                 <ul className="list-disc list-inside space-y-1 text-muted-foreground pt-4">
                   {product.attributes && Object.entries(product.attributes).map(([key, value]) => (
-                    <li key={key}><strong>{key}:</strong> {String(value)}</li>
+                    <li key={key}><strong>{key.replace(/_/g, ' ')}:</strong> {String(value)}</li>
                   ))}
                 </ul>
               </div>
@@ -131,19 +128,15 @@ export default function ProductPage() {
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-                    {/* FIX: Added optional chaining (?.) for safety */}
                     <span className="font-medium text-foreground">{product.stats?.rating}</span>
                     <span>({product.stats?.reviews} ratings)</span>
                   </div>
-                  {/* FIX: Accessing creator name through the correct path with optional chaining */}
                   <span>by <a href="#" className="font-medium text-primary hover:underline">{product.store?.owner?.name}</a></span>
                 </div>
               </div>
               
               <Card>
-                <CardHeader>
-                  <CardTitle>Order Summary</CardTitle>
-                </CardHeader>
+                <CardHeader><CardTitle>Order Summary</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                    <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
@@ -161,7 +154,6 @@ export default function ProductPage() {
               <Card>
                 <CardContent className="pt-6 text-sm">
                   <div className="space-y-2">
-                     {/* FIX: Added optional chaining to prevent errors if technicalDetails is missing */}
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Version</span>
                       <span className="font-medium">{product.technicalDetails?.version}</span>
@@ -198,12 +190,22 @@ export default function ProductPage() {
         </div>
       </div>
 
+      {/* Add the modal component here, it will be invisible until isOpen is true */}
+      <ReportModal 
+        isOpen={isReportModalOpen} 
+        onOpenChange={setIsReportModalOpen} 
+        product={product}
+      />
+
       <Lightbox
         open={openLightbox}
         close={() => setOpenLightbox(false)}
         slides={lightboxSlides}
         index={lightboxIndex}
       />
+
+      
     </>
   );
 }
+
