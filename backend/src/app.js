@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { refreshAuth } from './middleware/authMiddleware.js';
+import { authMiddleware } from './middleware/authMiddleware.js';
 
 import authRoutes from './routes/authRoutes.js';
 import productRoutes from './routes/productRoutes.js';
@@ -29,7 +29,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-app.use(refreshAuth); // Apply the refreshAuth middleware globally
+app.use(authMiddleware); // Apply the refreshAuth middleware globally
 
 app.get('/', (req, res) => {
   res.send('API is running...');

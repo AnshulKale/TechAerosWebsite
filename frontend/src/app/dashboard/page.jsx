@@ -34,7 +34,7 @@ export default function DashboardPage() {
             try {
                 const [storesRes, categoriesRes] = await Promise.all([
                     api.get('/stores/mystores'),
-                    api.get('/categories/all')
+                    api.get('/categories')
                 ]);
                 setStores(storesRes.data);
                 setCategories(categoriesRes.data);

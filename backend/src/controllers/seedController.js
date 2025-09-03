@@ -1,6 +1,6 @@
 import AttributeField from '../models/attributeFieldModel.js';
 import Category from '../models/categoryModel.js';
-
+import Role from '../models/roleModel.js';
 /**
  * @desc   Automated seeding of all attributes and categories.
  * Creates attributes, then creates categories and links them.
@@ -71,4 +71,61 @@ export const seedAll = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: "Automated seeding failed", error: error.message });
   }
+};
+
+
+export const seedRoles = async (req, res) => {
+    try {
+        await Role.deleteMany({});
+
+        const roles = [
+            { 
+                name: 'admin', 
+                permissions: [
+                    // User Management
+                    'MANAGE_ROLES', 
+
+                    // Content & Store Management
+                    'MANAGE_REPORTS', 
+                    'MANAGE_PRODUCTS',
+                    'MANAGE_CATEGORIES',
+                    'MANAGE_ATTRIBUTES',
+                    'MANAGE_OWN_STORE',
+
+                    // Financial Management
+                    'MANAGE_ORDERS',
+                    'MANAGE_PAYOUTS',
+                    
+                    // High-level Actions
+                    'DELETE_CONTENT', 
+                    'BAN_USERS'
+                ] 
+            },
+            { 
+                name: 'moderator', 
+                permissions: [
+                    'MANAGE_REPORTS', 
+                    'DELETE_CONTENT'
+                ] 
+            },
+            { 
+                name: 'creator', 
+                permissions: [
+                    // Permissions for creators to manage their own content
+                    'MANAGE_OWN_PRODUCTS',
+                    'MANAGE_OWN_STORE'
+                ] 
+            },
+            { 
+                name: 'user', 
+                permissions: [] // Basic users have no special permissions
+            },
+        ];
+        await Role.insertMany(roles);
+        console.log('Roles seeded successfully');
+        res.status(201).json({ message: 'Roles seeded successfully' });
+    } catch (error) {
+        console.error('Error seeding roles:', error);
+        res.status(500).json({ message: 'Error seeding roles' });
+    }
 };

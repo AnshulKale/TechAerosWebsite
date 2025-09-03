@@ -1,19 +1,20 @@
 import express from 'express';
-import { getCategories, getCategoryFilters, createCategory, getAllCategories, getCategoryTree } from '../controllers/categoryController.js';
-import { protect, admin } from '../middleware/authMiddleware.js';
+import {
+    createCategory,
+    getCategories
+} from '../controllers/categoryController.js';
+
+import { authMiddleware, protect } from '../middleware/authMiddleware.js';
+import { hasPermission } from '../middleware/permissionMiddleware.js';
 
 const router = express.Router();
 
-// It must come before the dynamic '/:slug' route to be matched correctly
-router.get('/all', getAllCategories);
+// --- Public route to get all categories ---
+// This allows anyone to see the list of available categories.
+router.get('/', getCategories);
 
-// Chain the GET (public) and POST (admin-only) routes for the base path
-router.get('/tree', getCategoryTree);
-
-router.route('/')
-  .get(getCategories)
-  .post(protect, admin, createCategory);
-
-router.get('/:slug/filters', getCategoryFilters);
+// --- Protected route to create a new category ---
+// Only users with the 'MANAGE_CATEGORIES' permission (like admins) can create new ones.
+router.post('/', authMiddleware, protect, hasPermission('MANAGE_CATEGORIES'), createCategory);
 
 export default router;

@@ -1,24 +1,30 @@
-import asyncHandler from 'express-async-handler';
+import Role from '../models/roleModel.js';
 import User from '../models/userModel.js';
 
-// This is a middleware generator. You pass it the permission you need,
-// and it returns a middleware function that checks for that permission.
-const hasPermission = (requiredPermission) => {
-  return asyncHandler(async (req, res, next) => {
-    // We assume the 'protect' middleware has already run and attached the user.
-    if (!req.user || !req.user.role) {
-      res.status(403);
-      throw new Error('Not authorized, no role found');
-    }
+export const hasPermission = (permission) => {
+    return async (req, res, next) => {
+        try {
+            // If user is not attached to request or has no role, deny access
+            if (!req.user || !req.user.role) {
+                return res.status(403).json({ message: 'Forbidden: No role assigned' });
+            }
 
-    // req.user.role is now a populated Role object from our auth middleware
-    if (req.user.role.permissions.includes(requiredPermission)) {
-      next(); // User has the permission, proceed.
-    } else {
-      res.status(403);
-      throw new Error(`Not authorized, requires permission: ${requiredPermission}`);
-    }
-  });
+            // --- NEW LOGIC ---
+            // If the user's role is 'admin', they can do anything. Skip further checks.
+            if (req.user.role.name === 'admin') {
+                return next();
+            }
+            // --- END NEW LOGIC ---
+
+            // Check if the user's role has the required permission
+            if (req.user.role.permissions && req.user.role.permissions.includes(permission)) {
+                next(); // Permission granted
+            } else {
+                res.status(403).json({ message: `Forbidden: You do not have the required '${permission}' permission.` });
+            }
+        } catch (error) {
+            console.error('Permission check error:', error);
+            res.status(500).json({ message: 'Server error during permission check' });
+        }
+    };
 };
-
-export { hasPermission };

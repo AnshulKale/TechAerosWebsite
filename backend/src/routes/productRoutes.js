@@ -1,40 +1,43 @@
 import express from 'express';
+import {
+    getProducts,
+    createDraftProduct,
+    updateProductDetails,
+    getProductBySlug,
+    generateDownloadUrl,
+    getMyStoreProducts,
+    deleteProduct,
+    getProductForEdit,
+    deleteProductImage,
+    deleteProductFile,
+    getSuggestions,
+    logProductView
+} from '../controllers/productController.js';
 
-import { getProducts, createDraftProduct, updateProductDetails,getProductBySlug,generateDownloadUrl, getMyStoreProducts, deleteProduct, getProductForEdit, deleteProductImage, deleteProductFile, getSuggestions, logProductView  } from '../controllers/productController.js';
-import { protect, admin } from '../middleware/authMiddleware.js';
+// --- THE FIX ---
+// 1. Import the new, consolidated auth middleware and the permission checker
+import { authMiddleware, protect } from '../middleware/authMiddleware.js';
+import { hasPermission } from '../middleware/permissionMiddleware.js';
 
 const router = express.Router();
 
-// --- Product Search / List ---
-router.route('/')
-  .get(getProducts)
-  .post(protect, admin, createDraftProduct);
+// --- Product Search / List (Public) ---
+router.route('/').get(getProducts);
 
+// --- Product Creation & Management (Requires Permissions) ---
+// 2. Use the new middleware pattern
+router.post('/', authMiddleware, protect, hasPermission('MANAGE_OWN_PRODUCTS'), createDraftProduct);
+router.get('/mystore/:storeId', authMiddleware, protect, getMyStoreProducts);
+router.get('/:id/edit', authMiddleware, protect, hasPermission('MANAGE_OWN_PRODUCTS'), getProductForEdit);
+router.patch('/:id', authMiddleware, protect, hasPermission('MANAGE_OWN_PRODUCTS'), updateProductDetails);
+router.delete('/:id', authMiddleware, protect, hasPermission('MANAGE_OWN_PRODUCTS'), deleteProduct);
+router.delete('/:id/images', authMiddleware, protect, hasPermission('MANAGE_OWN_PRODUCTS'), deleteProductImage);
+router.delete('/:id/files', authMiddleware, protect, hasPermission('MANAGE_OWN_PRODUCTS'), deleteProductFile);
 
-// Fetches all products for a specific store ID owned by the user
-router.get('/mystore/:storeId', protect, getMyStoreProducts);
-
-router.get('/:id/edit', protect, admin, getProductForEdit)
-
-
-// --- Autocomplete Suggestions ---
-router.get('/suggestions', getSuggestions);  
-
-// --- Product Slug ---
-router.route('/:slug').get(getProductBySlug);
-
-// --- File Download URL ---
+// --- Public Routes ---
+router.get('/suggestions', getSuggestions);
+router.get('/:slug', getProductBySlug); // Ensure this is after more specific routes like '/:id/edit'
 router.post('/download-url', generateDownloadUrl);
-
-
-router.delete('/:id/images', protect, admin, deleteProductImage);
-router.delete('/:id/files', protect, admin, deleteProductFile);
-
-
-router.route('/:id')
-  .patch(protect, admin, updateProductDetails)
-  .delete(protect, admin, deleteProduct);
-
 router.post('/:productId/view', logProductView);
 
 export default router;

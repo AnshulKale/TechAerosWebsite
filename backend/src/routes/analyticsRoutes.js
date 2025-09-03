@@ -1,15 +1,13 @@
 import express from 'express';
-// Add getProductPerformance to the import
 import { logAnalyticsEvent, getDashboardAnalytics, getEarningsData, getProductPerformance } from '../controllers/analyticsController.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { authMiddleware, protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
 router.post('/log', logAnalyticsEvent);
-router.get('/dashboard/:storeId', protect, getDashboardAnalytics);
-router.get('/earnings/:storeId', protect, getEarningsData);
-
-// Add the new route for the Product Performance chart
-router.get('/product-performance/:storeId', protect, getProductPerformance);
+// Assuming any logged-in user who owns the store can view analytics
+router.get('/dashboard/:storeId', authMiddleware, protect, getDashboardAnalytics);
+router.get('/earnings/:storeId', authMiddleware, protect, getEarningsData);
+router.get('/product-performance/:storeId', authMiddleware, protect, getProductPerformance);
 
 export default router;

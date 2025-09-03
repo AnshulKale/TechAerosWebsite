@@ -1,28 +1,39 @@
 import nodemailer from 'nodemailer';
 
 const sendEmail = async (options) => {
-  // 1) Create a transporter object using SMTP transport
-  const transporter = nodemailer.createTransport({
-    host: 'smtp.sendgrid.net',
-    port: 587, // or 465 for SSL
-    secure: false, // true for 465, false for other ports
-    auth: {
-      user: process.env.SENDGRID_USERNAME,
-      pass: process.env.SENDGRID_PASSWORD,
-    },
-  });
+    // If we're not in a production environment, just log the email to the console
+    if (process.env.NODE_ENV !== 'production') {
+        console.log('--- Development Email ---');
+        console.log(`To: ${options.email}`);
+        console.log(`Subject: ${options.subject}`);
+        console.log('Body:');
+        console.log(options.message);
+        console.log('-------------------------');
+        return; // Stop execution for non-production environments
+    }
 
-  // 2) Define the email options
-  const mailOptions = {
-    from: 'Anshul luhsna98@gmail.com', // The sender you verified with SendGrid
-    to: options.email,
-    subject: options.subject,
-    text: options.message,
-    // html: can also add html content
-  };
+    // --- Production Email Logic (will run when NODE_ENV is 'production') ---
+    
+    // 1. Create a transporter
+    const transporter = nodemailer.createTransport({
+        host: process.env.EMAIL_HOST,
+        port: process.env.EMAIL_PORT,
+        auth: {
+            user: process.env.EMAIL_USERNAME,
+            pass: process.env.EMAIL_PASSWORD,
+        },
+    });
 
-  // 3) Actually send the email
-  await transporter.sendMail(mailOptions);
+    // 2. Define the email options
+    const mailOptions = {
+        from: 'TechAeros Support <support@techaeros.com>',
+        to: options.email,
+        subject: options.subject,
+        html: options.message,
+    };
+
+    // 3. Actually send the email
+    await transporter.sendMail(mailOptions);
 };
 
 export default sendEmail;
