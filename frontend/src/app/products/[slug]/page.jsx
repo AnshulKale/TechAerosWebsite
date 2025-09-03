@@ -6,16 +6,17 @@ import api from '@/lib/api';
 import ProductPageSkeleton from '@/components/skeletons/ProductPageSkeleton';
 import { getVisitorId } from '@/lib/visitorId'; // 1. Import the visitorId utility
 
-// Lightbox imports
+// Component Imports
 import Lightbox from "yet-another-react-lightbox";
 import "yet-another-react-lightbox/styles.css";
-
-// UI component imports
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Heart, Share2, Star } from "lucide-react";
+import ReportModal from '@/components/ReportModal'; // Import the new modal component
+import { useToast } from "@/hooks/use-toast"; // This is the correct path
+
 
 // This is a server-side compatible data fetching function
 async function getProduct(slug) {
@@ -40,6 +41,7 @@ export default function ProductPage() {
   const [loading, setLoading] = useState(true);
   const [openLightbox, setOpenLightbox] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false); // State for the report modal
 
   // useRef to prevent logging the same view multiple times if the component re-renders
   const viewLoggedRef = useRef(false);
@@ -75,10 +77,13 @@ export default function ProductPage() {
       setLoading(false);
     };
 
-    loadProduct();
+    if (slug) {
+        loadProduct();
+    }
   }, [slug]);
 
   if (loading || !product) {
+    // A simple skeleton loader can be placed here
     return <ProductPageSkeleton />;
   }
 
@@ -121,14 +126,25 @@ export default function ProductPage() {
 
             <div className="mt-12 space-y-10">
               <div>
-                <h2 className="text-2xl font-bold border-b pb-2 mb-4">Description</h2>
+                <div className="flex justify-between items-center border-b pb-2 mb-4">
+                  <h2 className="text-2xl font-bold">Description</h2>
+                  {/* This button now opens the modal */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-amber-500 border-amber-500 hover:text-amber-400 hover:bg-amber-950 text-xs"
+                    onClick={() => setIsReportModalOpen(true)}
+                  >
+                    Report Product
+                  </Button>
+                </div>
                 <p className="text-muted-foreground leading-relaxed">{product.description}</p>
               </div>
               <div>
                 <h2 className="text-2xl font-bold border-b pb-2 mb-4">Technical Details</h2>
                 <ul className="list-disc list-inside space-y-1 text-muted-foreground pt-4">
                   {product.attributes && Object.entries(product.attributes).map(([key, value]) => (
-                    <li key={key}><strong>{key}:</strong> {String(value)}</li>
+                    <li key={key}><strong>{key.replace(/_/g, ' ')}:</strong> {String(value)}</li>
                   ))}
                 </ul>
               </div>
@@ -150,9 +166,7 @@ export default function ProductPage() {
               </div>
               
               <Card>
-                <CardHeader>
-                  <CardTitle>Order Summary</CardTitle>
-                </CardHeader>
+                <CardHeader><CardTitle>Order Summary</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                    <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
@@ -206,12 +220,22 @@ export default function ProductPage() {
         </div>
       </div>
 
+      {/* Add the modal component here, it will be invisible until isOpen is true */}
+      <ReportModal 
+        isOpen={isReportModalOpen} 
+        onOpenChange={setIsReportModalOpen} 
+        product={product}
+      />
+
       <Lightbox
         open={openLightbox}
         close={() => setOpenLightbox(false)}
         slides={lightboxSlides}
         index={lightboxIndex}
       />
+
+      
     </>
   );
 }
+

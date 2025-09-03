@@ -75,6 +75,8 @@ export const updateProductDetails = async (req, res) => {
   }
 };
 
+// Replace the existing getProducts function with this one
+
 export const getProducts = async (req, res) => {
   try {
     const limit = parseInt(req.query.limit) || 20;
@@ -115,6 +117,19 @@ export const getProducts = async (req, res) => {
 
     // --- 2. Filters ---
     const matchStage = { isPublished: true };
+
+    
+// It checks if a 'store' slug is provided in the URL and adds it to the filter.
+    if (req.query.store) {
+      const store = await Store.findOne({ slug: req.query.store });
+      if (store) {
+        matchStage.store = store._id;
+      } else {
+        // If the store slug is invalid, return no products
+        return res.json({ products: [], totalPages: 0, currentPage: 1, totalProducts: 0 });
+      }
+    }
+
 
     if (req.query.category) {
       const category = await Category.findOne({ slug: req.query.category });
@@ -178,7 +193,6 @@ export const getProducts = async (req, res) => {
     res.status(500).json({ message: "Server Error" });
   }
 };
-
 
 export const getProductBySlug = async (req, res) => {
   try {

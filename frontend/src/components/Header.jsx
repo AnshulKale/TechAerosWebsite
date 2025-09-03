@@ -3,16 +3,16 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, Bell, ShoppingCart, Upload } from 'lucide-react';
+import { Search, ShoppingCart, Upload } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
-import api from '@/lib/api'; // Add this import
+import api from '@/lib/api'; 
+import NotificationBell from './NotificationBell'; // Import the new functional component
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export default function Header() {
   const { isAuthenticated, user, logout } = useAuth();
@@ -26,7 +26,6 @@ export default function Header() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
   const searchRef = useRef(null);
-  const suggestionsRef = useRef(null);
   const router = useRouter();
 
   // Debounce hook for API calls
@@ -41,7 +40,6 @@ export default function Header() {
 
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
-  // Fetch suggestions when debounced query changes
   useEffect(() => {
     const fetchSuggestions = async () => {
       if (debouncedSearchQuery.length < 2) {
@@ -49,7 +47,6 @@ export default function Header() {
         setShowSuggestions(false);
         return;
       }
-
       setIsLoadingSuggestions(true);
       try {
         const response = await api.get(`/products/suggestions?query=${encodeURIComponent(debouncedSearchQuery)}`);
@@ -57,16 +54,13 @@ export default function Header() {
         setShowSuggestions(true);
       } catch (error) {
         console.error('Failed to fetch suggestions:', error);
-        setSuggestions([]);
       } finally {
         setIsLoadingSuggestions(false);
       }
     };
-
     fetchSuggestions();
   }, [debouncedSearchQuery]);
 
-  // Handle search submission
   const handleSearch = (e) => {
     e.preventDefault();
     setShowSuggestions(false);
@@ -77,60 +71,30 @@ export default function Header() {
     router.push(`/products?query=${encodeURIComponent(searchQuery)}`);
   };
 
-  // Handle suggestion click
   const handleSuggestionClick = (suggestion) => {
     setSearchQuery(suggestion);
     setShowSuggestions(false);
     router.push(`/products?query=${encodeURIComponent(suggestion)}`);
   };
 
-  // Handle input change
-  const handleInputChange = (e) => {
-    setSearchQuery(e.target.value);
-    if (e.target.value.length < 2) {
-      setShowSuggestions(false);
-    }
-  };
-
-  // Handle clicks outside to close suggestions
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (
-        searchRef.current && 
-        !searchRef.current.contains(event.target) &&
-        suggestionsRef.current &&
-        !suggestionsRef.current.contains(event.target)
-      ) {
+      if (searchRef.current && !searchRef.current.contains(event.target)) {
         setShowSuggestions(false);
       }
     };
-
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Hide suggestions on escape key
-  useEffect(() => {
-    const handleEscape = (e) => {
-      if (e.key === 'Escape') {
-        setShowSuggestions(false);
-      }
-    };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, []);
-
-  // Scroll behavior
   useEffect(() => {
     const controlNavbar = () => {
-      if (typeof window !== 'undefined') {
-        if (window.scrollY > lastScrollY && window.scrollY > 80) {
-          setIsVisible(false);
-        } else {
-          setIsVisible(true);
-        }
-        setLastScrollY(window.scrollY);
+      if (window.scrollY > lastScrollY && window.scrollY > 80) {
+        setIsVisible(false);
+      } else {
+        setIsVisible(true);
       }
+      setLastScrollY(window.scrollY);
     };
     window.addEventListener('scroll', controlNavbar);
     return () => window.removeEventListener('scroll', controlNavbar);
@@ -154,45 +118,28 @@ export default function Header() {
                 placeholder="Search products..."
                 className="pl-10 h-10 rounded-full bg-gray-800 border-gray-600 text-white"
                 value={searchQuery}
-                onChange={handleInputChange}
-                onFocus={() => {
-                  if (suggestions.length > 0 && searchQuery.length >= 2) {
-                    setShowSuggestions(true);
-                  }
-                }}
-                autoComplete="off"
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
               />
             </form>
-
-            {/* Autocomplete Suggestions */}
             {showSuggestions && (
-              <div 
-                ref={suggestionsRef}
-                className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg shadow-lg z-50 max-h-64 overflow-y-auto"
-              >
+              <div className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg shadow-lg z-50">
                 {isLoadingSuggestions ? (
-                  <div className="p-3 text-center text-gray-400">
-                    <div className="animate-spin h-4 w-4 border-2 border-gray-400 border-t-transparent rounded-full mx-auto"></div>
-                  </div>
-                ) : suggestions.length > 0 ? (
+                  <div className="p-3 text-center text-gray-400">Loading...</div>
+                ) : (
                   <ul>
                     {suggestions.map((suggestion, index) => (
                       <li key={index}>
                         <button
                           type="button"
-                          className="w-full text-left px-4 py-2 hover:bg-gray-700 text-white transition-colors duration-150 flex items-center gap-2"
+                          className="w-full text-left px-4 py-2 hover:bg-gray-700 text-white"
                           onClick={() => handleSuggestionClick(suggestion)}
                         >
-                          <Search className="h-4 w-4 text-gray-400" />
-                          <span>{suggestion}</span>
+                          {suggestion}
                         </button>
                       </li>
                     ))}
                   </ul>
-                ) : searchQuery.length >= 2 && (
-                  <div className="p-3 text-center text-gray-400">
-                    No suggestions found
-                  </div>
                 )}
               </div>
             )}
@@ -208,14 +155,8 @@ export default function Header() {
                 </Link>
               </Button>
               
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="ghost" size="icon">
-                    <Bell className="h-5 w-5" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-80"><p>No new notifications.</p></PopoverContent>
-              </Popover>
+              {/* Replace the static Popover with our new functional component */}
+              <NotificationBell />
 
               <Button variant="ghost" size="icon" className="relative" asChild>
                 <Link href="/cart">
@@ -227,8 +168,6 @@ export default function Header() {
                   )}
                 </Link>
               </Button>
-
-              
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

@@ -27,6 +27,11 @@ const userSchema = new mongoose.Schema({
   paypalEmail: {
     type: String,
   },
+
+  strikes: { type: Number, default: 0 },
+  isSuspendedUntil: { type: Date, default: null },
+
+
   passwordResetToken: String,
   passwordResetExpires: Date,
 }, { timestamps: true });

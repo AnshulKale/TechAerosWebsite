@@ -1,6 +1,6 @@
 'use client';
 
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { X } from 'lucide-react';
 import { Button } from './ui/button';
@@ -8,35 +8,32 @@ import { Button } from './ui/button';
 export default function AppliedFilters({ categoryTree }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const pathname = usePathname(); // Get the current path
   const filters = Array.from(searchParams.entries());
 
-  // --- THIS IS THE FIX ---
-  // We now also exclude the 'query' parameter from being displayed as a filter.
   const activeFilters = filters.filter(([key]) => key !== 'page' && key !== 'sort' && key !== 'query');
 
   if (activeFilters.length === 0) return null;
 
+  // --- THIS IS THE FIX ---
+  // The function now uses the current `pathname` to build the new URL.
   const removeFilter = (keyToRemove) => {
     const params = new URLSearchParams(searchParams);
     params.delete(keyToRemove);
     if (keyToRemove.includes('_min')) params.delete(keyToRemove.replace('_min', '_max'));
     if (keyToRemove.includes('_max')) params.delete(keyToRemove.replace('_max', '_min'));
-    router.push(`/products?${params.toString()}`);
+    router.push(`${pathname}?${params.toString()}`);
   };
 
   const clearAllFilters = () => {
     const params = new URLSearchParams(searchParams);
-    // When clearing, we want to keep the original search query
     const query = params.get('query');
-    if (query) {
-      router.push(`/products?query=${query}`);
-    } else {
-      router.push('/products');
-    }
+    // We construct a new minimal query string, preserving only the search query if it exists.
+    const newQuery = query ? `?query=${query}` : '';
+    router.push(`${pathname}${newQuery}`);
   };
 
   const getCategoryName = (slug) => {
-    // This function might need adjustment if categoryTree is not available
     if (!categoryTree || categoryTree.length === 0) return slug;
     for (const cat of categoryTree) {
         if (cat.slug === slug) return cat.name;
