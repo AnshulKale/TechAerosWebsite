@@ -5,7 +5,11 @@ const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true, lowercase: true },
   password: { type: String, required: true },
-  role: { type: String, enum: ['customer', 'seller', 'admin'], default: 'customer' },
+  role: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Role',
+    required: true,
+  },
   stores: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Store' }],
   roblox: {
     username: String,

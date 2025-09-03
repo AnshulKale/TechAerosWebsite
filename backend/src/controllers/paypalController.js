@@ -1,5 +1,7 @@
 import axios from 'axios';
 import User from '../models/userModel.js';
+import pool from '../config/db_sql.js';
+import asyncHandler from 'express-async-handler';
 
 // This helper function gets our API access token. We can keep it here for now.
 const getPayPalAccessToken = async () => {
@@ -95,3 +97,47 @@ export const finalizeOnboarding = async (req, res) => {
     res.status(500).json({ message: 'Server error while finalizing onboarding.' });
   }
 };
+
+/** 
+// @desc    Capture a PayPal order and update Postgres
+// @route   POST /api/paypal/orders/:orderID/capture
+// @access  Private
+*/
+export const captureOrder = asyncHandler(async (req, res) => {
+    const { orderID } = req.params;
+    const { pgOrderId } = req.body; // CRITICAL: We need the Postgres UUID from the frontend
+    const accessToken = await getPayPalAccessToken();
+  
+    const response = await fetch(`${process.env.PAYPAL_API_URL}/v2/checkout/orders/${orderID}/capture`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${accessToken}`,
+        },
+    });
+  
+    const captureData = await response.json();
+
+    if (captureData.status === 'COMPLETED') {
+        await pool.query(
+            `UPDATE orders 
+             SET 
+                is_paid = TRUE, 
+                paid_at = NOW(),
+                order_status = 'paid',
+                payment_provider = 'paypal',
+                payment_result_id = $1,
+                payment_result_status = $2,
+                payment_result_email = $3
+             WHERE id = $4;`,
+            [
+                captureData.id,
+                captureData.status,
+                captureData.payer.email_address,
+                pgOrderId
+            ]
+        );
+    }
+  
+    res.json(captureData);
+});

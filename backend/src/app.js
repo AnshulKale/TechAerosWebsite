@@ -14,6 +14,7 @@ import analyticsRoutes from './routes/analyticsRoutes.js';
 import cartRoutes from './routes/cartRoutes.js'
 import orderRoutes from './routes/orderRoutes.js'
 import paypalRoutes from './routes/paypalRoutes.js'
+import payoutRoutes from './routes/payoutsRoutes.js';
 
 const app = express();
 
@@ -43,5 +44,6 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/paypal', paypalRoutes);
+app.use('/api/payouts', payoutRoutes);
 
 export default app;

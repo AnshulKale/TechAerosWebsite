@@ -27,7 +27,7 @@ const refreshAuth = async (req, res, next) => {
   if (refreshToken) {
     try {
       const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
-      const user = await User.findById(decoded.userId).select('-password');
+      req.user = await User.findById(decoded.id).populate('role').select('-password');
 
       if (user) {
         // --- THIS IS THE KEY FIX ---

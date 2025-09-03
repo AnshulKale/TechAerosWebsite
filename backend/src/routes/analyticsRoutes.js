@@ -5,7 +5,7 @@ import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-router.post('/log', protect, logAnalyticsEvent);
+router.post('/log', logAnalyticsEvent);
 router.get('/dashboard/:storeId', protect, getDashboardAnalytics);
 router.get('/earnings/:storeId', protect, getEarningsData);
 

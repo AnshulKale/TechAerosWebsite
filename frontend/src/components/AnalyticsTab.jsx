@@ -1,10 +1,9 @@
-// frontend/src/components/AnalyticsTab.jsx
 'use client';
 
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
 import { AreaChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -19,7 +18,7 @@ const StatCard = ({ title, value, description }) => (
     <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{title}</CardTitle>
-            <TooltipProvider delayDuration={100}>
+            <TooltipProvider>
                 <ShadTooltip>
                     <TooltipTrigger asChild>
                         <HelpCircle className="h-4 w-4 text-muted-foreground" />
@@ -43,9 +42,13 @@ const AnalyticsTab = ({ store }) => {
   const [loading, setLoading] = useState(true);
   const [selectedMetric, setSelectedMetric] = useState('all');
   
+  // --- 1. Define how many days to project into the future ---
+  const futureDays = 10;
+  
   const [dateRange, setDateRange] = useState({
     from: addDays(new Date(), -29),
-    to: new Date(),
+    // --- 2. Initialize the end date to include the future projection ---
+    to: addDays(new Date(), futureDays),
   });
 
   useEffect(() => {
@@ -60,9 +63,9 @@ const AnalyticsTab = ({ store }) => {
         .then(response => {
           const formattedData = response.data.map(item => ({
             date: new Date(item.date).toLocaleString('en-US', { month: 'short', day: 'numeric' }),
-            Impressions: item.impressionCount,
-            Views: item.viewCount,
-            Sales: item.salesCount,
+            Impressions: parseInt(item.impressionCount, 10),
+            Views: parseInt(item.viewCount, 10),
+            Sales: parseInt(item.salesCount, 10),
           })).sort((a, b) => new Date(a.date) - new Date(b.date));
           setData(formattedData);
         })
@@ -73,7 +76,8 @@ const AnalyticsTab = ({ store }) => {
 
   const handlePresetRange = (value) => {
     setPreset(value);
-    const to = new Date();
+    // --- 3. Ensure preset ranges also project into the future ---
+    const to = addDays(new Date(), futureDays);
     let from;
     if (value === '30d') from = addDays(new Date(), -29);
     else if (value === '90d') from = addDays(new Date(), -89);

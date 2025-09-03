@@ -4,21 +4,23 @@ import { useState, useEffect } from 'react';
 import api from '@/lib/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from '@/components/ui/skeleton';
 
 const PayoutsTab = ({ store }) => {
-    const [earnings, setEarnings] = useState([]);
+    const [payouts, setPayouts] = useState([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         if (store) {
             setLoading(true);
-            api.get(`/analytics/earnings/${store._id}`)
+            // Fetch from the new, dedicated payouts endpoint
+            api.get(`/payouts/mystore?storeId=${store._id}`)
                 .then(response => {
-                    setEarnings(response.data);
+                    setPayouts(response.data);
                 })
                 .catch(err => {
-                    console.error("Failed to fetch earnings data:", err);
+                    console.error("Failed to fetch payouts data:", err);
                 })
                 .finally(() => {
                     setLoading(false);
@@ -26,72 +28,65 @@ const PayoutsTab = ({ store }) => {
         }
     }, [store]);
 
-    const formatCurrency = (amount) => `$${(amount / 100).toFixed(2)}`;
+    const formatCurrency = (amount) => `$${parseFloat(amount).toFixed(2)}`;
     const formatDate = (dateString) => new Date(dateString).toLocaleDateString('en-US', {
-        year: 'numeric', month: 'short', day: 'numeric'
+        year: 'numeric', month: 'long', day: 'numeric'
     });
 
+    const getStatusVariant = (status) => {
+        switch (status) {
+            case 'paid': return 'success';
+            case 'processing': return 'secondary';
+            case 'failed': return 'destructive';
+            default: return 'outline'; // pending
+        }
+    };
+
     if (loading) {
-        return (
-            <Card>
-                <CardHeader>
-                    <Skeleton className="h-8 w-1/2" />
-                    <Skeleton className="h-4 w-3/4" />
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-4">
-                        <Skeleton className="h-12 w-full" />
-                        <Skeleton className="h-12 w-full" />
-                        <Skeleton className="h-12 w-full" />
-                    </div>
-                </CardContent>
-            </Card>
-        );
-    }
-    
-    if (earnings.length === 0) {
-        return (
-             <Card>
-                <CardHeader>
-                    <CardTitle>Payouts</CardTitle>
-                    <CardDescription>A detailed history of all your sales and earnings.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-center text-muted-foreground py-8">You haven't made any sales yet.</p>
-                </CardContent>
-            </Card>
-        )
+        return <Skeleton className="w-full h-64" />;
     }
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Payouts</CardTitle>
-                <CardDescription>A detailed history of all your sales and earnings.</CardDescription>
+                <CardTitle>Payout History</CardTitle>
+                <CardDescription>
+                    A summary of all payouts for your store. Payouts are generated monthly.
+                </CardDescription>
             </CardHeader>
             <CardContent>
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Product</TableHead>
-                            <TableHead className="text-right">Revenue</TableHead>
-                            <TableHead className="text-right">Platform Fee</TableHead>
-                            <TableHead className="text-right">Net Earnings</TableHead>
+                            <TableHead>Payout Date</TableHead>
+                            <TableHead>Gross Revenue</TableHead>
+                            <TableHead>Platform Fee</TableHead>
+                            <TableHead className="text-right">Net Payout</TableHead>
+                            <TableHead className="text-center">Status</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {earnings.map((earning) => (
-                            // --- THIS IS THE FIX ---
-                            // Change the key to the new unique identifier.
-                            <TableRow key={earning.uniqueKey}>
-                                <TableCell>{formatDate(earning.date)}</TableCell>
-                                <TableCell className="font-medium">{earning.productName}</TableCell>
-                                <TableCell className="text-right">{formatCurrency(earning.revenue)}</TableCell>
-                                <TableCell className="text-right text-destructive">-{formatCurrency(earning.platformFee)}</TableCell>
-                                <TableCell className="text-right font-semibold text-green-600">{formatCurrency(earning.netEarning)}</TableCell>
+                        {payouts.length > 0 ? payouts.map((payout) => (
+                            <TableRow key={payout.id}>
+                                <TableCell className="font-medium">{formatDate(payout.payout_date)}</TableCell>
+                                <TableCell>{formatCurrency(payout.gross_revenue)}</TableCell>
+                                <TableCell className="text-destructive">-{formatCurrency(payout.platform_fee)}</TableCell>
+                                <TableCell className="text-right font-semibold text-green-600">
+                                    {formatCurrency(payout.net_payout)}
+                                </TableCell>
+                                <TableCell className="text-center">
+                                    <Badge variant={getStatusVariant(payout.status)} className="capitalize">
+                                        {payout.status}
+                                    </Badge>
+                                </TableCell>
                             </TableRow>
-                        ))}
+                        )) : (
+                             <TableRow>
+                                <TableCell colSpan="5" className="text-center h-24">
+                                    No payouts have been generated for your store yet.
+                                </TableCell>
+                            </TableRow>
+                        )}
                     </TableBody>
                 </Table>
             </CardContent>
