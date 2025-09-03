@@ -20,6 +20,14 @@ export const AuthProvider = ({ children }) => {
         const response = await api.get('/auth/profile');
         if (response.data) {
           setUser(response.data);
+          // --- ADD THESE LOGS FOR DEBUGGING ---
+          console.log('%c[FRONTEND LOG] User profile received:', 'color: green; font-weight: bold;', response.data);
+          if (response.data.role && typeof response.data.role === 'object') {
+            console.log('%c[FRONTEND LOG] User role object is:', 'color: blue;', response.data.role);
+          } else {
+            console.error('%c[FRONTEND LOG] ERROR: Role is NOT a populated object.', 'color: red;', response.data.role);
+          }
+          // --- END LOGS ---
         }
       } catch (error) {
         setUser(null);

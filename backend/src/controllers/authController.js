@@ -95,20 +95,27 @@ export const logoutUser = async (req, res) => {
   res.status(200).json({message: 'User logged out Successfully'});
 };
 
-export const getUserProfile = async(req,res) => {
-  if(req.user){
+export const getUserProfile = async (req, res) => {
+  // Add this line to re-fetch the user with their role details populated
+  const user = await User.findById(req.user._id).populate('role');
+
+  if (user) {
+    // This part sends the complete user profile to the frontend
     res.json({
-      _id: req.user._id,
-      name: req.user.name,
-      email: req.user.email,
-      role: req.user.role,
-      twoFactor: req.user.twoFactor,
+      _id: user._id,
+      name: user.name,
+      username: user.username, // Make sure to include all necessary fields
+      email: user.email,
+      role: user.role, // This will now be the full role object
+      twoFactor: user.twoFactor,
+      stores: user.stores,
+      paypalMerchantId: user.paypalMerchantId
     });
-  }
-  else{
-    res.status(404).json({message: 'User not found'});
+  } else {
+    res.status(404).json({ message: 'User not found' });
   }
 };
+
 
 export const refreshAccessToken = async (req,res) => {
   const refreshToken = req.cookies.refreshToken;

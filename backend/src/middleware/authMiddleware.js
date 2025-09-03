@@ -19,15 +19,15 @@ export const authMiddleware = async (req, res, next) => {
 
   // 1. Check for Access Token
   if (accessToken) {
-    try {
-      const decoded = jwt.verify(accessToken, process.env.JWT_ACCESS_SECRET);
-      // --- FIX #1: Added .populate('role') here ---
-      req.user = await User.findById(decoded.userId).select('-password').populate('role');
-      return next(); // Token is valid, user is attached, move on.
-    } catch (error) {
-      // Access token is expired or invalid, so we'll try to refresh it below.
-    }
+  try {
+    const decoded = jwt.verify(accessToken, process.env.JWT_ACCESS_SECRET);
+    // --- THIS IS THE FIX ---
+    req.user = await User.findById(decoded.userId).select('-password').populate('role');
+    return next();
+  } catch (error) {
+    // Token expired, fall through to refresh it
   }
+}
 
   // 2. If no valid access token, try to use Refresh Token
   if (refreshToken) {
@@ -35,7 +35,7 @@ export const authMiddleware = async (req, res, next) => {
       const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
       
       // --- FIX #2: Correctly find the user and populate their role ---
-      const user = await User.findById(decoded.userId).populate('role').select('-password');
+      req.user = await User.findById(decoded.userId).select('-password').populate('role');
 
       if (user) {
         // --- FIX #3: Logic is now correct. Generate new tokens for the found user. ---

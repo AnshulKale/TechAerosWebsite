@@ -1,37 +1,38 @@
 import express from 'express';
 import { getUsers, assignRole } from '../controllers/adminController.js';
-// Import the new controller functions
 import { 
     getAllReports, 
     getReportById, 
     addModeratorMessage, 
     performModeratorAction 
 } from '../controllers/adminReportController.js';
-import { authMiddleware } from '../middleware/authMiddleware.js';
+
+// --- THE FIX: Import 'protect' from the updated authMiddleware ---
+import { protect } from '../middleware/authMiddleware.js';
 import { hasPermission } from '../middleware/permissionMiddleware.js';
 
 const router = express.Router();
 
-// Existing User Management Routes
+// --- THE FIX: Apply the 'protect' middleware to all routes ---
+
+// User Management Routes
 router.route('/users')
-    .get(authMiddleware, hasPermission('MANAGE_ROLES'), getUsers);
+    .get(protect, hasPermission('MANAGE_ROLES'), getUsers);
 
 router.route('/users/assign-role')
-    .put(authMiddleware, hasPermission('MANAGE_ROLES'), assignRole);
+    .put(protect, hasPermission('MANAGE_ROLES'), assignRole);
     
-// --- Add the new Report Management Routes below ---
-
+// Report Management Routes
 router.route('/reports')
-    .get(authMiddleware, hasPermission('MANAGE_REPORTS'), getAllReports);
+    .get(protect, hasPermission('MANAGE_REPORTS'), getAllReports);
 
 router.route('/reports/:id')
-    .get(authMiddleware, hasPermission('MANAGE_REPORTS'), getReportById);
+    .get(protect, hasPermission('MANAGE_REPORTS'), getReportById);
 
 router.route('/reports/:id/message')
-    .post(authMiddleware, hasPermission('MANAGE_REPORTS'), addModeratorMessage);
+    .post(protect, hasPermission('MANAGE_REPORTS'), addModeratorMessage);
     
 router.route('/reports/:id/action')
-    .post(authMiddleware, hasPermission('MANAGE_REPORTS'), performModeratorAction);
-
+    .post(protect, hasPermission('MANAGE_REPORTS'), performModeratorAction);
 
 export default router;

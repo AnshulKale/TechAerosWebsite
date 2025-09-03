@@ -29,6 +29,11 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+app.use((req, res, next) => {
+  console.log(`[SERVER LOG] Received Request: ${req.method} ${req.originalUrl}`);
+  next();
+});
+
 app.use(authMiddleware); // Apply the refreshAuth middleware globally
 
 app.get('/', (req, res) => {
