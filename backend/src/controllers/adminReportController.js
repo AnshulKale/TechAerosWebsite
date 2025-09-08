@@ -12,12 +12,18 @@ export const getAllReports = async (req, res) => {
         const reports = await Report.find({})
             .sort({ createdAt: -1 })
             .populate('reporter', 'username')
-            .populate('reportedUser', 'username')
+            .populate('reportedSeller', 'username')
             .populate('reportedProduct', 'name slug');
 
         res.json(reports);
     } catch (error) {
-        res.status(500).json({ message: 'Server Error' });
+        // --- THIS IS THE FIX ---
+        // Log the specific error to the backend console for debugging.
+        console.error('--- ERROR FETCHING ADMIN REPORTS ---');
+        console.error(error);
+        console.error('------------------------------------');
+
+        res.status(500).json({ message: 'Server Error: Could not fetch reports.' });
     }
 };
 
@@ -28,7 +34,7 @@ export const getReportById = async (req, res) => {
     try {
         const report = await Report.findById(req.params.id)
             .populate('reporter', 'username')
-            .populate('reportedUser', 'username email')
+            .populate('reportedSeller', 'username email')
             .populate('reportedProduct', 'name slug');
 
         if (report) {

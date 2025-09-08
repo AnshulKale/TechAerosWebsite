@@ -32,7 +32,10 @@ const reportSchema = new mongoose.Schema({
   },
   moderatorNotes: { type: String, trim: true },
 
-  communicationThread: [messageSchema],
+  communicationThread: { 
+    type: [messageSchema],
+    default: [] 
+  },
 }, { timestamps: true });
 
 const Report = mongoose.model('Report', reportSchema);

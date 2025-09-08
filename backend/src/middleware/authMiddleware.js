@@ -4,7 +4,6 @@ import Role from '../models/roleModel.js';
 
 // --- Helper functions to generate tokens ---
 const generateAccessToken = (userId) => {
-  // Note: Using '15m' for a real app is more common than 5s
   return jwt.sign({ userId }, process.env.JWT_ACCESS_SECRET, { expiresIn: '15m' });
 };
 
@@ -12,33 +11,36 @@ const generateRefreshToken = (userId) => {
   return jwt.sign({ userId }, process.env.JWT_REFRESH_SECRET, { expiresIn: '7d' });
 };
 
-// This single middleware now handles both auth and refreshing the token.
+// This is the primary authentication middleware for the application.
 export const authMiddleware = async (req, res, next) => {
   const accessToken = req.cookies.accessToken;
   const refreshToken = req.cookies.refreshToken;
 
-  // 1. Check for Access Token
+  // 1. Check for a valid Access Token first (this is the most common path)
   if (accessToken) {
-  try {
-    const decoded = jwt.verify(accessToken, process.env.JWT_ACCESS_SECRET);
-    // --- THIS IS THE FIX ---
-    req.user = await User.findById(decoded.userId).select('-password').populate('role');
-    return next();
-  } catch (error) {
-    // Token expired, fall through to refresh it
+    try {
+      const decoded = jwt.verify(accessToken, process.env.JWT_ACCESS_SECRET);
+      
+      // --- THIS IS THE CRITICAL FIX ---
+      // We MUST populate the 'role' here to get its name and permissions.
+      req.user = await User.findById(decoded.userId).select('-password').populate('role');
+      
+      return next(); // Token is valid, user is attached, move on.
+    } catch (error) {
+      // If token is expired or invalid, we fall through to try the refresh token.
+    }
   }
-}
 
-  // 2. If no valid access token, try to use Refresh Token
+  // 2. If no valid access token, try to use the Refresh Token
   if (refreshToken) {
     try {
       const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
       
-      // --- FIX #2: Correctly find the user and populate their role ---
-      req.user = await User.findById(decoded.userId).select('-password').populate('role');
+      // The role is also correctly populated here.
+      const user = await User.findById(decoded.userId).populate('role').select('-password');
 
       if (user) {
-        // --- FIX #3: Logic is now correct. Generate new tokens for the found user. ---
+        // If the refresh is successful, issue a new set of tokens.
         const newAccessToken = generateAccessToken(user._id);
         const newRefreshToken = generateRefreshToken(user._id);
 
@@ -55,24 +57,24 @@ export const authMiddleware = async (req, res, next) => {
           maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
         });
 
-        // Attach the user to the request
-        req.user = user;
+        req.user = user; // Attach the newly refreshed user to the request
       }
-      return next(); // Move on, whether we found a user or not.
+      return next();
     } catch (error) {
-      // Refresh token is also invalid. Clear cookies.
+      // If refresh token is also invalid, clear cookies and move on.
       res.clearCookie('accessToken');
       res.clearCookie('refreshToken');
-      return next(); // Move on without a user.
+      return next();
     }
   }
   
-  // If no tokens at all
+  // If no tokens were provided at all, just move on.
   next();
 };
 
 
-// Middleware to protect routes that require a logged-in user
+// This is a route protection middleware. It should be used AFTER authMiddleware.
+// It ensures that a user is actually logged in.
 export const protect = (req, res, next) => {
   if (req.user) {
     next();
@@ -80,7 +82,3 @@ export const protect = (req, res, next) => {
     res.status(401).json({ message: 'Not authorized, please log in.' });
   }
 };
-
-// Your original permission middleware is now used AFTER the auth middleware.
-// We've already improved it to handle the 'admin' case.
-// No changes needed for it.

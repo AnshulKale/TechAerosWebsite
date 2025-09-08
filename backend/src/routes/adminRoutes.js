@@ -1,5 +1,5 @@
 import express from 'express';
-import { getUsers, assignRole } from '../controllers/adminController.js';
+// import { getUsers, assignRole } from '../controllers/adminController.js';
 import { 
     getAllReports, 
     getReportById, 
@@ -7,20 +7,20 @@ import {
     performModeratorAction 
 } from '../controllers/adminReportController.js';
 
-// --- THE FIX: Import 'protect' from the updated authMiddleware ---
-import { protect } from '../middleware/authMiddleware.js';
+// --- THE FIX: Import 'protect' from the authMiddleware file ---
+import { protect } from '../middleware/authMiddleware.js'; 
 import { hasPermission } from '../middleware/permissionMiddleware.js';
 
 const router = express.Router();
 
-// --- THE FIX: Apply the 'protect' middleware to all routes ---
+// --- THE FIX: Add the 'protect' middleware before 'hasPermission' on every route ---
 
 // User Management Routes
-router.route('/users')
-    .get(protect, hasPermission('MANAGE_ROLES'), getUsers);
+// router.route('/users')
+//     .get(protect, hasPermission('MANAGE_ROLES'), getUsers);
 
-router.route('/users/assign-role')
-    .put(protect, hasPermission('MANAGE_ROLES'), assignRole);
+// router.route('/users/assign-role')
+//     .put(protect, hasPermission('MANAGE_ROLES'), assignRole);
     
 // Report Management Routes
 router.route('/reports')
