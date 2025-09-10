@@ -38,6 +38,11 @@ const productSchema = new mongoose.Schema({
     required: true
   },
 
+  license: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'License',
+    required: true,
+  },
   // Dynamic Technical Details 
   attributes: {
     type: Map,

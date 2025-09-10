@@ -12,7 +12,9 @@ import ImageUpload from '@/components/ImageUpload';
 import FileUpload from '@/components/FileUpload';
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-
+import {  Tooltip, TooltipContent, TooltipTrigger, TooltipProvider} from "@/components/ui/tooltip"
+import { Info } from "lucide-react";
+import { MultiSelect } from "@/components/ui/multi-select";
 
 const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => {
     const [productName, setProductName] = useState('');
@@ -32,10 +34,47 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
     const [productFiles, setProductFiles] = useState([]);
     const [error, setError] = useState(null);
     const [formLoading, setFormLoading] = useState(false);
+    const [licenses, setLicenses] = useState([]);
 
     useEffect(() => {
         setMainCategories(categories.filter(cat => !cat.parent));
     }, [categories]);
+    
+
+    useEffect(() => {
+        const fetchLicenses = async () => {
+            try {
+            const { data } = await api.get('/licenses');
+            setLicenses(data);
+            } catch (error) {
+            console.error("Failed to fetch licenses", error);
+            }
+        };
+        fetchLicenses();
+    }, []);
+
+    // --- THIS IS THE NEW LOGIC ---
+    useEffect(() => {
+        // Find the specific attribute field for 'File Formats'
+        const fileFormatsAttribute = technicalFields.find(
+            (field) => field.displayName === 'File Formats'
+        );
+
+        if (fileFormatsAttribute) {
+            // Create a unique, uppercase list of extensions from the uploaded files
+            const extensions = [
+                ...new Set(
+                    productFiles.map((file) =>
+                        file.extension.toUpperCase()
+                    )
+                ),
+            ];
+
+            // Automatically update the attributes state with a comma-separated string
+            handleAttributeChange(fileFormatsAttribute.name, extensions.join(', '));
+        }
+    }, [productFiles, technicalFields]); // Reruns whenever files or fields change
+    // --- END OF NEW LOGIC ---
 
     const handleTagKeyDown = (e) => {
         if (e.key === 'Enter') {
@@ -51,21 +90,29 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
         setSelectedCategory(categoryId);
         setSelectedSubCategory('');
         setTechnicalFields([]);
+
         const children = categories.filter(cat => cat.parent === categoryId);
         setSubCategories(children);
     };
     
-    const handleSubCategoryChange = async (subCategoryId) => {
-        setSelectedSubCategory(subCategoryId);
-        const selectedSubCat = categories.find(c => c._id === subCategoryId);
-        if (selectedSubCat) {
-            try {
-                const response = await api.get(`/categories/${selectedSubCat.slug}/filters`);
-                setTechnicalFields(response.data);
-            } catch (err) { console.error("Failed to fetch filters", err); }
+    useEffect(() => {
+        if (selectedSubCategory) {
+            const subCategory = subCategories.find(sub => sub._id === selectedSubCategory);
+            if (subCategory && subCategory.applicableAttributes) {
+                setTechnicalFields(subCategory.applicableAttributes);
+            } else {
+                setTechnicalFields([]);
+            }
+        } else {
+            setTechnicalFields([]);
+        }
+    }, [selectedSubCategory, subCategories]);
+
+    const handleInputChange = (field, value) => {
+        if (field === 'license') {
+            setSelectedLicense(value);
         }
     };
-
     const handleAttributeChange = (fieldName, value) => {
         setAttributes(prev => ({ ...prev, [fieldName]: value }));
     };
@@ -75,7 +122,7 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
         setFormLoading(true);
         setError(null);
         try {
-            const draftResponse = await api.post('/products', { name: productName, category: selectedCategory, storeId: store._id });
+            const draftResponse = await api.post('/products', { name: productName, category: selectedCategory, storeId: store._id, license: selectedLicense });
             const product = draftResponse.data;
             const uploadedImagePaths = [];
             for (const img of imageFiles) {
@@ -106,12 +153,229 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
             <CardHeader><CardTitle>Add New Product to "{store.name}"</CardTitle><CardDescription>Fill out the details to add a new asset.</CardDescription></CardHeader>
             <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-8">
-                    <section className="space-y-4"><h3 className="text-lg font-semibold border-b pb-2">Basic Information</h3><div className="grid gap-2"><Label htmlFor="product-name">Product Name</Label><Input id="product-name" value={productName} onChange={(e) => setProductName(e.target.value)} required /></div><div className="grid gap-2"><Label htmlFor="description">Description</Label><Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} required /></div></section>
-                    <section className="space-y-4"><h3 className="text-lg font-semibold border-b pb-2">Files & Media</h3><ImageUpload imageFiles={imageFiles} onFilesChange={setImageFiles} /><FileUpload productFiles={productFiles} onFilesChange={setProductFiles} /></section>
-                    <section className="space-y-4"><h3 className="text-lg font-semibold border-b pb-2">Details & Category</h3><div className="grid grid-cols-1 md:grid-cols-2 gap-4"><div className="grid gap-2"><Label>Main Category</Label><Select onValueChange={handleCategoryChange} required value={selectedCategory}><SelectTrigger><SelectValue placeholder="Select a main category..." /></SelectTrigger><SelectContent>{mainCategories.map(cat => (<SelectItem key={cat._id} value={cat._id}>{cat.name}</SelectItem>))}</SelectContent></Select></div>{subCategories.length > 0 && (<div className="grid gap-2"><Label>Sub-category</Label><Select onValueChange={handleSubCategoryChange} value={selectedSubCategory}><SelectTrigger><SelectValue placeholder="Select a sub-category..." /></SelectTrigger><SelectContent>{subCategories.map(cat => (<SelectItem key={cat._id} value={cat._id}>{cat.name}</SelectItem>))}</SelectContent></Select></div>)}</div>{technicalFields.length > 0 && (<div className="space-y-4 p-4 border rounded-md"><h4 className="font-medium">Technical Details</h4>{technicalFields.map(field => (<div key={field._id} className="grid grid-cols-2 items-center"><Label htmlFor={field.name}>{field.displayName}</Label>{field.type === 'Number' && <Input id={field.name} type="number" onChange={(e) => handleAttributeChange(field.name, e.target.value)} />}{field.type === 'Text' && <Input id={field.name} type="text" onChange={(e) => handleAttributeChange(field.name, e.target.value)} />}{field.type === 'Checkbox' && <Checkbox id={field.name} onCheckedChange={(checked) => handleAttributeChange(field.name, checked)} />}</div>))}</div>)}</section>
-                    <section className="space-y-4"><h3 className="text-lg font-semibold border-b pb-2">Pricing & Discovery</h3><div className="grid gap-2"><Label htmlFor="tags">Tags</Label><Input id="tags" placeholder="Type a tag and press Enter..." value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={handleTagKeyDown} /><div className="flex flex-wrap gap-2 mt-2">{tags.map((tag, index) => (<div key={index} className="flex items-center bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm"><span>{tag}</span><button type="button" onClick={() => removeTag(tag)} className="ml-2 text-muted-foreground hover:text-foreground">&times;</button></div>))}</div></div><div className="grid gap-6 sm:grid-cols-2 items-start"><div><Label>Price</Label><RadioGroup defaultValue="paid" className="mt-2" onValueChange={val => setIsFree(val === 'free')}><div className="flex items-center space-x-2"><RadioGroupItem value="paid" id="paid" /><Label htmlFor="paid">Paid</Label></div><div className="flex items-center space-x-2"><RadioGroupItem value="free" id="free" /><Label htmlFor="free">Free</Label></div></RadioGroup></div>{!isFree && (<div><Label htmlFor="price-amount">Amount (USD)</Label><Input id="price-amount" type="number" step="0.01" placeholder="29.99" value={price} onChange={e => setPrice(parseFloat(e.target.value) || 0)} /></div>)}</div><div className="grid gap-2"><Label>License</Label><Select required value={selectedLicense} onValueChange={setSelectedLicense}><SelectTrigger><SelectValue placeholder="Select a license type..." /></SelectTrigger><SelectContent><SelectItem value="Standard">Standard License</SelectItem><SelectItem value="Extended">Extended Commercial License</SelectItem></SelectContent></Select></div></section>
-                    {error && <p className="text-sm text-red-500 text-center">{error}</p>}
-                    <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button><Button type="submit" size="lg" disabled={formLoading}>{formLoading ? 'Publishing...' : 'Publish Product'}</Button></div>
+                {/* Basic Information */}
+                <section className="space-y-4">
+                    <h3 className="text-lg font-semibold border-b pb-2">Basic Information</h3>
+                    <div className="grid gap-2">
+                    <Label htmlFor="product-name">Product Name</Label>
+                    <Input
+                        id="product-name"
+                        value={productName}
+                        onChange={(e) => setProductName(e.target.value)}
+                        required
+                    />
+                    </div>
+                    <div className="grid gap-2">
+                    <Label htmlFor="description">Description</Label>
+                    <Textarea
+                        id="description"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        required
+                    />
+                    </div>
+                </section>
+                <section className="space-y-4">
+                    <h3 className="text-lg font-semibold border-b pb-2">Files & Media</h3>
+                    <ImageUpload imageFiles={imageFiles} onFilesChange={setImageFiles} />
+                    <FileUpload productFiles={productFiles} onFilesChange={setProductFiles} />
+                </section>
+                <section className="space-y-4">
+                    <h3 className="text-lg font-semibold border-b pb-2">Details & Category</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                        <Label>Main Category</Label>
+                        <Select
+                        onValueChange={handleCategoryChange}
+                        required
+                        value={selectedCategory}
+                        >
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a main category..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {mainCategories.map((cat) => (
+                            <SelectItem key={cat._id} value={cat._id}>
+                                {cat.name}
+                            </SelectItem>
+                            ))}
+                        </SelectContent>
+                        </Select>
+                    </div>
+                    {subCategories.length > 0 && (
+                        <div className="grid gap-2">
+                        <Label>Sub-category</Label>
+                        <Select
+                            value={selectedSubCategory}
+                            onValueChange={setSelectedSubCategory}
+                            disabled={subCategories.length === 0}
+                        >
+                            <SelectTrigger>
+                            <SelectValue placeholder="Select a sub-category..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                            {subCategories.map((cat) => (
+                                <SelectItem key={cat._id} value={cat._id}>
+                                {cat.name}
+                                </SelectItem>
+                            ))}
+                            </SelectContent>
+                        </Select>
+                        </div>
+                    )}
+                    </div>
+                    {/* --- UPDATED TECHNICAL FIELDS LOGIC --- */}
+                    {technicalFields.length > 0 && (
+                    <div key="technical-fields-wrapper" className="space-y-4 p-4 border rounded-md">
+                        <h4 className="font-medium">Technical Details</h4>
+                        {technicalFields.map((field) => {
+                            const isFileFormatsField = field.displayName === 'File Formats';
+                            return (
+                                <div key={field.name} className="grid grid-cols-2 items-center">
+                                    <Label htmlFor={field.name}>{field.displayName}</Label>
+                                    
+                                    {isFileFormatsField ? (
+                                        <Input
+                                            id={field.name}
+                                            value={attributes[field.name] || ''}
+                                            readOnly
+                                            className="bg-muted"
+                                        />
+                                    ) : (
+                                        <>
+                                            {field.type === "Number" && (
+                                                <Input
+                                                    id={field.name}
+                                                    type="number"
+                                                    value={attributes[field.name] || ''}
+                                                    onChange={(e) => handleAttributeChange(field.name, e.target.value)}
+                                                />
+                                            )}
+                                            {field.type === "Text" && (
+                                                <Input
+                                                    id={field.name}
+                                                    type="text"
+                                                    value={attributes[field.name] || ''}
+                                                    onChange={(e) => handleAttributeChange(field.name, e.target.value)}
+                                                />
+                                            )}
+                                            {field.type === "Boolean" && (
+                                                <Checkbox
+                                                    id={field.name}
+                                                    checked={attributes[field.name] || false}
+                                                    onCheckedChange={(checked) => handleAttributeChange(field.name, checked)}
+                                                />
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                    )}
+                </section>
+                <section className="space-y-4">
+                    <h3 className="text-lg font-semibold border-b pb-2">Pricing & Discovery</h3>
+                    <div className="grid gap-2">
+                    <Label htmlFor="tags">Tags</Label>
+                    <Input
+                        id="tags"
+                        placeholder="Type a tag and press Enter..."
+                        value={tagInput}
+                        onChange={(e) => setTagInput(e.target.value)}
+                        onKeyDown={handleTagKeyDown}
+                    />
+                    <div className="flex flex-wrap gap-2 mt-2">
+                        {tags.map((tag, index) => (
+                        <div
+                            key={index}
+                            className="flex items-center bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm"
+                        >
+                            <span>{tag}</span>
+                            <button
+                            type="button"
+                            onClick={() => removeTag(tag)}
+                            className="ml-2 text-muted-foreground hover:text-foreground"
+                            >
+                            &times;
+                            </button>
+                        </div>
+                        ))}
+                    </div>
+                    </div>
+                    <div className="grid gap-6 sm:grid-cols-2 items-start">
+                    <div>
+                        <Label>Price</Label>
+                        <RadioGroup
+                        defaultValue="paid"
+                        className="mt-2"
+                        onValueChange={(val) => setIsFree(val === "free")}
+                        >
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="paid" id="paid" />
+                            <Label htmlFor="paid">Paid</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="free" id="free" />
+                            <Label htmlFor="free">Free</Label>
+                        </div>
+                        </RadioGroup>
+                    </div>
+                    {!isFree && (
+                        <div>
+                        <Label htmlFor="price-amount">Amount (USD)</Label>
+                        <Input
+                            id="price-amount"
+                            type="number"
+                            step="0.01"
+                            placeholder="29.99"
+                            value={price}
+                            onChange={(e) =>
+                            setPrice(parseFloat(e.target.value) || 0)
+                            }
+                        />
+                        </div>
+                    )}
+                    </div>
+                    <div>
+                    <label>License</label>
+                    <Select onValueChange={(value) => handleInputChange('license', value)} value={selectedLicense}>
+                        <SelectTrigger>
+                        <SelectValue placeholder="Select a license" />
+                        </SelectTrigger>
+                        <SelectContent>
+                        {licenses.map(license => (
+                            <SelectItem key={license._id} value={license._id}>
+                            <div className="flex items-center justify-between">
+                                <span>{license.name}</span>
+                                <TooltipProvider>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                    <Info className="h-4 w-4 ml-2 text-muted-foreground cursor-pointer" />
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                    <p className="max-w-xs">{license.description}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                                </TooltipProvider>
+                            </div>
+                            </SelectItem>
+                        ))}
+                        </SelectContent>
+                    </Select>
+                    </div>
+                </section>
+                {error && (
+                    <p className="text-sm text-red-500 text-center">{error}</p>
+                )}
+                <div className="flex justify-end gap-2">
+                    <Button type="button" variant="ghost" onClick={onCancel}>
+                    Cancel
+                    </Button>
+                    <Button type="submit" size="lg" disabled={formLoading}>
+                    {formLoading ? "Publishing..." : "Publish Product"}
+                    </Button>
+                </div>
                 </form>
             </CardContent>
         </Card>

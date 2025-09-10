@@ -1,7 +1,7 @@
 import express from 'express';
 import {
     createCategory,
-    getCategories,
+    getAllCategories,
     getCategoryFilters,
     getCategoryTree
 } from '../controllers/categoryController.js';
@@ -13,7 +13,7 @@ const router = express.Router();
 
 // --- Public route to get all categories ---
 // This allows anyone to see the list of available categories.
-router.get('/', getCategories);
+router.get('/', getAllCategories);
 router.get('/tree', getCategoryTree);
 router.get('/:slug/filters', getCategoryFilters );
 // --- Protected route to create a new category ---

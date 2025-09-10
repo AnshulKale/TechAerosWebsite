@@ -1,415 +1,265 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { toast } from 'sonner';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from '@/components/ui/skeleton';
-import { toast } from '@/hooks/use-toast';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { 
-    Shield, 
-    MessageSquare, 
-    Clock, 
-    User, 
-    Store, 
-    Package,
-    AlertTriangle,
-    CheckCircle,
-    XCircle
-} from 'lucide-react';
 
-export default function IndividualReportPage() {
-    const [report, setReport] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [message, setMessage] = useState('');
-    const [actionDialogOpen, setActionDialogOpen] = useState(false);
-    const [selectedAction, setSelectedAction] = useState('');
-    const [actionTarget, setActionTarget] = useState('user'); // 'user' or 'store'
-    const [banDuration, setBanDuration] = useState('');
-    const [banDurationType, setBanDurationType] = useState('days');
-    const [actionReason, setActionReason] = useState('');
-    
-    const params = useParams();
-    const { id: reportId } = params;
+const ReportDetailPage = () => {
+  const { id } = useParams();
+  const router = useRouter();
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const fetchReport = async () => {
-        if (reportId) {
-            try {
-                const { data } = await api.get(`/admin/reports/${reportId}`);
-                setReport(data);
-            } catch (err) {
-                console.error(err);
-                toast({ title: "Error", description: "Failed to fetch report details.", variant: "destructive" });
-            } finally {
-                setLoading(false);
-            }
-        }
-    };
+  const fetchReport = async () => {
+    try {
+      const response = await api.get(`/admin/reports/${id}`);
+      setReport(response.data);
+    } catch (err) {
+      toast.error('Failed to fetch report details.');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    useEffect(() => {
-        fetchReport();
-    }, [reportId]);
-    
-    const handleSendMessage = async () => {
-        if (!message.trim()) return;
-        try {
-            await api.post(`/admin/reports/${reportId}/message`, { text: message });
-            toast({ title: "Success", description: "Message sent to user." });
-            setMessage('');
-            fetchReport();
-        } catch (error) {
-            toast({ title: "Error", description: "Failed to send message.", variant: "destructive" });
-        }
-    };
+  useEffect(() => {
+    if (id) {
+      fetchReport();
+    }
+  }, [id]);
 
-    const handleAction = async () => {
-        try {
-            const actionData = {
-                action: selectedAction,
-                target: actionTarget,
-                reason: actionReason
-            };
+  const handleAction = async (action, details = {}) => {
+    setIsSubmitting(true);
+    try {
+      await api.post(`/admin/reports/${id}/action`, { action, details });
+      toast.success(`Action '${action.replace('_', ' ')}' was successful.`);
+      fetchReport(); // Re-fetch the report to update its status and logs
+    } catch (err) {
+      toast.error(`Failed to perform action: ${action}.`);
+      console.error(err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
-            // Add duration for time-limited actions
-            if (['tempban', 'mute'].includes(selectedAction) && banDuration) {
-                actionData.duration = parseInt(banDuration);
-                actionData.durationType = banDurationType;
-            }
+  const handleSendMessage = () => {
+    if (!message.trim()) {
+      toast.error('Message cannot be empty.');
+      return;
+    }
+    handleAction('send_message', { message });
+    setMessage('');
+  };
 
-            await api.post(`/admin/reports/${reportId}/action`, actionData);
-            toast({ title: "Action Applied", description: `${selectedAction} action has been applied successfully.` });
-            setActionDialogOpen(false);
-            resetActionForm();
-            fetchReport();
-        } catch (error) {
-            toast({ title: "Error", description: "Failed to perform action.", variant: "destructive" });
-        }
-    };
+  if (loading) {
+    return <ReportDetailSkeleton />;
+  }
 
-    const resetActionForm = () => {
-        setSelectedAction('');
-        setActionTarget('user');
-        setBanDuration('');
-        setBanDurationType('days');
-        setActionReason('');
-    };
-
-    const getStatusColor = (status) => {
-        switch (status?.toLowerCase()) {
-            case 'pending': return 'bg-yellow-100 text-yellow-800';
-            case 'resolved': return 'bg-green-100 text-green-800';
-            case 'dismissed': return 'bg-gray-100 text-gray-800';
-            case 'escalated': return 'bg-red-100 text-red-800';
-            default: return 'bg-blue-100 text-blue-800';
-        }
-    };
-
-    const getSeverityColor = (reason) => {
-        const highSeverity = ['harassment', 'illegal', 'fraud', 'violence'];
-        const mediumSeverity = ['spam', 'inappropriate', 'copyright'];
-        
-        if (highSeverity.some(s => reason?.toLowerCase().includes(s))) {
-            return 'text-red-600';
-        } else if (mediumSeverity.some(s => reason?.toLowerCase().includes(s))) {
-            return 'text-orange-600';
-        }
-        return 'text-yellow-600';
-    };
-
-    if (loading) return <PageSkeleton />;
-    if (!report) return <div className="text-center py-8">Report not found.</div>;
-
+  if (!report) {
     return (
-        <div className="max-w-7xl mx-auto space-y-6">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <Link href="/admin/reports" className="text-sm text-muted-foreground hover:underline flex items-center gap-1 mb-2">
-                        ← Back to Reports
+      <div className="text-center p-8">
+        <p>Report not found.</p>
+        <Button onClick={() => router.push('/admin/reports')} className="mt-4">
+          Back to Reports
+        </Button>
+      </div>
+    );
+  }
+
+  const { reportedBy, target, reason, additionalComments, status, logs, targetType } = report;
+
+  const getStatusVariant = (status) => {
+    switch (status) {
+      case 'resolved':
+        return 'success';
+      case 'dismissed':
+        return 'secondary';
+      case 'pending':
+      default:
+        return 'destructive';
+    }
+  };
+
+  return (
+    <div className="container mx-auto p-4 md:p-6 lg:p-8 space-y-6">
+      <div className="flex justify-between items-center">
+        <h1 className="text-2xl font-bold">Report Case #{report._id.slice(-6)}</h1>
+        <Badge variant={getStatusVariant(status)} className="capitalize">
+          {status}
+        </Badge>
+      </div>
+
+      <div className="grid md:grid-cols-3 gap-6">
+        {/* Left Column */}
+        <div className="md:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Report Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <h3 className="font-semibold text-sm text-gray-500">Reason for Report</h3>
+                <p className="text-lg">{reason}</p>
+              </div>
+              <div>
+                <h3 className="font-semibold text-sm text-gray-500">Additional Comments</h3>
+                <p>{additionalComments || 'No additional comments provided.'}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Case History & Communication</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {logs && logs.length > 0 ? (
+                  logs.map((log) => (
+                    <div key={log._id} className="flex items-start space-x-3">
+                      <Avatar className="w-8 h-8">
+                        <AvatarImage src={log.moderator?.avatarUrl} />
+                        <AvatarFallback>{log.moderator?.username?.charAt(0) || 'M'}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1">
+                        <p className="text-sm">
+                          <span className="font-semibold">{log.moderator?.username || 'System'}</span>
+                          <span className="text-gray-500 ml-2">{new Date(log.timestamp).toLocaleString()}</span>
+                        </p>
+                        <p className="text-sm bg-gray-100 p-2 rounded-md mt-1">
+                            <strong>{log.action.replace(/_/g, ' ')}:</strong> {log.details}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-gray-500">No logs for this case yet.</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Right Column */}
+        <div className="md:col-span-1 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Moderation Actions</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <h3 className="font-semibold">Take Action</h3>
+                <div className="flex flex-col space-y-2">
+                  <Button variant="outline" onClick={() => handleAction('dismiss_report')} disabled={isSubmitting}>Dismiss Report</Button>
+                  <Button variant="destructive" onClick={() => handleAction('delete_product')} disabled={isSubmitting || targetType !== 'Product'}>Delete Product</Button>
+                  <Button variant="secondary" onClick={() => handleAction('warn_seller')} disabled={isSubmitting}>Warn Seller</Button>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <h3 className="font-semibold">Send Message to Seller</h3>
+                <Textarea
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Your message to the seller..."
+                  disabled={isSubmitting}
+                />
+                <Button onClick={handleSendMessage} disabled={isSubmitting || !message.trim()}>
+                  Send Message
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+                <CardTitle>Reported Item</CardTitle>
+                <CardDescription>
+                    This is the {targetType} that was reported.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                {targetType === 'Product' && target ? (
+                    <Link href={`/products/${target.slug}`} className="flex items-center space-x-3 group">
+                        <img src={target.images?.[0] || '/placeholder-image.svg'} alt={target.name} className="w-16 h-16 rounded-md object-cover"/>
+                        <div>
+                            <p className="font-semibold group-hover:underline">{target.name}</p>
+                            <p className="text-sm text-gray-500">by {target.store?.name}</p>
+                        </div>
                     </Link>
-                    <h1 className="text-2xl font-semibold">Report Case #{report._id.substring(0, 8)}</h1>
-                    <p className="text-muted-foreground">
-                        Reported product: <Link href={`/products/${report.reportedProduct.slug}`} className="text-primary hover:underline font-medium">{report.reportedProduct.name}</Link>
-                    </p>
-                </div>
-                <Badge className={getStatusColor(report.status)}>{report.status}</Badge>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Case Information */}
-                <div className="space-y-6">
-                    <Card>
-                        <CardHeader className="pb-3">
-                            <CardTitle className="flex items-center gap-2 text-base">
-                                <Shield className="h-4 w-4" />
-                                Case Information
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4 text-sm">
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <Label className="text-xs text-muted-foreground">Reporter</Label>
-                                    <p className="font-medium flex items-center gap-1">
-                                        <User className="h-3 w-3" />
-                                        {report.reporter.username}
-                                    </p>
-                                </div>
-                                <div>
-                                    <Label className="text-xs text-muted-foreground">Store Owner</Label>
-                                    <p className="font-medium flex items-center gap-1">
-                                        <Store className="h-3 w-3" />
-                                        {report.reportedSeller.username}
-                                    </p>
-                                </div>
-                            </div>
-                            
-                            <Separator />
-                            
-                            <div>
-                                <Label className="text-xs text-muted-foreground">Report Reason</Label>
-                                <p className={`font-medium ${getSeverityColor(report.reason)}`}>{report.reason}</p>
-                            </div>
-                            
-                            <div>
-                                <Label className="text-xs text-muted-foreground">Reported On</Label>
-                                <p className="font-medium flex items-center gap-1">
-                                    <Clock className="h-3 w-3" />
-                                    {new Date(report.createdAt).toLocaleString()}
-                                </p>
-                            </div>
-
-                            {report.description && (
-                                <>
-                                    <Separator />
-                                    <div>
-                                        <Label className="text-xs text-muted-foreground">Description</Label>
-                                        <p className="text-sm mt-1 p-2 bg-muted rounded text-muted-foreground">{report.description}</p>
-                                    </div>
-                                </>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    {/* Action Panel */}
-                    <Card>
-                        <CardHeader className="pb-3">
-                            <CardTitle className="flex items-center gap-2 text-base">
-                                <AlertTriangle className="h-4 w-4" />
-                                Moderation Actions
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-3">
-                            <AlertDialog open={actionDialogOpen} onOpenChange={setActionDialogOpen}>
-                                <AlertDialogTrigger asChild>
-                                    <Button 
-                                        variant="destructive" 
-                                        className="w-full"
-                                        onClick={() => setActionDialogOpen(true)}
-                                    >
-                                        Take Action
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent className="max-w-md">
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>Moderation Action</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            Configure and apply a moderation action for this report.
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    
-                                    <div className="space-y-4 py-4">
-                                        <div>
-                                            <Label>Action Type</Label>
-                                            <Select value={selectedAction} onValueChange={setSelectedAction}>
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Select action" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="warn">Issue Warning</SelectItem>
-                                                    <SelectItem value="mute">Temporary Mute</SelectItem>
-                                                    <SelectItem value="tempban">Temporary Ban</SelectItem>
-                                                    <SelectItem value="permaban">Permanent Ban</SelectItem>
-                                                    <SelectItem value="delete_product">Delete Product</SelectItem>
-                                                    <SelectItem value="suspend_store">Suspend Store</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-
-                                        <div>
-                                            <Label>Target</Label>
-                                            <Select value={actionTarget} onValueChange={setActionTarget}>
-                                                <SelectTrigger>
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="user">User Account</SelectItem>
-                                                    <SelectItem value="store">Store/Shop</SelectItem>
-                                                    <SelectItem value="product">Product Only</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-
-                                        {(['tempban', 'mute', 'suspend_store'].includes(selectedAction)) && (
-                                            <div className="flex gap-2">
-                                                <div className="flex-1">
-                                                    <Label>Duration</Label>
-                                                    <Input
-                                                        type="number"
-                                                        placeholder="Duration"
-                                                        value={banDuration}
-                                                        onChange={(e) => setBanDuration(e.target.value)}
-                                                        min="1"
-                                                    />
-                                                </div>
-                                                <div className="w-24">
-                                                    <Label>Unit</Label>
-                                                    <Select value={banDurationType} onValueChange={setBanDurationType}>
-                                                        <SelectTrigger>
-                                                            <SelectValue />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem value="hours">Hours</SelectItem>
-                                                            <SelectItem value="days">Days</SelectItem>
-                                                            <SelectItem value="weeks">Weeks</SelectItem>
-                                                            <SelectItem value="months">Months</SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        <div>
-                                            <Label>Reason (Internal)</Label>
-                                            <Textarea
-                                                placeholder="Document the reason for this action..."
-                                                value={actionReason}
-                                                onChange={(e) => setActionReason(e.target.value)}
-                                                rows={3}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel onClick={resetActionForm}>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction 
-                                            onClick={handleAction}
-                                            disabled={!selectedAction || !actionReason.trim()}
-                                            className="bg-destructive hover:bg-destructive/90"
-                                        >
-                                            Apply Action
-                                        </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                            
-                            <div className="flex gap-2">
-                                <Button 
-                                    variant="outline" 
-                                    size="sm" 
-                                    className="flex-1"
-                                    onClick={() => handleAction({ action: 'resolve' })}
-                                >
-                                    <CheckCircle className="h-3 w-3 mr-1" />
-                                    Resolve
-                                </Button>
-                                <Button 
-                                    variant="outline" 
-                                    size="sm" 
-                                    className="flex-1"
-                                    onClick={() => handleAction({ action: 'dismiss' })}
-                                >
-                                    <XCircle className="h-3 w-3 mr-1" />
-                                    Dismiss
-                                </Button>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* Communication Log */}
-                <div className="lg:col-span-2">
-                    <Card className="h-fit">
-                        <CardHeader className="pb-3">
-                            <CardTitle className="flex items-center gap-2 text-base">
-                                <MessageSquare className="h-4 w-4" />
-                                Communication Log
-                            </CardTitle>
-                            <CardDescription>Messages are visible to the reported user</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="h-80 overflow-y-auto space-y-3 border rounded-lg p-4 bg-slate-50/50">
-                                {report.communicationThread && report.communicationThread.length > 0 ? (
-                                    report.communicationThread.map(msg => (
-                                        <div key={msg._id} className={`flex flex-col ${msg.senderType === 'Moderator' ? 'items-end' : 'items-start'}`}>
-                                            <div className={`rounded-lg px-3 py-2 max-w-sm ${
-                                                msg.senderType === 'Moderator' 
-                                                    ? 'bg-primary text-primary-foreground' 
-                                                    : 'bg-white border shadow-sm'
-                                            }`}>
-                                                <p className="text-sm">{msg.text}</p>
-                                            </div>
-                                            <span className="text-xs text-muted-foreground mt-1 px-1">
-                                                {msg.senderType} • {new Date(msg.timestamp).toLocaleTimeString()}
-                                            </span>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <div className="text-center py-8 text-muted-foreground">
-                                        <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                                        <p className="text-sm">No messages yet</p>
-                                    </div>
-                                )}
-                            </div>
-                            
-                            <div className="mt-4 space-y-2">
-                                <Textarea 
-                                    placeholder="Type your message to the store owner..."
-                                    value={message} 
-                                    onChange={(e) => setMessage(e.target.value)} 
-                                    rows={3}
-                                />
-                                <Button 
-                                    onClick={handleSendMessage}
-                                    disabled={!message.trim()}
-                                    className="w-full"
-                                >
-                                    Send Message
-                                </Button>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
+                ) : (
+                    <p>Details for target type '{targetType}' not available.</p>
+                )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Reported By</CardTitle>
+            </CardHeader>
+            <CardContent className="flex items-center space-x-3">
+              <Avatar>
+                <AvatarImage src={reportedBy?.avatarUrl} />
+                <AvatarFallback>{reportedBy?.username?.charAt(0)}</AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="font-semibold">{reportedBy?.username}</p>
+                <p className="text-sm text-gray-500">Joined {new Date(reportedBy?.createdAt).toLocaleDateString()}</p>
+              </div>
+            </CardContent>
+          </Card>
         </div>
-    );
-}
+      </div>
+    </div>
+  );
+};
 
-function PageSkeleton() {
-    return (
-        <div className="max-w-7xl mx-auto space-y-6">
-            <div className="space-y-2">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-8 w-64" />
-                <Skeleton className="h-4 w-96" />
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="space-y-6">
-                    <Skeleton className="h-64 w-full" />
-                    <Skeleton className="h-48 w-full" />
-                </div>
-                <div className="lg:col-span-2">
-                    <Skeleton className="h-96 w-full" />
-                </div>
-            </div>
-        </div>
-    );
-}
+const ReportDetailSkeleton = () => (
+  <div className="container mx-auto p-4 md:p-6 lg:p-8 space-y-6">
+    <div className="flex justify-between items-center">
+      <Skeleton className="h-8 w-1/3" />
+      <Skeleton className="h-6 w-24" />
+    </div>
+    <div className="grid md:grid-cols-3 gap-6">
+      <div className="md:col-span-2 space-y-6">
+        <Card>
+          <CardHeader><Skeleton className="h-6 w-1/4" /></CardHeader>
+          <CardContent className="space-y-4">
+            <Skeleton className="h-4 w-1/5" />
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-4 w-1/5 mt-4" />
+            <Skeleton className="h-5 w-full" />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><Skeleton className="h-6 w-1/3" /></CardHeader>
+          <CardContent><Skeleton className="h-24 w-full" /></CardContent>
+        </Card>
+      </div>
+      <div className="md:col-span-1 space-y-6">
+        <Card>
+          <CardHeader><Skeleton className="h-6 w-1/2" /></CardHeader>
+          <CardContent className="space-y-4">
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-16 w-full mt-4" />
+            <Skeleton className="h-9 w-full" />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><Skeleton className="h-6 w-1/3" /></CardHeader>
+          <CardContent><Skeleton className="h-16 w-full" /></CardContent>
+        </Card>
+      </div>
+    </div>
+  </div>
+);
+
+export default ReportDetailPage;

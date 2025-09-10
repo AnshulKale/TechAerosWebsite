@@ -10,9 +10,9 @@ import pool from '../config/db_sql.js';
 export const createDraftProduct = async (req, res) => {
   try {
     // It now expects the storeId from the frontend
-    const { name, category, storeId } = req.body; 
-    if (!name || !category || !storeId) {
-      return res.status(400).json({ message: 'Name, category, and storeId are required.' });
+    const { name, category, storeId, license } = req.body; 
+    if (!name || !category || !storeId ||!license) {
+      return res.status(400).json({ message: 'Name, category, storeId and license are required.' });
     }
 
     // Security Check: Verify the logged-in user owns the store they are uploading to
@@ -27,7 +27,9 @@ export const createDraftProduct = async (req, res) => {
       category,
       store: store._id, // Use the verified storeId
       isPublished: false,
+      license,
       description: 'Draft description',
+      price: 0,
     });
 
     const createdProduct = await product.save();
@@ -199,20 +201,29 @@ export const getProductBySlug = async (req, res) => {
     const product = await Product.findOne({ slug: req.params.slug })
       .populate({
         path: 'store',
-        select: 'name slug owner', // Get the store's details
-        populate: {
-          path: 'owner', // --- NESTED POPULATE ---
-          select: 'name'  // From the store's owner, get their name
+        select: 'name slug owner',
+        populate: { 
+          path: 'owner', 
+          select: 'name avatarUrl' 
         }
       })
-      .populate('category', 'name');
+      .populate({
+        path: 'subCategory',
+        select: 'name slug applicableAttributes',
+        populate: {
+          path: 'applicableAttributes',
+          model: 'AttributeField'
+        }
+      }).lean()
+      .populate('license').lean();
 
-    if (product) {
-      res.json(product);
-    } else {
-      res.status(404).json({ message: 'Product not found' });
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
     }
+
+    res.json(product);
   } catch (error) {
+    console.error('Error fetching product by slug:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };

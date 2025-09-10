@@ -8,6 +8,20 @@
   --background-end-rgb: 255, 255, 255;
 }
 
+/* Force NextTopLoader below header */
+div.nextjs-toploader-bar {
+  position: fixed !important;
+  top: 64px !important;   /* Adjust this to your navbar height */
+  left: 0 !important;
+  right: 0 !important;
+}
+
+
+/* Make the Loader bar fade in/out smoothly */
+.nextjs-toploader-bar {
+  transition: opacity 0.3s ease, transform 0.3s ease !important;
+}
+
 /* Add these new keyframes and class */
 @layer base {
   @keyframes shimmer {
@@ -33,21 +47,7 @@
   }
 }
 
-@layer base {
-  .loader-bar {
-    /* REMOVED `bg-primary` from this line */
-    @apply fixed top-0 left-0 right-0 h-1 z-50 transform -translate-x-full transition-transform duration-1000 ease-out;
-    /* ADDED !important to ensure this color is applied */
-    background-color: #3b82f6 !important; 
-    opacity: 0;
-    transition: transform 1s ease, opacity 0.3s ease-in 0.8s;
-  }
 
-  .loader-bar.loading {
-    @apply transform-none opacity-100;
-    transition: transform 10s cubic-bezier(0,1,0.7,1); /* A slow, long transition to simulate loading */
-  }
-}
 
 @layer base {
   :root {

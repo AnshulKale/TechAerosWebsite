@@ -18,6 +18,7 @@ import payoutRoutes from './routes/payoutsRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import licenseRoutes from './routes/licenseRoutes.js';
 const app = express();
 
 app.use(cors({
@@ -55,5 +56,6 @@ app.use('/api/payouts', payoutRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/licenses', licenseRoutes);
 
 export default app;

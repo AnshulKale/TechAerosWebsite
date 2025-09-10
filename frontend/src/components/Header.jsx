@@ -41,6 +41,10 @@ export default function Header() {
     return debouncedValue;
   };
 
+  const getProfileImg = () => {
+
+  };
+
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
   useEffect(() => {
