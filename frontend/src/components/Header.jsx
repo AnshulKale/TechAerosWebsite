@@ -41,10 +41,6 @@ export default function Header() {
     return debouncedValue;
   };
 
-  const getProfileImg = () => {
-
-  };
-
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
   useEffect(() => {
@@ -180,8 +176,8 @@ export default function Header() {
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src="/avatars/01.png" alt="User avatar" />
-                      <AvatarFallback>{user?.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                      <AvatarImage src={user.avatarUrl} alt={user.name} />
+                      <AvatarFallback>{user.name ? user.name[0].toUpperCase() : '?'}</AvatarFallback>
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
@@ -193,7 +189,7 @@ export default function Header() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild><Link href="/profile">Profile</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link href="/account-settings">Settings</Link></DropdownMenuItem>
                   <DropdownMenuItem asChild><Link href="/dashboard">Dashboard</Link></DropdownMenuItem>
                   {hasAdminAccess && (
                       <DropdownMenuItem asChild>

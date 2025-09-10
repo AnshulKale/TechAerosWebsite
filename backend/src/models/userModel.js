@@ -3,8 +3,30 @@ import bcrypt from 'bcryptjs';
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
+  username: { 
+    type: String, 
+    required: true, 
+    unique: true, 
+    lowercase: true,
+    // Add a regex to ensure it's a valid username (no spaces, etc.)
+    match: /^[a-zA-Z0-9_]+$/ 
+  },
+  bio: { 
+    type: String, 
+    default: '',
+    maxLength: 500
+  },
+  socialLinks: {
+    type: Map,
+    of: String,
+    default: {}
+  },
   email: { type: String, required: true, unique: true, lowercase: true },
   password: { type: String, required: true },
+  avatar: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: 'Asset' 
+  },
   role: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Role',

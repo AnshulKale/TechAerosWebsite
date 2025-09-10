@@ -1,5 +1,6 @@
 // Import environment variables and necessary modules
 import 'dotenv/config';
+//console.log(`[SERVER START] BASE_URL is: ${process.env.BASE_URL}`);
 import app from './src/app.js';
 import connectDB from './src/config/db.js';
 import cron from 'node-cron';

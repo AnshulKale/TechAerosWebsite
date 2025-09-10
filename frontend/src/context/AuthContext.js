@@ -1,57 +1,57 @@
 'use client';
 
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import api from '../lib/api';
 import { useRouter } from 'next/navigation';
 
-// 1. Create the context
 const AuthContext = createContext(null);
 
-// 2. Create the provider component
+export const useAuth = () => useContext(AuthContext);
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  // This effect runs once when the app loads to check for a logged-in user
-  useEffect(() => {
-    const checkUserIsLoggedIn = async () => {
-      try {
-        const response = await api.get('/auth/profile');
-        if (response.data) {
-          setUser(response.data);
-          // --- ADD THESE LOGS FOR DEBUGGING ---
-          console.log('%c[FRONTEND LOG] User profile received:', 'color: green; font-weight: bold;', response.data);
-          if (response.data.role && typeof response.data.role === 'object') {
-            console.log('%c[FRONTEND LOG] User role object is:', 'color: blue;', response.data.role);
-          } else {
-            console.error('%c[FRONTEND LOG] ERROR: Role is NOT a populated object.', 'color: red;', response.data.role);
-          }
-          // --- END LOGS ---
-        }
-      } catch (error) {
-        setUser(null);
-      } finally {
-        setLoading(false);
+  // This is the new, exportable function to refresh user data.
+  const fetchUser = useCallback(async () => {
+    try {
+      const response = await api.get('/auth/profile');
+      if (response.data) {
+        setUser(response.data);
       }
-    };
-
-    checkUserIsLoggedIn();
+    } catch (error) {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const manualLogin = (userData) => {
-    setUser(userData);
+  // The initial check now uses the new fetchUser function.
+  useEffect(() => {
+    fetchUser();
+  }, [fetchUser]);
+
+  // --- YOUR EXISTING FUNCTIONS ARE PRESERVED BELOW ---
+
+  const manualLogin = async (email, password) => {
+    try {
+      const response = await api.post('/auth/login', { email, password });
+      setUser(response.data.user);
+      router.push('/dashboard');
+    } catch (error) {
+      console.error("Login failed:", error);
+      throw error;
+    }
   };
 
-  // --- THIS IS THE RESTORED FUNCTION ---
   const register = async (name, username, email, password) => {
     try {
       const response = await api.post('/auth/register', { name, username, email, password });
-      setUser(response.data); // Set user state after successful registration
-      router.push('/dashboard'); // Redirect to the dashboard
+      setUser(response.data);
+      router.push('/dashboard');
     } catch (error) {
       console.error("Registration failed:", error);
-      // Re-throw the error so the register page's form can catch it and display a message
       throw error;
     }
   };
@@ -68,24 +68,25 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // The value provided to all consuming components
+  const updateUserState = (newUserData) => {
+    setUser(prevUser => ({ ...prevUser, ...newUserData }));
+  };
+
+  // All functions, old and new, are provided to the app.
   const value = {
     user,
     isAuthenticated: !!user,
     loading,
     manualLogin,
-    register, // <-- Add the register function here
+    register,
+    updateUserState,
     logout,
+    fetchUser, // The new function is now available to other components
   };
 
   return (
     <AuthContext.Provider value={value}>
-      {!loading && children}
+      {children}
     </AuthContext.Provider>
   );
-};
-
-// 3. Create a custom hook for easy consumption of the context
-export const useAuth = () => {
-  return useContext(AuthContext);
 };

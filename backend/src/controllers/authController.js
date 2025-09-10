@@ -97,19 +97,26 @@ export const logoutUser = async (req, res) => {
 
 export const getUserProfile = async (req, res) => {
   // Add this line to re-fetch the user with their role details populated
-  const user = await User.findById(req.user._id).populate('role');
+  const user = await User.findById(req.user._id).populate('role').populate('avatar');
 
   if (user) {
+
+    const avatarUrl = user.avatar 
+      ? `${process.env.BASE_URL}/avatars/${user.avatar.publicId}.${user.avatar.internalPath.split('.').pop()}`
+      : null;
     // This part sends the complete user profile to the frontend
     res.json({
       _id: user._id,
       name: user.name,
       username: user.username, // Make sure to include all necessary fields
       email: user.email,
-      role: user.role, // This will now be the full role object
+      role: user.role,
+      bio: user.bio, // This will now be the full role object
       twoFactor: user.twoFactor,
       stores: user.stores,
-      paypalMerchantId: user.paypalMerchantId
+      paypalMerchantId: user.paypalMerchantId,
+      avatarUrl: avatarUrl,
+      socialLinks: user.socialLinks,
     });
   } else {
     res.status(404).json({ message: 'User not found' });
@@ -272,5 +279,48 @@ export const changePassword = async (req, res) => {
     res.json({ message: 'Password updated successfully' });
   } else {
     res.status(401).json({ message: 'Invalid current password' });
+  }
+};
+
+export const updateProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // This logic checks for each field individually.
+    // If the request only contains `avatarUrl`, it will only update that field.
+    if (req.body.name) user.name = req.body.name;
+    if (req.body.username) user.username = req.body.username;
+    if (req.body.bio !== undefined) user.bio = req.body.bio;
+    if (req.body.email) user.email = req.body.email;
+    if (req.body.socialLinks) user.socialLinks = req.body.socialLinks;
+    
+    // --- THIS IS THE CRUCIAL FIX ---
+    // It explicitly looks for `avatarUrl` in the request and updates the user document.
+    if (req.body.avatarUrl) {
+      user.avatarUrl = req.body.avatarUrl;
+    }
+    // --- END OF FIX ---
+
+    const updatedUser = await user.save();
+
+    res.status(200).json({
+      // ... sends back all the updated user data
+      _id: updatedUser._id,
+      name: updatedUser.name,
+      username: updatedUser.username,
+      email: updatedUser.email,
+      bio: updatedUser.bio,
+      socialLinks: updatedUser.socialLinks,
+      avatarUrl: updatedUser.avatarUrl,
+      role: updatedUser.role,
+    });
+    
+  } catch (error) {
+    console.error("Profile update failed:", error);
+    res.status(400).json({ message: 'Profile update failed', error: error.message });
   }
 };

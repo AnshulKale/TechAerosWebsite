@@ -1,5 +1,6 @@
 import express from 'express';
-import { registerUser, loginUser, logoutUser, getUserProfile, refreshAccessToken, generateTwoFactorSecret, verifyTwoFactorToken, validateTwoFactorToken, forgotPassword, resetPassword, changePassword} from '../controllers/authController.js';
+import { registerUser, loginUser, logoutUser, getUserProfile, refreshAccessToken, generateTwoFactorSecret, verifyTwoFactorToken, validateTwoFactorToken, forgotPassword, resetPassword, changePassword, updateProfile} from '../controllers/authController.js';
+
 import { authMiddleware, protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -17,4 +18,6 @@ router.post('/forgot-password', forgotPassword);
 router.patch('/reset-password/:token', resetPassword);
 router.patch('/change-password', authMiddleware, protect, changePassword);
 
+
+router.put('/profile', authMiddleware, protect, updateProfile);
 export default router;

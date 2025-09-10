@@ -19,6 +19,7 @@ import reportRoutes from './routes/reportRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import licenseRoutes from './routes/licenseRoutes.js';
+import assetRoutes from './routes/assetRoutes.js';
 const app = express();
 
 app.use(cors({
@@ -42,6 +43,7 @@ app.get('/', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/', assetRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/attributes', attributeFieldRoutes);
@@ -57,5 +59,6 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/licenses', licenseRoutes);
+
 
 export default app;
