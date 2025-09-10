@@ -45,5 +45,13 @@ export const markNotificationAsRead = (notificationId) => {
   return api.put(`/notifications/${notificationId}/read`);
 };
 
+export const getMyOrders = () => {
+  return api.get('/orders/myorders');
+};
+
+export const getDownloadUrl = (downloadRequest) => {
+  return api.post('/orders/download-url', downloadRequest);
+};
+
 
 export default api;

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { notFound, useParams } from 'next/navigation';
+import Link from 'next/link';
 
 // Component Imports
 import Lightbox from "yet-another-react-lightbox";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Heart, Share2, Star } from "lucide-react";
+import { Heart, Share2, Star,Download  } from "lucide-react";
 import ReportModal from '@/components/ReportModal'; // Import the new modal component
 import { useToast } from "@/hooks/use-toast"; // This is the correct path
 
@@ -138,16 +139,28 @@ export default function ProductPage() {
               <Card>
                 <CardHeader><CardTitle>Order Summary</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
-                   <div className="space-y-2 text-sm">
+                  <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Price</span>
                       <span>${(product.price / 100).toFixed(2)}</span>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 pt-4">
+                  
+                  {/* ADD THIS CONDITIONAL LOGIC */}
+                  {product.isPurchased ? (
+                    <Button size="lg" asChild>
+                      <Link href="/profile/orders">
+                        <Download className="h-4 w-4 mr-2"/>
+                        Go to Downloads
+                      </Link>
+                    </Button>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2 pt-4">
                       <Button size="lg">Buy Now</Button>
                       <Button size="lg" variant="secondary">Add to Cart</Button>
-                  </div>
+                    </div>
+                  )}
+                  {/* END OF CONDITIONAL LOGIC */}
                 </CardContent>
               </Card>
 

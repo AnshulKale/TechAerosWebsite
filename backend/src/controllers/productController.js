@@ -1,6 +1,7 @@
 import Product from '../models/productModel.js';
 import Store from '../models/storeModel.js';
 import Category from '../models/categoryModel.js';
+import Order from '../models/orderModel.js';
 import { GetObjectCommand, DeleteObjectCommand  } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2 } from '../config/r2.js';
@@ -198,17 +199,37 @@ export const getProductBySlug = async (req, res) => {
     const product = await Product.findOne({ slug: req.params.slug })
       .populate({
         path: 'store',
-        select: 'name slug owner', // Get the store's details
+        select: 'name slug owner',
         populate: {
-          path: 'owner', // --- NESTED POPULATE ---
-          select: 'name'  // From the store's owner, get their name
+          path: 'owner',
+          select: 'name'
         }
       })
       .populate('category', 'name');
 
+    if (!product) { // This line is from your original code
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    // 2. ADD THIS NEW LOGIC BLOCK TO CHECK FOR PURCHASE HISTORY
+    let isPurchased = false;
+    // req.user is added to the request by your 'protect' auth middleware
+    if (req.user) { 
+        const order = await Order.findOne({ 
+            user: req.user._id, // Check if it's the current user's order
+            'products.productId': product._id // Check if the product is in that order
+        });
+        if (order) {
+            isPurchased = true; // If an order is found, the user owns the product
+        }
+    }
+    // END OF NEW LOGIC BLOCK
+
     if (product) {
-      res.json(product);
+      // 3. UPDATE THE RESPONSE TO INCLUDE THE NEW 'isPurchased' FLAG
+      res.json({ ...product.toObject(), isPurchased });
     } else {
+      // This 'else' is kept from your original code for consistency
       res.status(404).json({ message: 'Product not found' });
     }
   } catch (error) {

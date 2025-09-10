@@ -13,7 +13,7 @@ import seedRoutes from './routes/seedRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
  import reportRoutes from './routes/reportRoutes.js';
  import notificationRoutes from './routes/notificationRoutes.js';
-
+ import orderRoutes from './routes/orderRoutes.js';
 
 const app = express();
 
@@ -42,6 +42,7 @@ app.use('/api/seed', seedRoutes);
 app.use('/api/analytics', analyticsRoutes);
  app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/orders', orderRoutes);
 
 
 export default app;
