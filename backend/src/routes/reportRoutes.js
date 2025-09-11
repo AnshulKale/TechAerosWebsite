@@ -1,20 +1,18 @@
 import express from 'express';
-import { protect, admin } from '../middleware/authMiddleware.js'; // You need an 'admin' middleware
-import { createReport, getReportsForDashboard, resolveReport } from '../controllers/reportController.js';
+// --- THE FIX: Import the new middleware ---
+import { authMiddleware, protect } from '../middleware/authMiddleware.js';
+import { hasPermission } from '../middleware/permissionMiddleware.js';
+import { createReport } from '../controllers/reportController.js';
+// Note: The admin-specific report controllers were moved to adminReportController.js
+// so we only need createReport here.
 
-/**
- * @purpose Defines the API endpoints for all report-related actions.
- */
 const router = express.Router();
 
+// Any authenticated user can create a report.
 router.route('/')
-  .post(protect, createReport); // A logged-in user can create a report
+  .post(authMiddleware, protect, createReport); 
 
-router.route('/dashboard')
-  .get(protect, admin, getReportsForDashboard); // Only admins/mods can see the dashboard
-
-router.route('/:reportId/resolve')
-  .put(protect, admin, resolveReport); // Only admins/mods can resolve reports
+// The routes for managing reports are now in adminRoutes.js,
+// so this file is now simpler and only handles report creation by users.
 
 export default router;
-

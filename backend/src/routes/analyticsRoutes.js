@@ -1,12 +1,13 @@
 import express from 'express';
-import { logAnalyticsEvent, getDashboardAnalytics } from '../controllers/analyticsController.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { logAnalyticsEvent, getDashboardAnalytics, getEarningsData, getProductPerformance } from '../controllers/analyticsController.js';
+import { authMiddleware, protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// This endpoint will be called by the frontend to log an event
-router.post('/log', protect, logAnalyticsEvent);
-// router.get('/dashboard/:storeId', protect, getDashboardStats);
+router.post('/log', logAnalyticsEvent);
+// Assuming any logged-in user who owns the store can view analytics
+router.get('/dashboard/:storeId', authMiddleware, protect, getDashboardAnalytics);
+router.get('/earnings/:storeId', authMiddleware, protect, getEarningsData);
+router.get('/product-performance/:storeId', authMiddleware, protect, getProductPerformance);
 
-router.get('/dashboard/:storeId', protect, getDashboardAnalytics);
 export default router;

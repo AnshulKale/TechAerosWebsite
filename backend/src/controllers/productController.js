@@ -5,14 +5,15 @@ import Order from '../models/orderModel.js';
 import { GetObjectCommand, DeleteObjectCommand  } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2 } from '../config/r2.js';
-
+import RawAnalyticsEvent from '../models/rawAnalyticsEventModel.js';
+import pool from '../config/db_sql.js';
 
 export const createDraftProduct = async (req, res) => {
   try {
     // It now expects the storeId from the frontend
-    const { name, category, storeId } = req.body; 
-    if (!name || !category || !storeId) {
-      return res.status(400).json({ message: 'Name, category, and storeId are required.' });
+    const { name, category, storeId, license } = req.body; 
+    if (!name || !category || !storeId ||!license) {
+      return res.status(400).json({ message: 'Name, category, storeId and license are required.' });
     }
 
     // Security Check: Verify the logged-in user owns the store they are uploading to
@@ -27,7 +28,9 @@ export const createDraftProduct = async (req, res) => {
       category,
       store: store._id, // Use the verified storeId
       isPublished: false,
+      license,
       description: 'Draft description',
+      price: 0,
     });
 
     const createdProduct = await product.save();
@@ -200,39 +203,28 @@ export const getProductBySlug = async (req, res) => {
       .populate({
         path: 'store',
         select: 'name slug owner',
-        populate: {
-          path: 'owner',
-          select: 'name'
+        populate: { 
+          path: 'owner', 
+          select: 'name avatarUrl' 
         }
       })
-      .populate('category', 'name');
+      .populate({
+        path: 'subCategory',
+        select: 'name slug applicableAttributes',
+        populate: {
+          path: 'applicableAttributes',
+          model: 'AttributeField'
+        }
+      }).lean()
+      .populate('license').lean();
 
-    if (!product) { // This line is from your original code
+    if (!product) {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    // 2. ADD THIS NEW LOGIC BLOCK TO CHECK FOR PURCHASE HISTORY
-    let isPurchased = false;
-    // req.user is added to the request by your 'protect' auth middleware
-    if (req.user) { 
-        const order = await Order.findOne({ 
-            user: req.user._id, // Check if it's the current user's order
-            'products.productId': product._id // Check if the product is in that order
-        });
-        if (order) {
-            isPurchased = true; // If an order is found, the user owns the product
-        }
-    }
-    // END OF NEW LOGIC BLOCK
-
-    if (product) {
-      // 3. UPDATE THE RESPONSE TO INCLUDE THE NEW 'isPurchased' FLAG
-      res.json({ ...product.toObject(), isPurchased });
-    } else {
-      // This 'else' is kept from your original code for consistency
-      res.status(404).json({ message: 'Product not found' });
-    }
+    res.json(product);
   } catch (error) {
+    console.error('Error fetching product by slug:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
@@ -447,3 +439,35 @@ export const getSuggestions = async (req, res) => {
   }
 };
 
+/**
+ * @desc   Log a view for a product (fire-and-forget)
+ * @route  POST /api/products/:productId/view
+ * @access Public
+ */
+export const logProductView = async (req, res) => {
+  try {
+    const { productId } = req.params;
+    // --- THIS IS THE FIX ---
+    const { storeId, visitorId } = req.body; // 1. Get the visitorId from the request body
+
+    if (!storeId) {
+        return res.status(202).json({ message: 'Event accepted.' });
+    }
+
+    // 2. Log the event to PostgreSQL with the visitorId
+    pool.query(
+      'INSERT INTO analytics_events (type, product_id, store_id, visitor_id) VALUES ($1, $2, $3, $4)',
+      ['view', productId, storeId, visitorId] // 3. Pass it to the query
+    ).catch(err => console.error('Failed to log view event to PostgreSQL:', err));
+    
+    // Increment the lifetime viewCount on the Product model in Mongo
+    Product.updateOne({ _id: productId }, { $inc: { viewCount: 1 } })
+        .catch(err => console.error('Failed to increment view count:', err));
+
+    res.status(202).json({ message: 'View accepted for processing.' });
+
+  } catch (error) {
+    console.error('Initial error in logProductView:', error);
+    res.status(202).json({ message: 'View accepted for processing.' });
+  }
+};

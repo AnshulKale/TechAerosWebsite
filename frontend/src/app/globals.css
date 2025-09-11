@@ -8,6 +8,45 @@
   --background-end-rgb: 255, 255, 255;
 }
 
+/* Force NextTopLoader below header */
+div.nextjs-toploader-bar {
+  position: fixed !important;
+  top: 64px !important;   /* Adjust this to your navbar height */
+  left: 0 !important;
+  right: 0 !important;
+}
+
+
+/* Make the Loader bar fade in/out smoothly */
+.nextjs-toploader-bar {
+  transition: opacity 0.3s ease, transform 0.3s ease !important;
+}
+
+/* Add these new keyframes and class */
+@layer base {
+  @keyframes shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  .shimmer {
+    @apply relative overflow-hidden bg-muted;
+  }
+
+  .shimmer::after {
+    @apply absolute inset-0;
+    content: '';
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    animation: shimmer 1.5s infinite;
+  }
+
+  .dark .shimmer::after {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+  }
+}
+
 
 
 @layer base {

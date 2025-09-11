@@ -1,82 +1,83 @@
-import 'dotenv/config'; // Make sure to load environment variables
-import connectDB from '../config/db.js';
-import RawAnalyticsEvent from '../models/rawAnalyticsEventModel.js';
-import mongoose from 'mongoose';
+import 'dotenv/config';
+import pool from '../config/db_sql.js';
 
-const aggregateDailyStats = async () => {
-  console.log('📈 Starting daily analytics aggregation...');
+const aggregateHourlyStats = async () => {
+  console.log('📈 Starting hourly analytics aggregation for PostgreSQL...');
+  const client = await pool.connect();
 
   try {
-    // 1. Connect to the database
-    await connectDB();
+    await client.query('BEGIN');
 
-    // 2. Define the date range for "yesterday"
-    const endDate = new Date(); // Now
-    const startDate = new Date();
-    startDate.setMinutes(endDate.getMinutes() - 60);
+    const eventsResult = await client.query(`
+      SELECT 
+        type, 
+        product_id, 
+        store_id, 
+        DATE_TRUNC('day', created_at) as date, 
+        COUNT(*) as total_count,
+        COUNT(DISTINCT visitor_id) as unique_count
+      FROM analytics_events 
+      WHERE created_at >= NOW() - INTERVAL '1 hour'
+      GROUP BY type, product_id, store_id, DATE_TRUNC('day', created_at);
+    `);
 
-    // 3. The Aggregation Pipeline
-    const pipeline = [
-      // Stage 1: Filter for events that happened yesterday
-      {
-        $match: {
-          createdAt: {
-            $gte: startDate,
-            $lt: endDate,
-          },
-          type: 'impression', // We're only aggregating impressions for now
-        },
-      },
-      // Stage 2: Group events by date, productId, and storeId to count them
-      {
-        $group: {
-          _id: {
-            date: { $dateTrunc: { date: '$createdAt', unit: 'day' } },
-            productId: '$productId',
-            storeId: '$storeId',
-          },
-          impressionCount: { $sum: 1 },
-        },
-      },
-      // Stage 3: Reshape the documents for the final collection
-      {
-        $project: {
-          _id: 0, // Exclude the old _id
-          date: '$_id.date',
-          productId: '$_id.productId',
-          storeId: '$_id.storeId',
-          impressionCount: '$impressionCount',
-        },
-      },
-      // Stage 4: Merge the results into our clean 'dailyproductstats' collection
-      {
-        $merge: {
-          into: 'dailyproductstats',
-          on: ['date', 'productId'], // Unique identifier fields
-          whenMatched: 'merge',   // If a doc for this product/day exists, replace it
-          whenNotMatched: 'insert', // If not, insert a new one
-        },
-      },
-    ];
+    const events = eventsResult.rows;
 
-    await RawAnalyticsEvent.aggregate(pipeline);
-    console.log(`✅ Aggregation for the last 60 minutes completed successfully.`);
-    // 4. Clean up the processed raw events
-    const deleteResult = await RawAnalyticsEvent.deleteMany({
-      createdAt: {
-        $gte: startDate,
-        $lt: endDate,
-      },
-    });
-    console.log(`🧹 Cleaned up ${deleteResult.deletedCount} raw event documents.`);
+    if (events.length === 0) {
+      console.log('No new events to process in the last hour.');
+      await client.query('COMMIT');
+      return;
+    }
+
+    console.log(`Found ${events.length} event groups to process...`);
+
+    for (const event of events) {
+      const { type, product_id, store_id, date, total_count, unique_count } = event;
+      
+      // Correctly map event types to their database columns
+      let totalColumn, uniqueColumn;
+      if (type === 'impression') {
+        totalColumn = 'impression_count';
+        uniqueColumn = 'unique_impression_count';
+      } else if (type === 'view') {
+        totalColumn = 'view_count';
+        uniqueColumn = 'unique_view_count';
+      } else if (type === 'sale') {
+        totalColumn = 'sales_count';
+        uniqueColumn = 'unique_sales_count';
+      } else {
+        continue; // Skip any unknown event types
+      }
+
+      // This UPSERT query now correctly targets all the right columns
+      await client.query(`
+        INSERT INTO daily_product_stats (date, product_id, store_id, ${totalColumn}, ${uniqueColumn})
+        VALUES ($1, $2, $3, $4, $5)
+        ON CONFLICT (date, product_id) 
+        DO UPDATE SET 
+          ${totalColumn} = daily_product_stats.${totalColumn} + EXCLUDED.${totalColumn},
+          ${uniqueColumn} = daily_product_stats.${uniqueColumn} + EXCLUDED.${uniqueColumn};
+      `, [date, product_id, store_id, total_count, unique_count]);
+    }
+
+    const deleteResult = await client.query(`
+      DELETE FROM analytics_events 
+      WHERE created_at >= NOW() - INTERVAL '1 hour'
+    `);
+
+    await client.query('COMMIT');
+    
+    console.log(`✅ Aggregated ${events.length} event groups.`);
+    console.log(`🧹 Cleaned up ${deleteResult.rowCount} raw event documents.`);
 
   } catch (error) {
-    console.error('❌ An error occurred during analytics aggregation:', error);
+    await client.query('ROLLBACK');
+    console.error('❌ An error occurred during aggregation, transaction rolled back:', error);
   } finally {
-    // 5. Disconnect from the database
-    await mongoose.disconnect();
-    console.log('🔌 Disconnected from database.');
+    client.release();
+    console.log('🔌 Released PostgreSQL client.');
+    await pool.end();
   }
 };
 
-aggregateDailyStats();
+aggregateHourlyStats();

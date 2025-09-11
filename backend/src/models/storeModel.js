@@ -8,6 +8,10 @@ const storeSchema = new mongoose.Schema({
   description: { type: String, default: '' },
   bannerUrl: { type: String, default: '' },
   avatarUrl: { type: String, default: '' },
+  paypalEmail: {
+    type: String,
+    // required: true, // Make this required when creators set up their store
+  },
 }, { timestamps: true });
 
 storeSchema.pre('validate', function(next) {

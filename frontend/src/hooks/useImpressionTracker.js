@@ -1,55 +1,39 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+import { useInView } from 'react-intersection-observer';
 import api from '@/lib/api';
+import { getVisitorId } from '@/lib/visitorId'; // We still need this for unique tracking
 
 export const useImpressionTracker = (productId, storeId) => {
-  // Create a ref to attach to the element we want to observe.
-  const ref = useRef(null);
+  const { ref, inView } = useInView({
+    threshold: 0.5,
+    // This is important for performance. It ensures the event only fires once
+    // per component instance as you scroll. On a page refresh, the component
+    // remounts, and it will fire again, which is the correct behavior.
+    triggerOnce: true, 
+  });
 
   useEffect(() => {
-    // Ensure we have a DOM element to observe.
-    const element = ref.current;
-    if (!element) return;
+    // We only act when the component is in view and we have the data we need.
+    if (inView && productId && storeId) {
+      
+      const visitorId = getVisitorId(); // Get the unique ID for this browser.
 
-    // Create the observer. The callback function is triggered
-    // when the element's visibility changes.
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        // 'isIntersecting' is true if the element is in the viewport.
-        if (entry.isIntersecting) {
-          // Send the impression event to the backend.
-          api.post('/analytics/log', {
-            productId,
-            storeId,
-            type: 'impression',
-          }).catch(err => {
-            // We don't want to bother the user if this fails, just log it.
-            console.error('Failed to log impression:', err);
-          });
-
-          // IMPORTANT: Unobserve the element after the impression has been logged.
-          // This ensures the API call only happens ONCE per product card,
-          // preventing a flood of requests as the user scrolls up and down.
-          observer.unobserve(element);
-        }
-      },
-      {
-        // Options for the observer:
-        // root: null means the viewport is the container.
-        // threshold: 0.5 means the callback will fire when 50% of the element is visible.
-        threshold: 0.5,
-      }
-    );
-
-    // Start observing the element.
-    observer.observe(element);
-
-    // Cleanup function: When the component unmounts, stop observing.
-    return () => {
-      observer.disconnect();
-    };
-  }, [productId, storeId]); // Rerun the effect if the product ID or store ID changes.
+      // --- THIS IS THE FIX ---
+      // We are no longer checking sessionStorage. We send an event every time this effect runs.
+      // This will now correctly log an event for every page load/refresh, allowing the
+      // backend to calculate the TRUE total impressions.
+      api.post('/analytics/log', {
+        type: 'impression',
+        productId,
+        storeId,
+        visitorId, // We continue to send the visitorId for the backend to use.
+      }).catch(err => {
+        console.error('Failed to log impression:', err);
+      });
+    }
+  }, [inView, productId, storeId]);
 
   return ref;
 };

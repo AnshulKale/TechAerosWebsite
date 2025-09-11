@@ -4,31 +4,30 @@ import {
   getMyStores, 
   updateMyStore, 
   getStoreBySlug, 
-  getStoreFilters // ADD THIS IMPORT
+  getStoreFilters
 } from '../controllers/storeController.js';
-import { protect, admin } from '../middleware/authMiddleware.js';
+import { authMiddleware, protect } from '../middleware/authMiddleware.js';
+import { hasPermission } from '../middleware/permissionMiddleware.js';
 
 const router = express.Router();
 
-// This handles POST requests to /api/stores to create a store
-router.route('/')
-  .post(protect, createStore);
+// --- THE FIX: Specific routes now come BEFORE dynamic routes ---
 
 // This specific route MUST come before any dynamic ':slug' or ':id' routes
-router.route('/mystores')
-  .get(protect, getMyStores);
+router.get('/mystores', authMiddleware, protect, getMyStores);
 
-// ADD THIS ROUTE for store filters - must come before the general ':slug' route
-router.route('/:slug/filters')
-  .get(getStoreFilters);
+// This route for store filters also MUST come before the general ':slug' route
+router.get('/:slug/filters', getStoreFilters);
 
-// This handles updating a specific store by its ID
-router.route('/:id')
-  .patch(protect, updateMyStore);
+// --- Dynamic routes now come AFTER specific routes ---
 
 // This handles fetching a public store by its slug
-// IMPORTANT: This should come LAST among the :slug routes
-router.route('/:slug')
-  .get(getStoreBySlug);
+router.get('/:slug', getStoreBySlug);
+
+// This handles updating a specific store by its ID
+router.patch('/:id', authMiddleware, protect, hasPermission('MANAGE_OWN_STORE'), updateMyStore);
+
+// This handles POST requests to create a store
+router.post('/', authMiddleware, protect, hasPermission('MANAGE_OWN_STORE'), createStore);
 
 export default router;

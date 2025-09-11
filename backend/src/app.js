@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { refreshAuth } from './middleware/authMiddleware.js';
+import { authMiddleware } from './middleware/authMiddleware.js';
 
 import authRoutes from './routes/authRoutes.js';
 import productRoutes from './routes/productRoutes.js';
@@ -11,10 +11,15 @@ import storeRoutes from './routes/storeRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import seedRoutes from './routes/seedRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
- import reportRoutes from './routes/reportRoutes.js';
- import notificationRoutes from './routes/notificationRoutes.js';
- import orderRoutes from './routes/orderRoutes.js';
-
+import cartRoutes from './routes/cartRoutes.js'
+import orderRoutes from './routes/orderRoutes.js'
+import paypalRoutes from './routes/paypalRoutes.js'
+import payoutRoutes from './routes/payoutsRoutes.js';
+import reportRoutes from './routes/reportRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import licenseRoutes from './routes/licenseRoutes.js';
+import assetRoutes from './routes/assetRoutes.js';
 const app = express();
 
 app.use(cors({
@@ -26,13 +31,19 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-app.use(refreshAuth); // Apply the refreshAuth middleware globally
+app.use((req, res, next) => {
+  console.log(`[SERVER LOG] Received Request: ${req.method} ${req.originalUrl}`);
+  next();
+});
+
+app.use(authMiddleware); // Apply the refreshAuth middleware globally
 
 app.get('/', (req, res) => {
   res.send('API is running...');
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/', assetRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/attributes', attributeFieldRoutes);
@@ -40,9 +51,17 @@ app.use('/api/stores', storeRoutes);
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/seed', seedRoutes); 
 app.use('/api/analytics', analyticsRoutes);
- app.use('/api/reports', reportRoutes);
-app.use('/api/notifications', notificationRoutes);
+app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/paypal', paypalRoutes);
+app.use('/api/payouts', payoutRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/notifications', notificationRoutes);
+
+
+app.use('/api/admin', adminRoutes);
+app.use('/api/licenses', licenseRoutes);
+
 
 
 export default app;

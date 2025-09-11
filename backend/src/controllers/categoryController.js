@@ -84,10 +84,11 @@ const createCategory = async (req, res) => {
  */
 const getAllCategories = async (req, res) => {
   try {
-    const categories = await Category.find({}); // Find all documents
+    const categories = await Category.find({})
+    .populate('applicableAttributes'); // Find all documents
     res.json(categories);
   } catch (error) {
-    // --- THIS IS THE FIX ---
+    
     // Log the error on the server for debugging purposes
     console.error('Error fetching all categories:', error);
     // Send a generic error response to the client
@@ -129,5 +130,5 @@ export const getCategoryTree = async (req, res) => {
 };
 
 
-export { getCategories, getCategoryFilters, createCategory, getAllCategories };
+export {getCategoryFilters, createCategory, getAllCategories };
 

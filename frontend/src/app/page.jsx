@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import api from '@/lib/api';
 import ProductCarousel from "@/components/ProductCarousel";
 import ProductGrid from "@/components/ProductGrid";
-import HomePageSkeleton from "@/components/HomePageSkeleton";
+import HomePageSkeleton from "@/components/skeletons/HomePageSkeleton";
 
 
 export default function HomePage() {

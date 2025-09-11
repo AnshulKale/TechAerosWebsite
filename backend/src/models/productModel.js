@@ -38,6 +38,11 @@ const productSchema = new mongoose.Schema({
     required: true
   },
 
+  license: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'License',
+    required: true,
+  },
   // Dynamic Technical Details 
   attributes: {
     type: Map,
@@ -54,6 +59,11 @@ const productSchema = new mongoose.Schema({
     rating: { type: Number, default: 0 },
     reviews: { type: Number, default: 0 },
     sales: { type: Number, default: 0 },
+  },
+
+  viewCount: {
+    type: Number,
+    default: 0,
   },
 
 }, { timestamps: true });

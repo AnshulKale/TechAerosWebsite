@@ -1,38 +1,41 @@
 import express from 'express';
-
-import { getProducts, createDraftProduct, updateProductDetails,getProductBySlug,generateDownloadUrl, getMyStoreProducts, deleteProduct, getProductForEdit, deleteProductImage, deleteProductFile, getSuggestions  } from '../controllers/productController.js';
-import { protect, admin } from '../middleware/authMiddleware.js';
+import {
+    getProducts,
+    createDraftProduct,
+    updateProductDetails,
+    getProductBySlug,
+    generateDownloadUrl,
+    getMyStoreProducts,
+    deleteProduct,
+    getProductForEdit,
+    deleteProductImage,
+    deleteProductFile,
+    getSuggestions,
+    logProductView
+} from '../controllers/productController.js';
+import { authMiddleware, protect } from '../middleware/authMiddleware.js';
+import { hasPermission } from '../middleware/permissionMiddleware.js';
 
 const router = express.Router();
 
-// --- Product Search / List ---
-router.route('/')
-  .get(getProducts)
-  .post(protect, admin, createDraftProduct);
+// --- Public route for general product list ---
+router.get('/', getProducts);
 
+// --- Specific routes first ---
+router.get('/suggestions', getSuggestions);
+router.get('/mystore/:storeId', authMiddleware, protect, getMyStoreProducts);
+router.get('/:id/edit', authMiddleware, protect, hasPermission('MANAGE_OWN_PRODUCTS'), getProductForEdit);
 
-// Fetches all products for a specific store ID owned by the user
-router.get('/mystore/:storeId', protect, getMyStoreProducts);
+// --- Dynamic routes last ---
+router.get('/:slug', getProductBySlug); 
 
-router.get('/:id/edit', protect, admin, getProductForEdit)
-
-
-// --- Autocomplete Suggestions ---
-router.get('/suggestions', getSuggestions);  
-
-// --- Product Slug ---
-router.route('/:slug').get(getProductBySlug);
-
-// --- File Download URL ---
+// --- POST/PATCH/DELETE routes ---
+router.post('/', authMiddleware, protect, hasPermission('MANAGE_OWN_PRODUCTS'), createDraftProduct);
+router.patch('/:id', authMiddleware, protect, hasPermission('MANAGE_OWN_PRODUCTS'), updateProductDetails);
+router.delete('/:id', authMiddleware, protect, hasPermission('MANAGE_OWN_PRODUCTS'), deleteProduct);
+router.delete('/:id/images', authMiddleware, protect, hasPermission('MANAGE_OWN_PRODUCTS'), deleteProductImage);
+router.delete('/:id/files', authMiddleware, protect, hasPermission('MANAGE_OWN_PRODUCTS'), deleteProductFile);
 router.post('/download-url', generateDownloadUrl);
-
-
-router.delete('/:id/images', protect, admin, deleteProductImage);
-router.delete('/:id/files', protect, admin, deleteProductFile);
-
-
-router.route('/:id')
-  .patch(protect, admin, updateProductDetails)
-  .delete(protect, admin, deleteProduct);
+router.post('/:productId/view', logProductView);
 
 export default router;

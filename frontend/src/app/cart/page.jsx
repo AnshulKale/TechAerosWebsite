@@ -11,16 +11,16 @@ import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import ProductCarousel from '@/components/ProductCarousel';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"; // Import Pagination
+import PayPalButtonsWrapper from "@/components/PayPalButtonsWrapper";
 
 // A small component to handle fetching its own image
 const CartItemImage = ({ imagePath, alt }) => {
-    const [imageUrl, setImageUrl] = useState('/placeholder-image.png');
+    const [imageUrl, setImageUrl] = useState('/placeholder-image.svg');
 
     useEffect(() => {
         if (imagePath) {
-            api.post('/products/download-url', { filePath: imagePath })
-                .then(res => setImageUrl(res.data.downloadUrl))
-                .catch(err => console.error("Failed to fetch cart image", err));
+            const publicUrl = `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${imagePath}`;
+            setImageUrl(publicUrl);
         }
     }, [imagePath]);
 
@@ -190,7 +190,7 @@ export default function CartPage() {
                 </div>
               </CardContent>
               <CardFooter>
-                <Button size="lg" className="w-full">Proceed to Checkout</Button>
+                <PayPalButtonsWrapper />
               </CardFooter>
             </Card>
           </div>
