@@ -1,143 +1,172 @@
-import axios from 'axios';
-import User from '../models/userModel.js';
-import pool from '../config/db_sql.js';
-import asyncHandler from 'express-async-handler';
+// controllers/paypalController.js
+import axios from "axios";
+import User from "../models/userModel.js"; // adjust path if different
 
-// This helper function gets our API access token. We can keep it here for now.
+// 🔹 Get OAuth token from PayPal
 const getPayPalAccessToken = async () => {
-  const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
+  const auth = Buffer.from(
+    `${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`
+  ).toString("base64");
+
+  const response = await axios.post(
+    `${process.env.PAYPAL_API_BASE}/v1/oauth2/token`,
+    "grant_type=client_credentials",
+    {
+      headers: {
+        Authorization: `Basic ${auth}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+    }
+  );
+
+  return response.data.access_token;
+};
+
+// 🔹 Generate Onboarding Link (Partner Referrals API)
+export const generateOnboardingLink = async (req, res) => {
   try {
-    const response = await axios.post(`${process.env.PAYPAL_API_BASE}/v1/oauth2/token`, 'grant_type=client_credentials', {
-      headers: { 'Authorization': `Basic ${auth}` },
-    });
-    return response.data.access_token;
+    console.log("✅ /api/paypal/connect route hit by user:", req.user?._id);
+    const accessToken = await getPayPalAccessToken();
+
+    console.log("✅ Got PayPal access token:", !!accessToken);
+
+    const requestBody = {
+      tracking_id: req.user._id.toString(),
+      partner_config_override: {
+        return_url: `${process.env.FRONTEND_URL}/account-settings?payouts=paypal`,
+      },
+      operations: [
+        {
+          operation: "API_INTEGRATION",
+          api_integration_preference: {
+            rest_api_integration: {
+              integration_method: "PAYPAL",
+              integration_type: "THIRD_PARTY",
+              third_party_details: {
+                features: ["PAYMENT", "REFUND", "PARTNER_FEE"],
+              },
+            },
+          },
+        },
+      ],
+      products: ["EXPRESS_CHECKOUT"],
+      legal_consents: [{ type: "SHARE_DATA_CONSENT", granted: true }],
+    };
+
+    const response = await axios.post(
+      `${process.env.PAYPAL_API_BASE}/v2/customer/partner-referrals`,
+      requestBody,
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    // 🔍 Debug log — useful while sandbox testing
+    console.log("Partner Referral Response:", response.data);
+
+    const signUpLink = response.data.links.find(
+      (link) => link.rel === "action_url"
+    );
+
+    if (!signUpLink) {
+      return res
+        .status(500)
+        .json({ message: "No onboarding link returned from PayPal" });
+    }
+
+    res.json({ onboardingUrl: signUpLink.href }); // ✅ frontend expects `onboardingUrl`
   } catch (error) {
-    console.error('Failed to get PayPal access token:', error.response?.data);
-    throw new Error('Could not authenticate with PayPal.');
+    console.error("❌ PayPal connect backend error:", {
+      msg: error.message,
+      status: error.response?.status,
+      data: error.response?.data,
+    });
+    res.status(500).json({ message: "Backend error at connect" });
   }
 };
 
-
-/**
- * @desc   Generate a PayPal onboarding link for a seller
- * @route  GET /api/paypal/connect-account-link
- * @access Private
- */
-export const generateOnboardingLink = async (req, res) => {
-    try {
-        const accessToken = await getPayPalAccessToken();
-        const requestBody = {
-            tracking_id: req.user._id.toString(),
-            partner_config_override: {
-                return_url: `${process.env.FRONTEND_URL}/profile`, // Redirect back to settings page
-            },
-            operations: [{
-                operation: "API_INTEGRATION",
-                api_integration_preference: {
-                    rest_api_integration: {
-                        integration_method: "PAYPAL",
-                        integration_type: "THIRD_PARTY",
-                        third_party_details: {
-                            features: ["PAYMENT", "REFUND", "PARTNER_FEE"]
-                        }
-                    }
-                }
-            }],
-            products: ["EXPRESS_CHECKOUT"],
-            legal_consents: [{ type: "SHARE_DATA_CONSENT", granted: true }]
-        };
-
-        const response = await axios.post(`${process.env.PAYPAL_API_BASE}/v2/customer/partner-referrals`, requestBody, {
-            headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' }
-        });
-
-        const signUpLink = response.data.links.find(link => link.rel === 'action_url');
-        if (signUpLink) {
-            res.json({ signUpLink: signUpLink.href });
-        } else {
-            throw new Error('Could not find action_url in PayPal response');
-        }
-    } catch (error) {
-        console.error('Error generating PayPal onboarding link:', error.response?.data || error.message);
-        res.status(500).json({ message: 'Server error while creating onboarding link.' });
-    }
-};
-
-/**
- * @desc   Finalize PayPal onboarding and save seller credentials
- * @route  POST /api/paypal/finalize-onboarding
- * @access Private
- */
+// 🔹 Finalize Onboarding — save merchantId + email in DB
 export const finalizeOnboarding = async (req, res) => {
   try {
     const { merchantId } = req.body;
 
     if (!merchantId) {
-      return res.status(400).json({ message: 'Merchant ID is required.' });
+      return res.status(400).json({ message: "Missing merchantId" });
     }
 
-    // Since the email is not provided, we only need to save the merchant ID.
-    // We no longer need to make an extra API call to PayPal here.
+    let paypalEmail = null;
+
+    // Only try fetching details if we actually have a valid Partner ID
+    if (process.env.PAYPAL_PARTNER_ID && process.env.PAYPAL_PARTNER_ID.startsWith("P-")) {
+      const accessToken = await getPayPalAccessToken();
+      const details = await axios.get(
+        `${process.env.PAYPAL_API_BASE}/v1/customer/partners/${process.env.PAYPAL_PARTNER_ID}/merchant-integrations/${merchantId}`,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }
+      );
+      paypalEmail = details.data?.merchant_info?.email || null;
+    }
+
     const user = await User.findById(req.user._id);
     user.paypalMerchantId = merchantId;
-    
-    // We will set a placeholder for the email for now.
-    // You can build a feature later for users to set a public business email.
-    user.paypalEmail = "Not set"; 
-
+    user.paypalEmail = paypalEmail;
     await user.save();
 
     res.json({
-      message: 'PayPal account connected successfully.',
       paypalMerchantId: merchantId,
+      paypalEmail,
     });
-
   } catch (error) {
-    console.error('Error finalizing PayPal onboarding:', error);
-    res.status(500).json({ message: 'Server error while finalizing onboarding.' });
+    console.error("Error finalizing PayPal onboarding:", error.response?.data || error.message);
+    res.status(500).json({ message: "Error finalizing PayPal onboarding process" });
   }
 };
 
-/** 
-// @desc    Capture a PayPal order and update Postgres
-// @route   POST /api/paypal/orders/:orderID/capture
-// @access  Private
-*/
-export const captureOrder = asyncHandler(async (req, res) => {
-    const { orderID } = req.params;
-    const { pgOrderId } = req.body; // CRITICAL: We need the Postgres UUID from the frontend
-    const accessToken = await getPayPalAccessToken();
-  
-    const response = await fetch(`${process.env.PAYPAL_API_URL}/v2/checkout/orders/${orderID}/capture`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${accessToken}`,
-        },
-    });
-  
-    const captureData = await response.json();
 
-    if (captureData.status === 'COMPLETED') {
-        await pool.query(
-            `UPDATE orders 
-             SET 
-                is_paid = TRUE, 
-                paid_at = NOW(),
-                order_status = 'paid',
-                payment_provider = 'paypal',
-                payment_result_id = $1,
-                payment_result_status = $2,
-                payment_result_email = $3
-             WHERE id = $4;`,
-            [
-                captureData.id,
-                captureData.status,
-                captureData.payer.email_address,
-                pgOrderId
-            ]
-        );
+// 🔹 Capture PayPal order (example for delayed payouts)
+export const captureOrder = async (req, res) => {
+  try {
+    const { paypalOrderId } = req.body;
+
+    if (!paypalOrderId) {
+      return res.status(400).json({ message: "Missing PayPal order ID" });
     }
-  
-    res.json(captureData);
-});
+
+    const accessToken = await getPayPalAccessToken();
+
+    const response = await axios.post(
+      `${process.env.PAYPAL_API_BASE}/v2/checkout/orders/${paypalOrderId}/capture`,
+      {},
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }
+    );
+
+    res.json(response.data);
+  } catch (error) {
+    console.error(
+      "Error capturing PayPal order:",
+      error.response?.data || error.message
+    );
+    res.status(500).json({ message: "Error capturing PayPal order" });
+  }
+};
+
+// 🔹 Disconnect PayPal
+export const disconnectPayPal = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    user.paypalMerchantId = null;
+    user.paypalEmail = null;
+    await user.save();
+
+    res.json({ message: "PayPal disconnected successfully" });
+  } catch (error) {
+    console.error("Error disconnecting PayPal:", error.message);
+    res.status(500).json({ message: "Error disconnecting PayPal" });
+  }
+};

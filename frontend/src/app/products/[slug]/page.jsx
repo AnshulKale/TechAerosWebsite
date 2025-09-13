@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Heart, Share2, Star, FileText } from "lucide-react";
-import ReportModal from '@/components/ReportModal';
+import ReportModal from '@/components/shared/ReportModal';
 import ProductPageSkeleton from '@/components/skeletons/ProductPageSkeleton';
 
 // This is a server-side compatible data fetching function

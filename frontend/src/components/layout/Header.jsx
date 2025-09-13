@@ -7,7 +7,7 @@ import { Search, ShoppingCart, Upload } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import api from '@/lib/api'; 
-import NotificationBell from './NotificationBell'; // Import the new functional component
+import NotificationBell from '../shared/NotificationBell'; // Import the new functional component
 import { Shield } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -189,6 +189,7 @@ export default function Header() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild><Link href={`/profile/${user.username}`}>Profile</Link></DropdownMenuItem>
                   <DropdownMenuItem asChild><Link href="/account-settings">Settings</Link></DropdownMenuItem>
                   <DropdownMenuItem asChild><Link href="/dashboard">Dashboard</Link></DropdownMenuItem>
                   {hasAdminAccess && (

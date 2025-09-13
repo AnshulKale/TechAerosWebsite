@@ -8,14 +8,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PlusCircle, Eye } from 'lucide-react';
 // Child Components
-import CreateStoreForm from '@/components/CreateStoreForm';
-import ProductList from '@/components/ProductList';
-import UploadProductForm from '@/components/UploadProductForm';
-import StoreSettings from '@/components/StoreSettings'
+import CreateStoreForm from '@/components/dashboard/CreateStoreForm';
+import ProductList from '@/components/dashboard/ProductList';
+import UploadProductForm from '@/components/dashboard/UploadProductForm';
+import StoreSettings from '@/components/dashboard/StoreSettings'
 import DashboardSkeleton from '@/components/skeletons/DashboardSkeleton';
-import AnalyticsTab from '@/components/AnalyticsTab';
-import PayoutsTab from '@/components/PayoutsTab';
-import OrderListTab from '@/components/OrderListTab';
+import AnalyticsTab from '@/components/dashboard/AnalyticsTab';
+import PayoutsTab from '@/components/dashboard/PayoutsTab';
+import OrderListTab from '@/components/dashboard/OrderListTab';
 
 export default function DashboardPage() {
     const [stores, setStores] = useState([]);

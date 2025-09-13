@@ -3,7 +3,7 @@
 import { useImpressionTracker } from '@/hooks/useImpressionTracker';
 import { useCart } from '@/context/CartContext';
 import Link from 'next/link';
-import ImageWithLoader from './ImageWithLoader'; // Import the new component
+import ImageWithLoader from '@/components/shared/ImageWithLoader'; // Import the new component
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';

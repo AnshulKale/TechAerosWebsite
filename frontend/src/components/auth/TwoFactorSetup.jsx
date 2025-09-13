@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import api from '../lib/api';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
+import api from '../../lib/api';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import { CheckCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 

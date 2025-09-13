@@ -6,10 +6,10 @@ import api from '@/lib/api';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from '@/components/ui/button';
 import { Skeleton } from "@/components/ui/skeleton";
-import RangeSliderFilter from './filters/RangeSliderFilter';
-import StarRatingFilter from './filters/StarRatingFilter';
-import { Checkbox } from './ui/checkbox';
-import { Label } from './ui/label';
+import RangeSliderFilter from '../filters/RangeSliderFilter';
+import StarRatingFilter from '../filters/StarRatingFilter';
+import { Checkbox } from '../ui/checkbox';
+import { Label } from '../ui/label';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { ChevronDown } from 'lucide-react';
 

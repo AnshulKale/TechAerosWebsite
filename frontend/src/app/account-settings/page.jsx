@@ -14,10 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import TwoFactorSetup from '@/components/TwoFactorSetup';
+import TwoFactorSetup from '@/components/auth/TwoFactorSetup';
 import api from '@/lib/api';
 import { toast } from 'sonner';
-import ConnectPayPalButton from '@/components/ConnectPayPalButton';
 import { 
   User, 
   CreditCard, 
@@ -37,6 +36,7 @@ import {
   BarChart3,
   Settings,
 } from 'lucide-react';
+import PayPalConnect from '@/components/payment/PayPalConnect';
 
 export default function ProfilePage() {
   const { user, setUser, isAuthenticated, loading, updateUserState, fetchUser} = useAuth();
@@ -75,35 +75,32 @@ export default function ProfilePage() {
 
   // PayPal finalization effect
   useEffect(() => {
-    const merchantId = searchParams.get('merchantIdInPayPal');
-
-    if (merchantId && !hasFinalized.current) {
+    const finalizeConnection = async (merchantId) => {
+      if (hasFinalized.current) return;
       hasFinalized.current = true;
-      
-      const finalizeConnection = async (id) => {
-        const toastId = toast.loading("Finalizing connection with PayPal...");
-        try {
-          const { data } = await api.post('/paypal/finalize-onboarding', { merchantId: id });
-          
-          if (setUser) {
-            setUser(prevUser => ({ 
-              ...prevUser, 
-              paypalMerchantId: data.paypalMerchantId,
-              paypalEmail: data.paypalEmail,
-            }));
-          }
-          
-          toast.success("PayPal account connected successfully!", { id: toastId });
-          router.replace('/account-settings', { scroll: false }); 
 
-        } catch (error) {
-          toast.error("Failed to connect PayPal account. Please try again.", { id: toastId });
-        }
-      };
+      const toastId = toast.loading("Finalizing PayPal connection...");
+      try {
+        await api.post('/paypal/finalize-onboarding', { merchantId });
+        await fetchUser();
+        toast.success("PayPal account connected successfully!", { id: toastId });
+        router.replace('/account-settings', { scroll: false });
+      } catch (error) {
+        toast.error("Failed to finalize PayPal connection.", { id: toastId });
+      }
+    };
 
+    let merchantId = searchParams.get('merchantIdInPayPal');
+    if (!merchantId && window.location.hash) {
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      merchantId = hashParams.get('merchantIdInPayPal');
+    }
+
+    if (merchantId) {
       finalizeConnection(merchantId);
     }
-  }, [searchParams, router, setUser]);
+  }, [searchParams, router, fetchUser]);
+
 
   // Initialize form data
   useEffect(() => {
@@ -395,61 +392,19 @@ export default function ProfilePage() {
           </TabsContent>
           
           {/* Payouts Tab */}
-          <TabsContent value="payouts" className="space-y-6 mt-6">
-            <Card className="shadow-sm border-0 bg-white/70 dark:bg-slate-800/70 backdrop-blur-sm">
+          <TabsContent value="payouts">
+          <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CreditCard className="h-5 w-5" />
-                  Payout Method
-                </CardTitle>
-                <CardDescription>
-                  Connect your PayPal account to receive payments for your sales.
-                </CardDescription>
+                  <CardTitle>Payout Method</CardTitle>
+                  <CardDescription>
+                      Connect your PayPal account to receive payments for your sales.
+                  </CardDescription>
               </CardHeader>
               <CardContent>
-                {isPayPalConnected ? (
-                  <div className="space-y-4">
-                    <div className="p-6 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-lg border border-green-200 dark:border-green-800">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-semibold text-green-800 dark:text-green-300 flex items-center gap-2">
-                            <DollarSign className="h-5 w-5" />
-                            PayPal Account Connected
-                          </p>
-                          <p className="text-sm text-green-600 dark:text-green-400 mt-1">
-                            Your PayPal Merchant ID is securely saved and verified.
-                          </p>
-                          {user.paypalEmail && (
-                            <p className="text-sm text-muted-foreground mt-2">
-                              Connected to: {user.paypalEmail}
-                            </p>
-                          )}
-                        </div>
-                        <Badge variant="secondary" className="bg-green-100 text-green-800">
-                          Active
-                        </Badge>
-                      </div>
-                    </div>
-                    
-                    <Button variant="outline" className="w-full">
-                      <ExternalLink className="h-4 w-4 mr-2" />
-                      Manage PayPal Settings
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <div className="mb-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
-                      <p className="text-yellow-800 dark:text-yellow-300 font-medium">No Payout Method Connected</p>
-                      <p className="text-yellow-600 dark:text-yellow-400 text-sm mt-1">
-                        Connect PayPal to start receiving payments from your sales
-                      </p>
-                    </div>
-                    <ConnectPayPalButton />
-                  </div>
-                )}
+                  <PayPalConnect/>
               </CardContent>
-            </Card>
-          </TabsContent>
+          </Card>
+      </TabsContent>
 
           {/* Security Tab */}
           <TabsContent value="security" className="space-y-6 mt-6">

@@ -11,7 +11,7 @@ import { Calendar as CalendarIcon, HelpCircle } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { addDays, format } from "date-fns";
 import AnalyticsTabSkeleton from '@/components/skeletons/AnalyticsTabSkeleton';
-import ProductPerformanceChart from '@/components/ProductPerformanceChart';
+import ProductPerformanceChart from '@/components/dashboard/ProductPerformanceChart';
 import { Tooltip as ShadTooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const StatCard = ({ title, value, description }) => (

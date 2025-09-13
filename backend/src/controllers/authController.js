@@ -2,7 +2,7 @@ import User from '../models/userModel.js';
 import jwt from 'jsonwebtoken';
 import speakeasy from 'speakeasy';
 import qrcode from 'qrcode';
-import sendEmail from '../utils/sendEmail.js';
+import axios from 'axios';
 
 //Token Helper Functions
 const generateAccessToken = (userId) => {
@@ -123,6 +123,43 @@ export const getUserProfile = async (req, res) => {
   }
 };
 
+/**
+ * @desc   Fetch a user's public profile by username
+ * @route  GET /api/auth/profile/:username
+ * @access Public
+ */
+export const getPublicUserProfile = async (req, res) => {
+  try {
+    const user = await User.findOne({ 
+      username: req.params.username 
+    })
+    .populate('avatar') // Populate the avatar asset
+    .populate('stores', 'name slug banner'); // Populate the user's stores
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Construct the full, absolute URL for the avatar
+    const avatarUrl = user.avatar 
+      ? `${process.env.BASE_URL}/avatars/${user.avatar.publicId}.${user.avatar.internalPath.split('.').pop()}`
+      : null;
+
+    // Only send back public-safe information
+    res.json({
+      name: user.name,
+      username: user.username,
+      avatarUrl: avatarUrl,
+      bio: user.bio,
+      socialLinks: user.socialLinks,
+      stores: user.stores, // Send the user's stores
+      createdAt: user.createdAt,
+    });
+  } catch (error) {
+    console.error("Error fetching public profile:", error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
 
 export const refreshAccessToken = async (req,res) => {
   const refreshToken = req.cookies.refreshToken;
@@ -322,5 +359,73 @@ export const updateProfile = async (req, res) => {
   } catch (error) {
     console.error("Profile update failed:", error);
     res.status(400).json({ message: 'Profile update failed', error: error.message });
+  }
+};
+
+// Helper function to get a PayPal Access Token for your app
+const getPayPalAccessToken = async () => {
+    const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
+    try {
+        const response = await axios.post(`${process.env.PAYPAL_API_BASE}/v1/oauth2/token`, 'grant_type=client_credentials', {
+            headers: {
+                'Authorization': `Basic ${auth}`,
+                'Content-Type': 'application/x-www-form-urlencoded'
+            }
+        });
+        return response.data.access_token;
+    } catch (error) {
+        console.error('Failed to get PayPal Access Token:', error.response ? error.response.data : error.message);
+        throw new Error('Could not authenticate with PayPal.');
+    }
+};
+
+/**
+ * @desc   Disconnect a user's PayPal account
+ * @route  DELETE /api/auth/paypal
+ * @access Private
+ */
+export const disconnectPayPal = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+
+    if (!user || !user.paypalMerchantId) {
+      return res.status(404).json({ message: 'User or PayPal connection not found' });
+    }
+
+    // --- THIS IS THE CORRECTED LOGIC ---
+    // 1. Get an access token for your application
+    const accessToken = await getPayPalAccessToken();
+    // 2. Use your existing PAYPAL_CLIENT_ID as the Partner ID
+    const clientId = process.env.PAYPAL_CLIENT_ID; 
+    const merchantId = user.paypalMerchantId;
+
+    // 3. Make an API call to PayPal to terminate the relationship
+    await axios.post(
+      `${process.env.PAYPAL_API_BASE}/v1/customer/partners/${clientId}/merchant-integrations/${merchantId}`,
+      {}, // Empty body
+      {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+    // --- END OF CORRECTION ---
+
+    // 4. If the PayPal API call is successful, then clear the fields in your database
+    user.paypalMerchantId = null;
+    user.paypalEmail = null;
+
+    const updatedUser = await user.save();
+
+    res.status(200).json({
+      paypalMerchantId: updatedUser.paypalMerchantId,
+      paypalEmail: updatedUser.paypalEmail,
+    });
+    
+  } catch (error) {
+    console.error("PayPal disconnect failed:", error.response ? error.response.data : error.message);
+    console.error("PayPal disconnect failed. Full error object:", error);
+    res.status(500).json({ message: 'Failed to disconnect PayPal account.' });
   }
 };

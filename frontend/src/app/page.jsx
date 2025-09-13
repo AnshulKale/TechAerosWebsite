@@ -4,30 +4,53 @@
 
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
-import ProductCarousel from "@/components/ProductCarousel";
-import ProductGrid from "@/components/ProductGrid";
+import ProductCarousel from "@/components/product/ProductCarousel";
+import ProductGrid from "@/components/product/ProductGrid";
 import HomePageSkeleton from "@/components/skeletons/HomePageSkeleton";
 
 
 export default function HomePage() {
+  const [categorizedProducts, setCategorizedProducts] = useState({});
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchData = async () => {
       try {
         setLoading(true);
-        // Fetch all products from your backend
-        const response = await api.get('/products');
-        setProducts(response.data.products);
+        // Fetch both products and categories at the same time
+        const [productsResponse, categoriesResponse] = await Promise.all([
+          api.get('/products'),
+          api.get('/categories') // Assuming you have an endpoint to get categories
+        ]);
+        
+        
+        const products = productsResponse.data.products;
+        setProducts(products);
+        const categories = categoriesResponse.data;
+
+        // Group products by category name for easy mapping
+        const groupedProducts = {};
+        categories.forEach(category => {
+          const productsInCategory = products.filter(p => p.category?.name === category.name);
+          // Only add the category if it has products
+          if (productsInCategory.length > 0) {
+            groupedProducts[category.name] = productsInCategory;
+          }
+        });
+
+        setCategorizedProducts(groupedProducts);
+
       } catch (error) {
-        console.error("Failed to fetch products:", error);
+        console.error("Failed to fetch homepage data:", error);
+        // Optionally set an error state here
       } finally {
         setLoading(false);
       }
     };
-    fetchProducts();
-  }, []); // The empty array [] means this runs once when the page loads
+
+    fetchData();
+  }, []);
 
   if (loading) {
     // You can replace this with a more sophisticated loading skeleton UI
@@ -50,14 +73,13 @@ export default function HomePage() {
 
         {/* The ProductCarousels now receive real product data, filtered by category */}
         {/* Note: Adjust the category names to match what's in your database */}
-        <ProductCarousel 
-          categoryName="3D Models" 
-          products={products.filter(p => p.category?.name === '3D Models')} 
-        />
-        <ProductCarousel 
-          categoryName="Scripts" 
-          products={products.filter(p => p.category?.name === 'Scripts')} 
-        />
+        {Object.entries(categorizedProducts).map(([categoryName, products]) => (
+          <ProductCarousel
+            key={categoryName}
+            categoryName={categoryName}
+            products={products}
+          />
+        ))}
       </main>
     </>
   );

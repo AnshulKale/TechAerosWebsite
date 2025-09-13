@@ -9,9 +9,8 @@ import { Separator } from '@/components/ui/separator';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
-import ProductCarousel from '@/components/ProductCarousel';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"; // Import Pagination
-import PayPalButtonsWrapper from "@/components/PayPalButtonsWrapper";
+import PayPalButtonsWrapper from "@/components/payment/PayPalButtonsWrapper";
 
 // A small component to handle fetching its own image
 const CartItemImage = ({ imagePath, alt }) => {
