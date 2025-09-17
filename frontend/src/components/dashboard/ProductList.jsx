@@ -11,7 +11,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { PlusCircle, MoreHorizontal, Eye, Edit, Trash2 } from 'lucide-react';
 
 
-const ProductList = ({ store, products, loading, onProductDelete, onAddNewProduct }) => {
+const ProductList = ({ store, products = [], loading, onProductDelete, onAddNewProduct }) => {
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [productToDelete, setProductToDelete] = useState(null);
     const openDeleteConfirm = (product) => { setProductToDelete(product); setIsAlertOpen(true); };
@@ -23,6 +23,23 @@ const ProductList = ({ store, products, loading, onProductDelete, onAddNewProduc
         } catch (error) { console.error('Failed to delete product:', error); } 
         finally { setIsAlertOpen(false); setProductToDelete(null); }
     };
+    
+    if (!loading && products.length === 0) {
+        return (
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                        <CardTitle>My Products</CardTitle>
+                        <CardDescription>Manage all assets for "{store.name}"</CardDescription>
+                    </div>
+                    <Button onClick={onAddNewProduct}><PlusCircle className="mr-2 h-4 w-4" /> Add New Product</Button>
+                </CardHeader>
+                <CardContent className="text-center py-12">
+                    <p className="text-muted-foreground">You haven't uploaded any products to this store yet.</p>
+                </CardContent>
+            </Card>
+        );
+    }
     
     return (
         <>
