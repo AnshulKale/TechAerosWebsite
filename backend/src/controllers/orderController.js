@@ -1,118 +1,186 @@
-
-import Order from '../models/orderModel.js';
-import Product from '../models/productModel.js';
+import asyncHandler from 'express-async-handler';
+import pool from '../config/db_sql.js'; // Your PostgreSQL connection
+import Product from '../models/productModel.js'; // Your MongoDB Product Model
+import Cart from '../models/cartModel.js'; // Your MongoDB Cart Model
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2 } from '../config/r2.js';
-import asyncHandler from 'express-async-handler';
-import pool from '../config/db_sql.js';
-import Cart from '../models/cartModel.js';
-import axios from 'axios';
-import mongoose from 'mongoose';
-import Store from '../models/storeModel.js';
-
-// We will create this model next
 
 /**
- * @desc    Get logged in user's orders
+ * @desc    Initiate an order in PostgreSQL before payment
+ * @route   POST /api/orders/initiate
+ * @access  Private
+ */
+export const initiateOrder = asyncHandler(async (req, res) => {
+    const cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
+    if (!cart || cart.items.length === 0) {
+        res.status(400);
+        throw new Error('No items in cart');
+    }
+    const validItems = cart.items.filter(item => item.product);
+    const totalPrice = validItems.reduce((acc, item) => acc + item.product.price, 0);
+
+    const pgClient = await pool.connect();
+    try {
+        await pgClient.query('BEGIN');
+        const orderInsertResult = await pgClient.query(
+            `INSERT INTO orders (mongo_user_id, total_price, order_status, buyer_username)
+             VALUES ($1, $2, 'pending', $3) RETURNING id;`,
+            [req.user._id.toString(), totalPrice / 100, req.user.name]
+        );
+        const newOrder = orderInsertResult.rows[0];
+
+        for (const item of validItems) {
+            await pgClient.query(
+                `INSERT INTO order_items (order_id, mongo_product_id, mongo_store_id, name, quantity, price)
+                 VALUES ($1, $2, $3, $4, $5, $6);`,
+                [newOrder.id, item.product._id.toString(), item.product.store.toString(), item.product.name, 1, item.product.price / 100]
+            );
+        }
+        await pgClient.query('COMMIT');
+        res.status(201).json({ orderId: newOrder.id }); // Return the new PostgreSQL Order ID
+    } catch (error) {
+        await pgClient.query('ROLLBACK');
+        console.error("DB Error during order creation:", error);
+        res.status(500).json({ message: "Server error during order creation." });
+    } finally {
+        pgClient.release();
+    }
+});
+
+/**
+ * @desc    Get logged in user's orders by combining PG and Mongo data
  * @route   GET /api/orders/myorders
  * @access  Private
  */
-export const getMyOrders = async (req, res) => {
-  try {
-    const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 });
-    res.json(orders);
-  } catch (error) {
-    res.status(500).json({ message: 'Server Error' });
-  }
-};
-
-
-export const generateSecureDownloadUrl = async (req, res) => {
-    const { orderId, productId, filePath } = req.body;
-    const userId = req.user._id;
-
-    console.log("Download request:", { orderId, productId, filePath, userId: userId.toString() });
-
+export const getMyOrders = asyncHandler(async (req, res) => {
     try {
-        let orderFound = false;
+        // 1. Get ALL order history from PostgreSQL with proper grouping
+        const { rows: pgOrders } = await pool.query(
+            `SELECT 
+                o.id, 
+                o.total_price, 
+                o.created_at, 
+                o.order_status,
+                json_agg(
+                    json_build_object(
+                        'order_item_id', oi.id,
+                        'mongo_product_id', oi.mongo_product_id,
+                        'mongo_store_id', oi.mongo_store_id,
+                        'name', oi.name,
+                        'quantity', oi.quantity,
+                        'price', oi.price
+                    ) ORDER BY oi.id
+                ) as items
+             FROM orders o
+             JOIN order_items oi ON o.id = oi.order_id
+             WHERE o.mongo_user_id = $1 AND o.is_paid = true
+             GROUP BY o.id, o.total_price, o.created_at, o.order_status
+             ORDER BY o.created_at DESC;`,
+            [req.user._id.toString()]
+        );
+
+        console.log(`Found ${pgOrders.length} orders for user ${req.user._id}`);
+
+        if (pgOrders.length === 0) {
+            return res.json([]);
+        }
+
+        // 2. Get all unique product IDs from the PostgreSQL orders
+        const productIds = [...new Set(pgOrders.flatMap(o => o.items.map(i => i.mongo_product_id)))];
         
-        // Determine if orderId is MongoDB ObjectId (24 chars) or PostgreSQL ID (numeric)
-        const isMongoOrderId = orderId.length === 24 && /^[0-9a-fA-F]+$/.test(orderId);
+        console.log(`Fetching ${productIds.length} unique products:`, productIds);
+
+        // 3. Fetch all product details from MongoDB including productFiles
+        const mongoProducts = await Product.find({ 
+            _id: { $in: productIds } 
+        }).select('thumbnailUrl slug productFiles').lean();
         
-        if (!isMongoOrderId) {
-            // Try PostgreSQL for newer orders (numeric IDs)
-            try {
-                const orderQuery = `
-                    SELECT o.*, oi.mongo_product_id 
-                    FROM orders o 
-                    JOIN order_items oi ON o.id = oi.order_id 
-                    WHERE o.id = $1 AND o.mongo_user_id = $2 AND o.is_paid = true AND oi.mongo_product_id = $3
-                `;
-                const { rows } = await pool.query(orderQuery, [orderId, userId.toString(), productId]);
-                
-                if (rows.length > 0) {
-                    orderFound = true;
-                    console.log("Order found in PostgreSQL");
-                }
-            } catch (pgError) {
-                console.log("PostgreSQL query failed:", pgError.message);
-            }
-        }
+        console.log(`Found ${mongoProducts.length} products in MongoDB`);
+        
+        // Create a map for faster lookup
+        const productMap = new Map(mongoProducts.map(p => [p._id.toString(), p]));
 
-        // If not found in PostgreSQL or it's a MongoDB ObjectId, try MongoDB
-        if (!orderFound && isMongoOrderId) {
-            try {
-                // Check if mongoose is connected and Order model exists
-                if (mongoose.connection.readyState === 1 && Order) {
-                    const mongoOrder = await Order.findOne({ _id: orderId, user: userId });
-                    if (mongoOrder && mongoOrder.products) {
-                        const productInOrder = mongoOrder.products.find(p => p.productId.toString() === productId);
-                        if (productInOrder) {
-                            orderFound = true;
-                            console.log("Order found in MongoDB");
-                        }
-                    }
-                } else {
-                    console.log("MongoDB not connected or Order model not available");
-                }
-            } catch (mongoError) {
-                console.log("MongoDB query failed:", mongoError.message);
-            }
-        }
+        // 4. Merge the data and ensure productFiles are included
+        const finalOrders = pgOrders.map(order => ({
+            id: order.id,
+            total_price: parseFloat(order.total_price), // Ensure it's a number
+            created_at: order.created_at,
+            order_status: order.order_status,
+            items: order.items.map(item => {
+                const productData = productMap.get(item.mongo_product_id);
+                return {
+                    order_item_id: item.order_item_id,
+                    mongo_product_id: item.mongo_product_id,
+                    mongo_store_id: item.mongo_store_id,
+                    name: item.name,
+                    quantity: item.quantity,
+                    price: parseFloat(item.price), // Ensure it's a number
+                    thumbnailUrl: productData?.thumbnailUrl || '',
+                    slug: productData?.slug || '',
+                    productFiles: productData?.productFiles || []
+                };
+            })
+        }));
 
-        if (!orderFound) {
-            return res.status(404).json({ message: 'Paid order not found or you do not have permission.' });
-        }
+        console.log(`Returning ${finalOrders.length} orders to frontend`);
+        console.log('Sample order structure:', JSON.stringify(finalOrders[0], null, 2));
 
-        // Get product details from MongoDB to access product files
-        const product = await Product.findById(productId);
-        if (!product) {
-            return res.status(404).json({ message: 'Product not found.' });
-        }
-
-        // Check if the file exists in the product
-        const fileInProduct = product.productFiles.find(f => f.filePath === filePath);
-        if (!fileInProduct) {
-            return res.status(404).json({ message: 'File not found for this product.' });
-        }
-
-        const command = new GetObjectCommand({
-            Bucket: process.env.R2_BUCKET_NAME,
-            Key: filePath,
-        });
-
-        // Generate a URL that expires in 5 minutes
-        const downloadUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
-
-        console.log("Download URL generated successfully");
-        res.json({ downloadUrl });
+        res.json(finalOrders);
 
     } catch (error) {
-        console.error("Error generating download URL:", error);
-        res.status(500).json({ message: 'Could not generate download URL', error: error.message });
+        console.error('Error in getMyOrders:', error);
+        res.status(500).json({ 
+            message: 'Failed to fetch orders',
+            error: error.message 
+        });
     }
-};
+});
+
+/**
+ * @desc    Generate a secure, temporary URL for a purchased file
+ * @route   POST /api/orders/download-url
+ * @access  Private
+ */
+export const generateSecureDownloadUrl = asyncHandler(async (req, res) => {
+    const { orderId, productId, filePath } = req.body;
+    const userId = req.user._id.toString();
+
+    // 1. Verify ownership in PostgreSQL first
+    const { rows } = await pool.query(
+        `SELECT * FROM order_items 
+         JOIN orders ON order_items.order_id = orders.id
+         WHERE orders.id = $1 AND orders.mongo_user_id = $2 AND order_items.mongo_product_id = $3 AND orders.is_paid = true`,
+        [orderId, userId, productId]
+    );
+
+    if (rows.length === 0) {
+        res.status(403);
+        throw new Error('Purchase not found or you do not have permission.');
+    }
+
+    // 2. If ownership is confirmed, get file details from MongoDB
+    const product = await Product.findById(productId).select('productFiles').lean();
+    if (!product) {
+        res.status(404);
+        throw new Error('Product details not found.');
+    }
+
+    const fileInProduct = product.productFiles.find(f => f.filePath === filePath);
+    if (!fileInProduct) {
+        res.status(404);
+        throw new Error('File not found for this product.');
+    }
+
+    // 3. Generate the secure R2 link
+    const command = new GetObjectCommand({
+        Bucket: process.env.R2_BUCKET_NAME,
+        Key: filePath,
+    });
+
+    const downloadUrl = await getSignedUrl(r2, command, { expiresIn: 300 }); // 5 minute link
+    res.json({ downloadUrl });
+});
 
 export const createFakeOrder = async (req, res) => {
     const { productId } = req.body;
@@ -157,7 +225,6 @@ export const createFakeOrder = async (req, res) => {
         res.status(500).json({ message: 'Could not create fake order.' });
     }
 };
-
 
 const getPayPalAccessToken = async () => {
   const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
@@ -270,4 +337,3 @@ export const getMyStoreOrders = asyncHandler(async (req, res) => {
     const { rows: orders } = await pool.query(query, [storeId]);
     res.json(orders);
 });
-
