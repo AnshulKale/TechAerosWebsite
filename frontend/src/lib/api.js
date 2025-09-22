@@ -53,5 +53,10 @@ export const getDownloadUrl = (downloadRequest) => {
   return api.post('/orders/download-url', downloadRequest);
 };
 
+// ADD THIS NEW FUNCTION
+export const initiateOrder = () => {
+  return api.post('/orders/initiate');
+};
+
 
 export default api;
