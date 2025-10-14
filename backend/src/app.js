@@ -1,7 +1,16 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+
+const app = express();
+app.use(cors({
+  origin: process.env.FRONTEND_URL, // <-- THIS IS THE CHANGE
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  credentials: true
+}));
+
 import { authMiddleware } from './middleware/authMiddleware.js';
+
 
 import authRoutes from './routes/authRoutes.js';
 import productRoutes from './routes/productRoutes.js';
@@ -20,15 +29,11 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import licenseRoutes from './routes/licenseRoutes.js';
 import assetRoutes from './routes/assetRoutes.js';
-const app = express();
+
 
 console.log(`[CORS] Allowed Origin: ${process.env.FRONTEND_URL}`);
 
-app.use(cors({
-  origin: process.env.FRONTEND_URL, // <-- THIS IS THE CHANGE
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-  credentials: true
-}));
+
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
