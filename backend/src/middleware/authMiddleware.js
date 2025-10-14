@@ -13,6 +13,9 @@ const generateRefreshToken = (userId) => {
 
 // This is the primary authentication middleware for the application.
 export const authMiddleware = async (req, res, next) => {
+  if (req.method === 'OPTIONS') {
+    return next();
+  }
   const accessToken = req.cookies.accessToken;
   const refreshToken = req.cookies.refreshToken;
 
