@@ -1,5 +1,8 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+export const dynamic = 'force-dynamic';
+
 import { useAuth } from '@/context/AuthContext';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
