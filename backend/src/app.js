@@ -23,8 +23,9 @@ import assetRoutes from './routes/assetRoutes.js';
 const app = express();
 
 app.use(cors({
-  origin: 'http://localhost:3000' || 'https://tech-aeros.vercel.app',
-  credentials: true,
+  origin: process.env.FRONTEND_URL, // <-- THIS IS THE CHANGE
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  credentials: true
 }));
 
 app.use(express.json());
