@@ -23,7 +23,7 @@ import assetRoutes from './routes/assetRoutes.js';
 const app = express();
 
 app.use(cors({
-  origin: 'http://localhost:3000',
+  origin: 'http://localhost:3000' || 'https://tech-aeros.vercel.app',
   credentials: true,
 }));
 
