@@ -1,10 +1,7 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-export const dynamic = 'force-dynamic';
-
 import { useAuth } from '@/context/AuthContext';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, Suspense  } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,7 +38,7 @@ import {
 } from 'lucide-react';
 import PayPalConnect from '@/components/payment/PayPalConnect';
 
-export default function ProfilePage() {
+function ProfilePageContent() {
   const { user, setUser, isAuthenticated, loading, updateUserState, fetchUser} = useAuth();
   
   const router = useRouter();
@@ -541,5 +538,18 @@ export default function ProfilePage() {
         </Tabs>
       </div>
     </div>
+  );
+}
+
+
+export default function ProfilePage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    }>
+      <ProfilePageContent />
+    </Suspense>
   );
 }
