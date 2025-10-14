@@ -20,7 +20,7 @@ export const AuthProvider = ({ children }) => {
       if (response.data) {
         setUser(response.data);
       }
-    } catch (error) {
+    } catch {
       setUser(null);
     } finally {
       setLoading(false);
