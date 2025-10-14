@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import algoliasearch from 'algoliasearch/lite';
+
 import { 
   InstantSearch, 
   Hits, 
@@ -23,10 +23,6 @@ import { Filter } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Pagination as ShadcnPagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 
-const searchClient = algoliasearch(
-  process.env.NEXT_PUBLIC_ALGOLIA_APP_ID,
-  process.env.NEXT_PUBLIC_ALGOLIA_SEARCH_ONLY_KEY
-);
 
 function Hit({ hit }) {
   return <ProductCard product={hit} />;
