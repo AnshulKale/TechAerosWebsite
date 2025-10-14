@@ -15,8 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import ImageUpload from '@/components/ImageUpload';
-import FileUpload from '@/components/FileUpload';
+import ImageUpload from '@/components/shared/ImageUpload';
+import FileUpload from '@/components/shared/FileUpload';
 import { Trash2 } from 'lucide-react';
 
 export default function EditProductPage() {
