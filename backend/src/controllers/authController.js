@@ -64,6 +64,9 @@ export const registerUser = async (req,res) => {
 
 export const loginUser = async (req, res) => {
   const { email, password } = req.body;
+  if (!email || typeof email !== 'string') {
+    return res.status(400).json({ message: 'A valid email is required.' });
+  }
   const lowerCaseEmail = email.toLowerCase();
   const user = await User.findOne({email: lowerCaseEmail});
 

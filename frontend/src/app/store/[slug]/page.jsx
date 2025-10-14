@@ -3,11 +3,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 
 // Import all the necessary reusable components with correct paths
-import FilterSidebar from '@/components/FilterSidebar';
-import AppliedFilters from '@/components/AppliedFilters';
-import StoreProductGrid from '@/components/StoreProductGrid';
-import StoreSortSelect from '@/components/StoreSortSelect';
-import StoreSearchInput from '@/components/StoreSearchInput';
+import FilterSidebar from '@/components/search/FilterSidebar';
+import AppliedFilters from '@/components/search/AppliedFilters';
+import StoreProductGrid from '@/components/store/StoreProductGrid';
+import StoreSortSelect from '@/components/store/StoreSortSelect';
+import StoreSearchInput from '@/components/store/StoreSearchInput';
 
 // Data fetching function that runs on the server for the store details
 async function getStore(slug) {

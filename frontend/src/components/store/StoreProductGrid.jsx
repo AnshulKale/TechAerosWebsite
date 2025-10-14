@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import api from '@/lib/api'; // Assuming you have a configured api instance
 import { Skeleton } from "@/components/ui/skeleton";
-import ProductGrid from '@/components/ProductGrid'; // Using your existing ProductGrid
+import ProductGrid from '@/components/product/ProductGrid'; // Using your existing ProductGrid
 
 // A skeleton loader that accurately mimics your ProductGrid layout
 const GridSkeleton = () => {
