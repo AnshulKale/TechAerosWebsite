@@ -22,6 +22,8 @@ import licenseRoutes from './routes/licenseRoutes.js';
 import assetRoutes from './routes/assetRoutes.js';
 const app = express();
 
+console.log(`[CORS] Allowed Origin: ${process.env.FRONTEND_URL}`);
+
 app.use(cors({
   origin: process.env.FRONTEND_URL, // <-- THIS IS THE CHANGE
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
