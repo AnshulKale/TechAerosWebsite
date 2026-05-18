@@ -4,11 +4,13 @@ const roleSchema = new mongoose.Schema({
     name: {
         type: String,
         required: true,
-        unique: true, // e.g., 'admin', 'moderator', 'creator'
+        unique: true,
     },
-    permissions: [{
-        type: String, // e.g., 'MANAGE_REPORTS', 'MANAGE_ROLES'
-    }],
+    permissions: [
+        {
+            type: String,
+        }
+    ],
 });
 
 const Role = mongoose.model('Role', roleSchema);

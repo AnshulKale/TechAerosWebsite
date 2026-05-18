@@ -33,9 +33,9 @@ export const createDraftProduct = async (req, res) => {
     });
 
     const createdProduct = await product.save();
-        const productForSync = await Product.findById(createdProduct._id)
-        .populate('category')
-        .populate('store');
+    const productForSync = await Product.findById(createdProduct._id)
+      .populate('category')
+      .populate('store');
     
     
     res.status(201).json(createdProduct);
@@ -267,7 +267,7 @@ export const getMyStoreProducts = async (req, res) => {
     
     res.json(products);
   } catch (error) {
-    res.status(500).json({ message: 'Server Error' });
+    res.status(500).json({ message: 'Server Error', error: error.message });
   }
 };
 
@@ -296,7 +296,7 @@ export const deleteProduct = async (req, res) => {
     
     res.json({ message: 'Product removed successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server Error' });
+    res.status(500).json({ message: 'Server Error', error: error.message });
   }
 };
 
@@ -321,7 +321,7 @@ export const getProductForEdit = async (req, res) => {
 
     res.json(product);
   } catch (error) {
-    res.status(500).json({ message: 'Server Error' });
+    res.status(500).json({ message: 'Server Error', error: error.message });
   }
 };
 
@@ -434,7 +434,7 @@ export const getSuggestions = async (req, res) => {
 
   } catch (error) {
     console.error("Error fetching suggestions:", error);
-    res.status(500).json({ message: "Server Error" });
+    res.status(500).json({ message: "Server Error", error: error.message });
   }
 };
 
@@ -467,6 +467,6 @@ export const logProductView = async (req, res) => {
 
   } catch (error) {
     console.error('Initial error in logProductView:', error);
-    res.status(202).json({ message: 'View accepted for processing.' });
+    res.status(202).json({ message: 'View accepted for processing.', error: error.message });
   }
 };

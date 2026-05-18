@@ -12,7 +12,7 @@ import StoreSearchInput from '@/components/store/StoreSearchInput';
 // Data fetching function that runs on the server for the store details
 async function getStore(slug) {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/stores/${slug}`, {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/stores/${slug}`, {
       cache: 'no-store'
     });
     if (!res.ok) return null;
@@ -26,7 +26,7 @@ async function getStore(slug) {
 // Data fetching function for the category tree, needed by AppliedFilters
 async function getCategoryTree() {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/tree`, {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories/tree`, {
       cache: 'no-store'
     });
     if (!res.ok) return [];

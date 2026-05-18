@@ -1,6 +1,3 @@
-import Role from '../models/roleModel.js';
-import User from '../models/userModel.js';
-
 export const hasPermission = (permission) => {
     return async (req, res, next) => {
         try {

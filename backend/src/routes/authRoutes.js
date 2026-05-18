@@ -1,5 +1,9 @@
 import express from 'express';
-import { registerUser, loginUser, logoutUser, getUserProfile, refreshAccessToken, generateTwoFactorSecret, verifyTwoFactorToken, validateTwoFactorToken, forgotPassword, resetPassword, changePassword, updateProfile, getPublicUserProfile, disconnectPayPal  } from '../controllers/authController.js';
+
+import { generateTwoFactorSecret, verifyTwoFactorToken, validateTwoFactorToken} from '../controllers/auth/twoFactorController.js';
+import { registerUser, loginUser, logoutUser, refreshAccessToken } from '../controllers/auth/sessionController.js';
+import { getUserProfile, updateProfile, getPublicUserProfile } from '../controllers/auth/profileController.js';
+import { forgotPassword, resetPassword, changePassword } from '../controllers/auth/passwordController.js';
 
 import { authMiddleware, protect } from '../middleware/authMiddleware.js';
 
@@ -18,7 +22,6 @@ router.post('/2fa/validate', validateTwoFactorToken);
 router.post('/forgot-password', forgotPassword);
 router.patch('/reset-password/:token', resetPassword);
 router.patch('/change-password', authMiddleware, protect, changePassword);
-router.delete('/paypal', authMiddleware, protect, disconnectPayPal);
 router.put('/profile', authMiddleware, protect, updateProfile);
 
 export default router;

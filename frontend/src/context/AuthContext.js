@@ -16,7 +16,7 @@ export const AuthProvider = ({ children }) => {
   // This is the new, exportable function to refresh user data.
   const fetchUser = useCallback(async () => {
     try {
-      const response = await api.get('/auth/profile');
+      const response = await api.get('auth/profile');
       if (response.data) {
         setUser(response.data);
       }
@@ -36,7 +36,7 @@ export const AuthProvider = ({ children }) => {
 
   const manualLogin = async (email, password) => {
     try {
-      const response = await api.post('/auth/login', { email, password });
+      const response = await api.post('auth/login', { email, password });
       setUser(response.data.user);
       router.push('/dashboard');
     } catch (error) {
@@ -47,7 +47,7 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (name, username, email, password) => {
     try {
-      const response = await api.post('/auth/register', { name, username, email, password });
+      const response = await api.post('auth/register', { name, username, email, password });
       setUser(response.data);
       router.push('/dashboard');
     } catch (error) {
@@ -58,7 +58,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     try {
-      await api.post('/auth/logout');
+      await api.post('auth/logout');
       setUser(null);
       router.push('/login');
     } catch (error) {

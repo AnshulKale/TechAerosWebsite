@@ -20,7 +20,7 @@ import ProductPageSkeleton from '@/components/skeletons/ProductPageSkeleton';
 // This is a server-side compatible data fetching function
 async function getProduct(slug) {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/products/${slug}`, {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products/${slug}`, {
       next: { revalidate: 3600 }
     });
     if (!res.ok) return null;
@@ -82,7 +82,7 @@ export default function ProductPage() {
         setProduct(productData);
         if (!viewLoggedRef.current) {
           const visitorId = getVisitorId();
-          api.post(`/products/${productData._id}/view`, { 
+          api.post(`products/${productData._id}/view`, { 
               storeId: productData.store?._id,
               visitorId: visitorId 
             })

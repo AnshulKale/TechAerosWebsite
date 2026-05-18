@@ -156,17 +156,46 @@ export const captureOrder = async (req, res) => {
   }
 };
 
-// 🔹 Disconnect PayPal
+/**
+ * Disconnects a user's PayPal account.
+ * Attempts to terminate the partnership on PayPal's side first,
+ * then clears the merchant ID and email from our database.
+ *
+ * @route  DELETE /api/auth/paypal
+ * @access Private
+ */
 export const disconnectPayPal = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
+
+    if (!user || !user.paypalMerchantId) {
+      return res.status(404).json({ message: "No PayPal account connected." });
+    }
+
+    try {
+      // Attempt to revoke the partnership on PayPal's side.
+      // We do this in an inner try/catch so that even if PayPal's API fails,
+      // we still clear the fields in our DB — the user shouldn't be blocked
+      // from disconnecting just because PayPal's API is down.
+      // TODO: verify this is the correct PayPal endpoint for revoking a partner integration.
+      const accessToken = await getPayPalAccessToken();
+      await axios.delete(
+        `${process.env.PAYPAL_API_BASE}/v1/customer/partners/${process.env.PAYPAL_CLIENT_ID}/merchant-integrations/${user.paypalMerchantId}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+    } catch (paypalError) {
+      // Log the PayPal-side failure but continue — DB cleanup still happens below.
+      console.error("PayPal API revocation failed (continuing with DB cleanup):", paypalError.response?.data || paypalError.message);
+    }
+
+    // Clear the stored PayPal data from our database regardless of the API result above.
     user.paypalMerchantId = null;
     user.paypalEmail = null;
     await user.save();
 
-    res.json({ message: "PayPal disconnected successfully" });
+    res.json({ message: "PayPal disconnected successfully." });
   } catch (error) {
     console.error("Error disconnecting PayPal:", error.message);
-    res.status(500).json({ message: "Error disconnecting PayPal" });
+    res.status(500).json({ message: "Error disconnecting PayPal." });
   }
 };

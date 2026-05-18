@@ -35,7 +35,7 @@ export default function FilterSidebar() {
   const activeParentCategory = categoryTree.find(c => c._id === activeCategory?.parent);
 
   useEffect(() => {
-    api.get('/categories/tree').then(res => {
+    api.get('api/categories/tree').then(res => {
       setCategoryTree(res.data);
       setLoading(false);
     }).catch(err => console.error("Failed to fetch category tree:", err));
@@ -46,7 +46,7 @@ export default function FilterSidebar() {
       setDynamicAttributes([]);
       return;
     }
-    api.get(`/categories/${activeCategorySlug}/filters`).then(res => {
+    api.get(`api/categories/${activeCategorySlug}/filters`).then(res => {
       setDynamicAttributes(res.data);
     }).catch(err => {
       console.error("Failed to fetch attributes:", err);

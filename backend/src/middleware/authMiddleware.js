@@ -1,17 +1,14 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/userModel.js';
-import Role from '../models/roleModel.js';
+import { generateAccessToken, generateRefreshToken, setTokenCookies } from '../utils/authUtils.js';
 
-// --- Helper functions to generate tokens ---
-const generateAccessToken = (userId) => {
-  return jwt.sign({ userId }, process.env.JWT_ACCESS_SECRET, { expiresIn: '15m' });
-};
 
-const generateRefreshToken = (userId) => {
-  return jwt.sign({ userId }, process.env.JWT_REFRESH_SECRET, { expiresIn: '7d' });
-};
-
-// This is the primary authentication middleware for the application.
+/** 1. This middleware checks for the presence of an Access Token in the cookies.
+ *  2. If the Access Token is valid, it attaches the user to the request and calls next().
+ *  3. If the Access Token is missing or invalid, it checks for a Refresh Token.
+ *  4. If the Refresh Token is valid, it issues new tokens, sets them in cookies, attaches the user to the request, and calls next().
+ *  5. If neither token is valid, it clears any existing tokens and calls next() without attaching a user.
+ */
 export const authMiddleware = async (req, res, next) => {
   if (req.method === 'OPTIONS') {
     return next();
@@ -23,12 +20,8 @@ export const authMiddleware = async (req, res, next) => {
   if (accessToken) {
     try {
       const decoded = jwt.verify(accessToken, process.env.JWT_ACCESS_SECRET);
-      
-      // --- THIS IS THE CRITICAL FIX ---
-      // We MUST populate the 'role' here to get its name and permissions.
-      req.user = await User.findById(decoded.userId).select('-password').populate('role');
-      
-      return next(); // Token is valid, user is attached, move on.
+      req.user = await User.findById(decoded.userId).select('-password').populate('role'); 
+      return next();
     } catch (error) {
       // If token is expired or invalid, we fall through to try the refresh token.
     }
@@ -39,7 +32,6 @@ export const authMiddleware = async (req, res, next) => {
     try {
       const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
       
-      // The role is also correctly populated here.
       const user = await User.findById(decoded.userId).populate('role').select('-password');
 
       if (user) {
@@ -47,20 +39,9 @@ export const authMiddleware = async (req, res, next) => {
         const newAccessToken = generateAccessToken(user._id);
         const newRefreshToken = generateRefreshToken(user._id);
 
-        res.cookie('accessToken', newAccessToken, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV !== 'development',
-          sameSite: 'strict',
-          maxAge: 15 * 60 * 1000, // 15 minutes
-        });
-        res.cookie('refreshToken', newRefreshToken, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV !== 'development',
-          sameSite: 'strict',
-          maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-        });
+        setTokenCookies(res, { accessToken: newAccessToken, refreshToken: newRefreshToken });
 
-        req.user = user; // Attach the newly refreshed user to the request
+        req.user = user;
       }
       return next();
     } catch (error) {
