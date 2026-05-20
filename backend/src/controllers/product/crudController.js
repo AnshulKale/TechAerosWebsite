@@ -1,0 +1,151 @@
+import asyncHandler from "express-async-handler";
+import Product from "../../models/productModel.js";
+import { verifyStoreOwnership, verifyProductOwnership, deleteFromR2 } from "../../utils/productUtils.js";
+
+/** 1. Create Draft Product -
+ * !Route: POST /api/products/
+ * This route allows an authenticated user to create a new product in "Unpublished" status. 
+ * It expects the product name, category, storeId, and license in the request body. 
+ * The controller first checks if the user owns the store they are trying to add a product to for security. If authorized, it creates a new Product document with the provided details and returns it in the 
+ * response. This is the first step in the product creation flow, where the user creates a draft and then updates it with more details before publishing.
+ * 
+ */
+export const createDraftProduct = asyncHandler(async (req, res) => {
+  // It now expects the storeId from the frontend
+  const { name, category, storeId, license } = req.body; 
+  if (!name || !category || !storeId ||!license) {
+    return res.status(400).json({ message: 'Name, category, storeId and license are required.' });
+  }
+
+  // Security Check: Verify the logged-in user owns the store they are uploading to
+  if (!await verifyStoreOwnership(storeId, req.user._id)) {
+    return res.status(403).json({ message: 'Not authorized to add products to this store.' });
+  }
+
+  const product = new Product({
+    name,
+    slug: name.toLowerCase().replace(/\s+/g, '-').slice(0, 50) + '-' + Date.now(),
+    category,
+    store: storeId, //todo Need to check if this is correct assignment
+    status: "Unpublished",
+    license,
+    description: 'Draft description',
+    price: 0,
+  });
+
+  const createdProduct = await product.save();
+      
+  res.status(201).json(createdProduct);
+});
+
+/** 2. Update Product Details -
+ * !Route: PUT /api/products/:id
+ * Finds the product and checks if the logged in user owns it. If authorized, it updates the product details with the provided information in the request body. 
+ * This route is used after the initial draft creation to fill in all the details before publishing. The user can update fields like description, price, tags, attributes, images, product files, status, license, subcategory, and thumbnail URL. 
+ * It returns the updated product in the response.
+ */
+export const updateProductDetails = asyncHandler(async (req, res) => {
+  const product = await Product.findById(req.params.id);
+  if (!product) {
+    return res.status(404).json({ message: 'Product not found' });
+  }
+
+  if (!await verifyProductOwnership(product, req.user._id)) {
+    return res.status(401).json({ message: 'Not authorized to update this product' });
+  }
+
+  const {name, description, price, category, tags, attributes, images, productFiles, status, license, subCategory, thumbnailUrl  } = req.body;
+  if(name !== undefined) product.name = name;
+  if(description !== undefined) product.description = description;
+  if(price !== undefined) product.price = price;
+  if(category !== undefined) product.category = category;
+  if(tags !== undefined) product.tags = tags;
+  if(attributes !== undefined) product.attributes = attributes;
+  if(images !== undefined) product.images = images;
+  if(thumbnailUrl !== undefined) product.thumbnailUrl = (req.body.images && req.body.images.length > 0) ? req.body.images[0] : product.thumbnailUrl;
+  if(productFiles !== undefined) product.productFiles = productFiles;
+  if(license !== undefined) product.license = license;
+  if(status !== undefined) product.status = status;
+  if(subCategory !== undefined) product.subCategory = subCategory;
+  const updatedProduct = await product.save();
+
+      
+  res.json(updatedProduct);
+});
+
+/** 3. Delete Product -
+ * !Route: DELETE /api/products/:id
+ * This route allows an authenticated user to delete a product they own. It first checks if the product exists and if the logged-in user owns the store that the product belongs to. If authorized, it deletes 
+ * the product from MongoDB, and then proceeds to delete all associated files (product files and images) from the R2 bucket. It uses Promise.allSettled to attempt all deletions without failing if one of them 
+ * fails, ensuring that we try to clean up as much as possible even if there are issues with some files.
+ */
+export const deleteProduct = asyncHandler(async (req, res) => {
+  const product = await Product.findById(req.params.id);
+
+  if (!product) {
+    return res.status(404).json({ message: 'Product not found' });
+  }
+
+  // Verify the user owns the store this product belongs to
+  if (!await verifyProductOwnership(product, req.user._id)) {
+    return res.status(401).json({ message: 'Not authorized to delete this product' });
+  }
+
+  await product.deleteOne();
+
+  const deletePromises = [
+    ...product.productFiles.map(productFile => {
+      return deleteFromR2(productFile.filePath);
+    }),
+
+    ...product.images.map(imagePath => {
+      return deleteFromR2(imagePath);
+    })
+  ];
+
+  await Promise.allSettled( deletePromises);
+  
+  res.json({ message: 'Product removed successfully' });
+});
+
+
+/** 4. Get Product for Edit -
+ * !Route: GET /api/products/:id/edit
+ * This route allows an authenticated user to fetch the details of a product they own for editing purposes. It first checks if the product exists and if the logged-in user owns the store that the product 
+ * belongs to. If authorized, it returns the product details in the response, which can then be used to populate an edit form on the frontend. This route is separate from the public getProductBySlug route 
+ * to ensure that only the owner can access the product details for editing,
+ */
+export const getProductForEdit = asyncHandler(async (req, res) => {
+  const product = await Product.findById(req.params.id).lean();
+
+  if (!product) {
+    return res.status(404).json({ message: 'Product not found' });
+  }
+
+  // Verify ownership
+  if (!await verifyProductOwnership(product, req.user._id)) {
+    return res.status(401).json({ message: 'Not authorized to edit this product' });
+  }
+
+  res.json(product);
+});
+
+
+/**  5. Get My Store's Products -
+ * !Route: GET /api/mystore/:storeId
+ * This route allows an authenticated user to fetch all products that belong to their specified store. It first checks if the logged-in user owns the store specified by the storeId parameter. 
+ * If authorized, it retrieves and returns all products associated with that store, sorted by creation date in descending order.
+ */
+export const getMyStoreProducts = asyncHandler(async (req, res) => {
+  const { storeId } = req.params;
+
+  // First, verify the user owns this store
+  if (!await verifyStoreOwnership(storeId, req.user._id)) {
+    return res.status(401).json({ message: 'Not authorized to view these products.' });
+  }
+
+  // If they own the store, fetch all products for that store
+  const products = await Product.find({ store: storeId }).sort({ createdAt: -1 });
+  
+  res.json(products);
+});

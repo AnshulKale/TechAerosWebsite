@@ -6,8 +6,10 @@ const pool = new Pool({
   connectionString: process.env.POSTGRES_URI,
 });
 
-pool.on('connect', () => {
-  console.log('🐘 Connected to PostgreSQL database.');
-});
+if (process.env.NODE_ENV === 'production') {
+  pool.on('connect', () => {
+    console.log('🐘 Connected to PostgreSQL database.');
+  });
+}
 
 export default pool;
