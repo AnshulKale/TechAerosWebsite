@@ -54,19 +54,28 @@ export const updateProductDetails = asyncHandler(async (req, res) => {
     return res.status(401).json({ message: 'Not authorized to update this product' });
   }
 
-  const {name, description, price, category, tags, attributes, images, productFiles, status, license, subCategory, thumbnailUrl  } = req.body;
-  if(name !== undefined) product.name = name;
-  if(description !== undefined) product.description = description;
-  if(price !== undefined) product.price = price;
-  if(category !== undefined) product.category = category;
-  if(tags !== undefined) product.tags = tags;
-  if(attributes !== undefined) product.attributes = attributes;
-  if(images !== undefined) product.images = images;
-  if(thumbnailUrl !== undefined) product.thumbnailUrl = (req.body.images && req.body.images.length > 0) ? req.body.images[0] : product.thumbnailUrl;
-  if(productFiles !== undefined) product.productFiles = productFiles;
-  if(license !== undefined) product.license = license;
-  if(status !== undefined) product.status = status;
-  if(subCategory !== undefined) product.subCategory = subCategory;
+  const { name, description, price, category, tags, attributes, images, productFiles, status, license, subCategory, thumbnailUrl } = req.body;
+
+  // When name changes: archive the current slug in previousSlugs and generate a new one.
+  // This allows getProductBySlug to issue a redirect from old URLs to the new one.
+  if (name !== undefined) {
+    product.previousSlugs = [...(product.previousSlugs || []), product.slug];
+    product.name = name;
+    product.slug = name.toLowerCase().replace(/\s+/g, '-').slice(0, 50) + '-' + Date.now();
+  }
+
+  if (description !== undefined) product.description = description;
+  if (price !== undefined) product.price = price;
+  if (category !== undefined) product.category = category;
+  if (tags !== undefined) product.tags = tags;
+  if (attributes !== undefined) product.attributes = attributes;
+  if (images !== undefined) product.images = images;
+  // thumbnailUrl is set directly — the seller picks any image as thumbnail via the UI.
+  if (thumbnailUrl !== undefined) product.thumbnailUrl = thumbnailUrl;
+  if (productFiles !== undefined) product.productFiles = productFiles;
+  if (license !== undefined) product.license = license;
+  if (status !== undefined) product.status = status;
+  if (subCategory !== undefined) product.subCategory = subCategory;
   const updatedProduct = await product.save();
 
       

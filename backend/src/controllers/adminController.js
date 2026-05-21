@@ -4,9 +4,10 @@ import Role from '../models/roleModel.js'; // We need the Role model
 import mongoose from 'mongoose';
 
 /**
- * @desc    Get all users (Admin only)
- * @route   GET /api/admin/users
- * @access  Private/Admin
+ * 1. GetAllUsers —
+ * !Route: GET /api/admin/users
+ * @desc Returns every user document with role populated. Password is excluded.
+ * @access Private — Admin only
  */
 export const getAllUsers = asyncHandler(async (req, res) => {
     // Populate the role details for each user
@@ -15,9 +16,11 @@ export const getAllUsers = asyncHandler(async (req, res) => {
 });
 
 /**
- * @desc    Update a user's role (Admin only)
- * @route   PUT /api/admin/users/:id/role
- * @access  Private/Admin
+ * 2. UpdateUserRole —
+ * !Route: PUT /api/admin/users/:id/role
+ * @desc Assigns a new role to a user. Validates both the user ID and role ID
+ * are valid ObjectIds, verifies the role exists, then saves the updated user.
+ * @access Private — Admin only
  */
 export const updateUserRole = asyncHandler(async (req, res) => {
     const { roleId } = req.body;
@@ -50,9 +53,11 @@ export const updateUserRole = asyncHandler(async (req, res) => {
 });
 
 /**
- * @desc    Get all available roles (Admin only)
- * @route   GET /api/admin/roles
- * @access  Private/Admin
+ * 3. GetAllRoles —
+ * !Route: GET /api/admin/roles
+ * @desc Returns every role document. Used in the admin panel to populate
+ * the role selector when changing a user's role.
+ * @access Private — Admin only
  */
 export const getAllRoles = asyncHandler(async (req, res) => {
     const roles = await Role.find({});

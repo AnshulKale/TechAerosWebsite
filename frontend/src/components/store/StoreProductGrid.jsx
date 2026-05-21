@@ -44,7 +44,7 @@ function StoreProductGridContent({ storeSlug }) {
 
         console.log('Fetching products with params:', params.toString()); // Debug log
 
-        const response = await api.get(`api/products?${params.toString()}`);
+        const response = await api.get(`products?${params.toString()}`);
         
         console.log('API Response:', response.data); // Debug log
         

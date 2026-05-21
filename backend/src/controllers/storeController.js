@@ -109,23 +109,36 @@ export const getStoreFilters = asyncHandler(async (req, res) => {
 
 /** 5. DeleteStore -
  * !Route: DELETE /api/stores/:id
- * Delete a store owned by the authenticated user. This route is protected and requires authentication. It checks if the store with the given ID exists and belongs to the authenticated user. 
- * If the store is found, it deletes the store from the database, from the User's Document and Store's document. 
+ * Deletes a store owned by the authenticated user. If the store has products,
+ * a transferToStoreId must be provided in the request body — all products will
+ * be moved to that store (which the user must also own) before deletion.
+ * If no products exist, the store is deleted immediately.
  */
 export const deleteStore = asyncHandler(async (req, res) => {
-  const store = await Store.findOne({ _id: req.params.id, owner: req.user._id});
-  if(!store) {
+  const store = await Store.findOne({ _id: req.params.id, owner: req.user._id });
+  if (!store) {
     return res.status(404).json({ message: 'Store not found or you do not have permission to delete it.' });
   }
 
-  const productCount = await Product.countDocuments({store: store._id});
-  if(productCount > 0) {
-    return res.status(400).json({ message: `This store has ${productCount} products. Please delete all products in the store first.` });
+  const { transferToStoreId } = req.body;
+  const productCount = await Product.countDocuments({ store: store._id });
+
+  if (productCount > 0) {
+    if (!transferToStoreId) {
+      return res.status(400).json({
+        message: `This store has ${productCount} product(s). Pass a transferToStoreId to move them to another store, or delete them first.`,
+      });
+    }
+    // Verify the user owns the target store before transferring.
+    const targetStore = await Store.findOne({ _id: transferToStoreId, owner: req.user._id });
+    if (!targetStore) {
+      return res.status(403).json({ message: 'Target store not found or you do not own it.' });
+    }
+    await Product.updateMany({ store: store._id }, { $set: { store: transferToStoreId } });
   }
 
   await Store.findByIdAndDelete(store._id);
+  await User.findByIdAndUpdate(req.user._id, { $pull: { stores: store._id } });
 
-  await User.findByIdAndUpdate(req.user._id, { $pull: {stores: store._id}});
-
-  res.json({message: 'Store deleted successfully.'});
+  res.json({ message: 'Store deleted successfully.' });
 });

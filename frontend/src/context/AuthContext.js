@@ -34,22 +34,17 @@ export const AuthProvider = ({ children }) => {
 
   // --- YOUR EXISTING FUNCTIONS ARE PRESERVED BELOW ---
 
-  const manualLogin = async (email, password) => {
-    try {
-      const response = await api.post('auth/login', { email, password });
-      setUser(response.data.user);
-      router.push('/dashboard');
-    } catch (error) {
-      console.error("Login failed:", error);
-      throw error;
-    }
+  // Called by the login page after it has already made the API call.
+  // Just sets user state — the login page handles the redirect itself.
+  const manualLogin = (userData) => {
+    setUser(userData);
   };
 
   const register = async (name, username, email, password) => {
     try {
       const response = await api.post('auth/register', { name, username, email, password });
       setUser(response.data);
-      router.push('/dashboard');
+      router.push('/');
     } catch (error) {
       console.error("Registration failed:", error);
       throw error;

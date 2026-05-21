@@ -170,6 +170,11 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
     .lean();
 
   if (!product) {
+    // Check if this is an old slug — if so, tell the frontend to redirect to the current one.
+    const movedProduct = await Product.findOne({ previousSlugs: req.params.slug }).select('slug').lean();
+    if (movedProduct) {
+      return res.status(301).json({ redirect: true, newSlug: movedProduct.slug });
+    }
     return res.status(404).json({ message: 'Product not found' });
   }
 

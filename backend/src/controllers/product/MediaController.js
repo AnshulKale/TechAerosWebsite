@@ -4,6 +4,7 @@ import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2 } from "../../config/r2.js";
 import { verifyProductOwnership, deleteFromR2 } from "../../utils/productUtils.js";
+import pool from "../../config/db_sql.js";
 
 
 /** 1. Delete Product Image -
@@ -73,15 +74,43 @@ export const deleteProductFile = asyncHandler(async (req, res) => {
 });
 
 
-/** 5. GenerateDownloadURL
+/** 5. GenerateDownloadUrl —
  * !Route: POST /api/products/download-url
- * This route generates a pre-signed URL for securely downloading a product file from the R2 bucket. It expects the file path in the request body, and returns a URL that is valid for a short period of time 
+ * @desc Generates a 5-minute pre-signed R2 download URL for a product file.
+ * Requires both filePath and productId. Access is granted in two cases:
+ *   1. The user owns the store that the product belongs to (seller).
+ *   2. The user has a completed order containing the product (buyer).
+ * Returns 403 if neither condition is met.
+ * @access Private
  */
 export const generateDownloadUrl = asyncHandler(async (req, res) => {
-  const { filePath } = req.body;
-  if (!filePath) {
-    return res.status(400).json({ message: 'File path is required.' });
+  const { filePath, productId } = req.body;
+  if (!filePath || !productId) {
+    return res.status(400).json({ message: 'filePath and productId are required.' });
   }
+
+  // Fetch the product and its store owner to check seller access.
+  const product = await Product.findById(productId).populate('store', 'owner');
+  if (!product) {
+    return res.status(404).json({ message: 'Product not found.' });
+  }
+
+  const isSeller = product.store?.owner?.toString() === req.user._id.toString();
+
+  if (!isSeller) {
+    // Not the seller — check if the user has a completed purchase of this product.
+    const { rows } = await pool.query(
+      `SELECT oi.id FROM order_items oi
+       JOIN orders o ON oi.order_id = o.id
+       WHERE o.mongo_user_id = $1 AND oi.mongo_product_id = $2 AND o.order_status = 'completed'
+       LIMIT 1`,
+      [req.user._id.toString(), productId]
+    );
+    if (rows.length === 0) {
+      return res.status(403).json({ message: 'You have not purchased this product.' });
+    }
+  }
+
   const command = new GetObjectCommand({
     Bucket: process.env.R2_BUCKET_NAME,
     Key: filePath,

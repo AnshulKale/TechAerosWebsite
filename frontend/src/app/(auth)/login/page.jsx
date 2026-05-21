@@ -38,7 +38,7 @@ export default function LoginPage() {
         setUserId(response.data.userId);
       } else {
         manualLogin(response.data);
-        router.push('/dashboard');
+        router.push('/');
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed.');
@@ -54,7 +54,7 @@ export default function LoginPage() {
     try {
       const response = await api.post('/auth/2fa/validate', { userId, token });
       manualLogin(response.data);
-      router.push('/dashboard');
+      router.push('/');
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid 2FA code.');
     } finally {

@@ -40,6 +40,9 @@ const productSchema = new mongoose.Schema({
   ],
   thumbnailUrl: { type: String, default: '' },
 
+  // Old slugs are kept so that /products/:oldSlug can redirect to the current slug.
+  previousSlugs: [{ type: String }],
+
   status: {
     type: String,
     enum: ['Published', 'Under Review', 'Unpublished'],
