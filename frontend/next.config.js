@@ -1,5 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async rewrites() {
+    return [
+      {
+        // All /cdn/* requests are proxied to R2 server-side.
+        // The R2 domain is never sent to the browser.
+        source: '/cdn/:path*',
+        destination: `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/:path*`,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
@@ -11,12 +21,6 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: '0d82d0939782c66b67307a15b3e83883.r2.cloudflarestorage.com',
-        port: '',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'techaeros-assets.0d82d0939782c66b67307a15b3e83883.r2.cloudflarestorage.com',
         port: '',
         pathname: '/**',
       },

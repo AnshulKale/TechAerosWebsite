@@ -102,7 +102,9 @@ export const generateUploadUrl = asyncHandler(async (req, res) => {
 
     res.status(200).json({
       uploadUrl,
-      publicUrl: filePath
+      // Always return a /cdn/ path so the R2 domain is never exposed to the browser.
+      // Next.js rewrites /cdn/:path* → R2 server-side.
+      publicUrl: `/cdn/${filePath}`
     });
   }
 });
