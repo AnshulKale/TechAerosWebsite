@@ -109,6 +109,7 @@ export default function Header() {
       <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex gap-6 md:gap-10">
           <Link href="/" className="flex items-center space-x-2">
+            <img className='w-10 rounded-lg' src='/TechAerosLogo.webp'></img>
             <span className="inline-block font-bold text-white">TechAeros</span>
           </Link>
         </div>

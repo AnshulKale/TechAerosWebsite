@@ -8,7 +8,10 @@ export default function Footer() {
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
           <div className="col-span-1 md:col-span-2">
-            <h3 className="text-xl font-bold text-white mb-2">TechAeros</h3>
+            <div className='flex flex-row items-center mb-2'>
+              <img className='w-10 rounded-lg mr-3' src='/TechAerosLogo.webp'></img>
+              <h3 className="text-xl font-bold text-white">TechAeros</h3>
+            </div>
             <p className="text-gray-400 mb-4">The marketplace for game dev assets — 3D models, audio, GFX, VFX, animations and more. Built for Roblox creators and beyond.</p>
             <Button asChild><Link href="/dashboard">Start Selling</Link></Button>
           </div>
