@@ -88,6 +88,9 @@ export const createPayPalOrder = asyncHandler(async (req, res) => {
  */
 export const captureOrder = asyncHandler(async (req, res) => {
     const { pgOrderId, paypalOrderId } = req.body;
+    if (!pgOrderId || !paypalOrderId) {
+        return res.status(400).json({ message: 'pgOrderId and paypalOrderId are required.' });
+    }
     const accessToken = await getPayPalAccessToken();
     const response = await axios.post(
         `${process.env.PAYPAL_API_BASE}/v2/checkout/orders/${paypalOrderId}/capture`, {},
@@ -154,7 +157,14 @@ export const getMyStoreOrders = asyncHandler(async (req, res) => {
 export const getMyOrders = asyncHandler(async (req, res) => {
     const query = `
     SELECT o.id as order_id, o.created_at, o.total_price, o.order_status,
-           json_agg(json_build_object('name', oi.name, 'quantity', oi.quantity, 'price', oi.price)) as items
+           json_agg(json_build_object(
+             'id', oi.id,
+             'name', oi.name,
+             'quantity', oi.quantity,
+             'price', oi.price,
+             'mongo_product_id', oi.mongo_product_id,
+             'mongo_store_id', oi.mongo_store_id
+           ) ORDER BY oi.id) as items
     FROM orders o
     JOIN order_items oi ON o.id = oi.order_id
     WHERE o.mongo_user_id = $1

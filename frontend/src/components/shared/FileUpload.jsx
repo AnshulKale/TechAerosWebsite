@@ -61,8 +61,8 @@ export default function FileUpload({ productFiles, onFilesChange, existingFiles 
       {existingFiles.length > 0 && (
         <div className="mt-4 space-y-2">
           <h4 className="text-sm font-medium text-muted-foreground">Current Files:</h4>
-          {existingFiles.map((file) => (
-            <div key={file.filePath} className="grid grid-cols-[1fr,120px,80px,auto] gap-4 p-2 border rounded-md items-center">
+          {existingFiles.map((file, index) => (
+            <div key={file.filePath || file.fileName || index} className="grid grid-cols-[1fr,120px,80px,auto] gap-4 p-2 border rounded-md items-center">
               <span className="truncate font-medium">{file.fileName}</span>
               <Input placeholder="Version" defaultValue={file.version} className="h-8" />
               <span className="text-sm text-muted-foreground uppercase justify-self-center">{file.fileName.split('.').pop()}</span>

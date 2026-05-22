@@ -8,7 +8,9 @@ const router = express.Router();
 
 // !--- Public route to get all categories ---
 router.get('/', getAllCategories);
+
 router.get('/tree', getCategoryTree);
+
 router.get('/:slug/filters', getCategoryFilters );
 
 // !--- Protected route to create a new category ---

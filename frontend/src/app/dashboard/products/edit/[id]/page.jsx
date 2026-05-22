@@ -13,8 +13,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { MultiSelect } from "@/components/ui/multi-select";
 import ImageUpload from '@/components/shared/ImageUpload';
 import FileUpload from '@/components/shared/FileUpload';
 import { Trash2 } from 'lucide-react';
@@ -44,6 +47,9 @@ export default function EditProductPage() {
   const [productFiles, setProductFiles] = useState([]); // For new uploads
   const [existingImages, setExistingImages] = useState([]); // For existing images
   const [existingProductFiles, setExisitngProductFiles] = useState([]);
+  const [selectedThumbnailUrl, setSelectedThumbnailUrl] = useState('');
+  const [status, setStatus] = useState('Unpublished');
+  const [licenses, setLicenses] = useState([]);
   const router = useRouter();
   const params = useParams();
   const { id: productId } = params;
@@ -55,7 +61,7 @@ export default function EditProductPage() {
       try {
         setLoading(true);
         const [catResponse, prodResponse] = await Promise.all([
-          api.get('/categories/all'),
+          api.get('/categories'),
           api.get(`/products/${productId}/edit`)
         ]);
         const productData = prodResponse.data;
@@ -81,14 +87,17 @@ export default function EditProductPage() {
         setProduct(productData);
         setProductName(productData.name);
         setDescription(productData.description);
-        setExistingImages(productData.images || []);
+        const validImages = (productData.images || []).filter(Boolean);
+        setExistingImages(validImages);
         setExisitngProductFiles(productData.productFiles || []);
+        setSelectedThumbnailUrl(productData.thumbnailUrl || validImages[0] || '');
+        setStatus(productData.status || 'Unpublished');
         setSelectedCategory(productData.category);
         setSelectedSubCategory(productData.subCategory || '');
         setTags(productData.tags || []);
         setIsFree(productData.price === 0);
         setPrice(productData.price > 0 ? productData.price / 100 : 0);
-        setSelectedLicense(productData.license || 'Standard');
+        setSelectedLicense(productData.license || '');
         setAttributes(productData.attributes || {});
       } catch (err) {
         console.error("Failed to fetch data:", err);
@@ -100,6 +109,19 @@ export default function EditProductPage() {
     fetchData();
   }, [productId]);
 
+  // Fetch license options from the API (same list as the upload form)
+  useEffect(() => {
+    const fetchLicenses = async () => {
+      try {
+        const { data } = await api.get('/licenses');
+        setLicenses(data);
+      } catch (err) {
+        console.error('Failed to fetch licenses', err);
+      }
+    };
+    fetchLicenses();
+  }, []);
+
   // --- ALL HANDLER FUNCTIONS ARE NOW FILLED IN ---
   const handleRemoveExistingImage = async (imagePathToRemove) => {
     try {
@@ -108,7 +130,12 @@ export default function EditProductPage() {
         data: { imagePath: imagePathToRemove } 
       });
       // Update the local state to remove the image instantly from the UI
-      setExistingImages(existingImages.filter(img => img !== imagePathToRemove));
+      const remaining = existingImages.filter(img => img !== imagePathToRemove);
+      setExistingImages(remaining);
+      // If the deleted image was the cover, fall back to the next available image
+      if (selectedThumbnailUrl === imagePathToRemove) {
+        setSelectedThumbnailUrl(remaining[0] || '');
+      }
     } catch (error) {
       console.error("Failed to delete image:", error);
       alert("Error: Could not delete image.");
@@ -195,7 +222,8 @@ export default function EditProductPage() {
         price: isFree ? 0 : price * 100,
         tags,
         license: selectedLicense,
-        // You would merge existing image/file URLs with new ones here
+        thumbnailUrl: selectedThumbnailUrl || undefined,
+        status,
       };
 
       await api.patch(`/products/${productId}`, finalProductData);
@@ -214,9 +242,21 @@ export default function EditProductPage() {
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
       <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">Edit Product</CardTitle>
-          <CardDescription>Now editing: <span className="font-semibold">{product?.name}</span></CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between">
+          <div>
+            <CardTitle className="text-2xl">Edit Product</CardTitle>
+            <CardDescription>Now editing: <span className="font-semibold">{product?.name}</span></CardDescription>
+          </div>
+          <div className="flex items-center gap-3 pt-1">
+            <Badge variant={status === 'Published' ? 'default' : 'secondary'}>
+              {status === 'Published' ? 'Published' : 'Draft'}
+            </Badge>
+            <Switch
+              id="publish-toggle"
+              checked={status === 'Published'}
+              onCheckedChange={(checked) => setStatus(checked ? 'Published' : 'Unpublished')}
+            />
+          </div>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-8">
@@ -235,22 +275,36 @@ export default function EditProductPage() {
             <section className="space-y-4">
               <h3 className="text-lg font-semibold border-b pb-2">Files & Media</h3>
               
-              {/* --- NEW SECTION TO DISPLAY EXISTING IMAGES --- */}
+              {/* Existing images — click to set as cover, hover to delete */}
               {existingImages.length > 0 && (
                 <div>
                   <Label>Current Images</Label>
+                  <p className="text-sm text-muted-foreground mt-1 mb-2">Click an image to set it as the cover.</p>
                   <div className="mt-2 grid grid-cols-3 gap-4">
                     {existingImages.map((imgPath) => (
-                      <div key={imgPath} className="relative group">
-                        <img 
-                          src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${imgPath}`} 
-                          alt="Existing product image" 
-                          className="w-full aspect-video object-cover rounded-md"
+                      <div
+                        key={imgPath}
+                        onClick={() => setSelectedThumbnailUrl(imgPath)}
+                        className={`relative group cursor-pointer rounded-md overflow-hidden border-2 transition-all ${
+                          selectedThumbnailUrl === imgPath
+                            ? 'border-primary ring-2 ring-primary ring-offset-1'
+                            : 'border-border'
+                        }`}
+                      >
+                        <img
+                          src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${imgPath}`}
+                          alt="Existing product image"
+                          className="w-full aspect-video object-cover"
                         />
-                        <button 
+                        {selectedThumbnailUrl === imgPath && (
+                          <div className="absolute bottom-1 left-1 bg-primary text-primary-foreground text-xs px-1.5 py-0.5 rounded font-medium pointer-events-none select-none">
+                            Cover
+                          </div>
+                        )}
+                        <button
                           type="button"
-                          onClick={() => handleRemoveExistingImage(imgPath)}
-                          className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={(e) => { e.stopPropagation(); handleRemoveExistingImage(imgPath); }}
+                          className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity z-10"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -283,7 +337,39 @@ export default function EditProductPage() {
                 <div className="space-y-4 p-4 border rounded-md">
                   <h4 className="font-medium">Technical Details</h4>
                   {technicalFields.map(field => (
-                    <div key={field._id} className="grid grid-cols-2 items-center"><Label htmlFor={field.name}>{field.displayName}</Label>{field.type === 'Number' && <Input id={field.name} defaultValue={attributes[field.name]} type="number" onChange={(e) => handleAttributeChange(field.name, e.target.value)} />}{field.type === 'Text' && <Input id={field.name} defaultValue={attributes[field.name]} type="text" onChange={(e) => handleAttributeChange(field.name, e.target.value)} />}{field.type === 'Checkbox' && <Checkbox id={field.name} defaultChecked={attributes[field.name]} onCheckedChange={(checked) => handleAttributeChange(field.name, checked)} />}</div>
+                    <div key={field._id || field.name} className="grid grid-cols-2 items-center gap-4">
+                      <Label htmlFor={field.name}>{field.displayName}</Label>
+                      {field.type === 'Number' && (
+                        <Input id={field.name} type="number" value={attributes[field.name] ?? ''} onChange={(e) => handleAttributeChange(field.name, e.target.value)} />
+                      )}
+                      {field.type === 'Text' && (
+                        <Input id={field.name} type="text" value={attributes[field.name] ?? ''} onChange={(e) => handleAttributeChange(field.name, e.target.value)} />
+                      )}
+                      {field.type === 'Textarea' && (
+                        <Textarea id={field.name} value={attributes[field.name] ?? ''} onChange={(e) => handleAttributeChange(field.name, e.target.value)} />
+                      )}
+                      {(field.type === 'Boolean' || field.type === 'Checkbox') && (
+                        <Checkbox id={field.name} checked={!!attributes[field.name]} onCheckedChange={(checked) => handleAttributeChange(field.name, checked)} />
+                      )}
+                      {field.type === 'Select' && (
+                        <Select value={attributes[field.name] ?? ''} onValueChange={(val) => handleAttributeChange(field.name, val)}>
+                          <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+                          <SelectContent>
+                            {(field.options || []).map(opt => (
+                              <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                      {field.type === 'Multi-select' && (
+                        <MultiSelect
+                          options={(field.options || []).map(o => ({ label: o, value: o }))}
+                          selected={attributes[field.name] || []}
+                          onChange={(vals) => handleAttributeChange(field.name, vals)}
+                          placeholder="Select all that apply..."
+                        />
+                      )}
+                    </div>
                   ))}
                 </div>
               )}
@@ -293,13 +379,38 @@ export default function EditProductPage() {
                <h3 className="text-lg font-semibold border-b pb-2">Pricing & Discovery</h3>
                <div className="grid gap-2"><Label htmlFor="tags">Tags</Label><Input id="tags" placeholder="Type a tag and press Enter..." value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={handleTagKeyDown} /><div className="flex flex-wrap gap-2 mt-2">{tags.map((tag, index) => (<div key={index} className="flex items-center bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm"><span>{tag}</span><button type="button" onClick={() => removeTag(tag)} className="ml-2 text-muted-foreground hover:text-foreground">&times;</button></div>))}</div></div>
                <div className="grid gap-6 sm:grid-cols-2 items-start"><div><Label>Price</Label><RadioGroup value={isFree ? 'free' : 'paid'} className="mt-2" onValueChange={val => setIsFree(val === 'free')}><div className="flex items-center space-x-2"><RadioGroupItem value="paid" id="paid" /><Label htmlFor="paid">Paid</Label></div><div className="flex items-center space-x-2"><RadioGroupItem value="free" id="free" /><Label htmlFor="free">Free</Label></div></RadioGroup></div>{!isFree && (<div><Label htmlFor="price-amount">Amount (USD)</Label><Input id="price-amount" type="number" step="0.01" placeholder="29.99" value={price} onChange={e => setPrice(parseFloat(e.target.value) || 0)} /></div>)}</div>
-               <div className="grid gap-2"><Label>License</Label><Select required value={selectedLicense} onValueChange={setSelectedLicense}><SelectTrigger><SelectValue placeholder="Select a license type..." /></SelectTrigger><SelectContent><SelectItem value="Standard">Standard License</SelectItem><SelectItem value="Extended">Extended Commercial License</SelectItem></SelectContent></Select></div>
+               <div className="grid gap-2">
+                 <Label>License</Label>
+                 <Select required value={selectedLicense} onValueChange={setSelectedLicense}>
+                   <SelectTrigger><SelectValue placeholder="Select a license..." /></SelectTrigger>
+                   <SelectContent>
+                     {licenses.map(license => (
+                       <SelectItem key={license._id} value={license._id}>{license.name}</SelectItem>
+                     ))}
+                   </SelectContent>
+                 </Select>
+                 {selectedLicense && (() => {
+                   const lic = licenses.find(l => l._id === selectedLicense);
+                   return lic ? (
+                     <div className="rounded-md border p-3 text-sm text-muted-foreground space-y-1">
+                       <p>{lic.description}</p>
+                       {lic.url && <a href={lic.url} target="_blank" rel="noopener noreferrer" className="text-primary underline text-xs">Read full license →</a>}
+                     </div>
+                   ) : null;
+                 })()}
+               </div>
             </section>
             
             {error && <p className="text-sm text-red-500 text-center">{error}</p>}
-            <div className="flex justify-end">
+            <div className="flex items-center justify-between border-t pt-6">
+              <div className="flex items-center gap-3">
+                <Switch id="publish-toggle-bottom" checked={status === 'Published'} onCheckedChange={(checked) => setStatus(checked ? 'Published' : 'Unpublished')} />
+                <Label htmlFor="publish-toggle-bottom" className="cursor-pointer text-sm text-muted-foreground">
+                  {status === 'Published' ? 'Published — visible to buyers' : 'Draft — hidden from buyers'}
+                </Label>
+              </div>
               <Button type="submit" size="lg" disabled={saving}>
-                {saving ? 'Saving...' : 'Save Changes'}
+                {saving ? 'Saving...' : status === 'Published' ? 'Save & Publish' : 'Save Draft'}
               </Button>
             </div>
           </form>

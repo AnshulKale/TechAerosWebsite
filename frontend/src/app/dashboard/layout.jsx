@@ -4,14 +4,15 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useState } from 'react';
 import { DashboardProvider, useDashboard } from '@/context/dashboard/DashboardContext';
+import api from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 // UI Components
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { 
-  PlusCircle, Eye, BarChart, Package, Settings, CreditCard, ShoppingCart, ChevronsLeft 
+import {
+  PlusCircle, Eye, BarChart, Package, Settings, CreditCard, ShoppingCart, ChevronsLeft, Trash2
 } from 'lucide-react';
 import DashboardSkeleton from '@/components/skeletons/DashboardSkeleton';
 import CreateStoreForm from '@/components/dashboard/CreateStoreForm';
@@ -30,11 +31,33 @@ function DashboardUI({ children }) {
   const { stores, selectedStore, setSelectedStore, loading, setStores } = useDashboard();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [transferStoreId, setTransferStoreId] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleStoreCreated = (newStore) => {
     setStores((prevStores) => [...prevStores, newStore]);
     setSelectedStore(newStore);
     setShowCreateForm(false);
+  };
+
+  const handleDeleteStore = async () => {
+    if (!selectedStore) return;
+    setIsDeleting(true);
+    try {
+      await api.delete(`/stores/${selectedStore._id}`, {
+        data: transferStoreId ? { transferToStoreId: transferStoreId } : {},
+      });
+      const remaining = stores.filter(s => s._id !== selectedStore._id);
+      setStores(remaining);
+      setSelectedStore(remaining[0] || null);
+      setShowDeleteConfirm(false);
+      setTransferStoreId('');
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not delete store.');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   if (loading) return <DashboardSkeleton />;
@@ -84,10 +107,46 @@ function DashboardUI({ children }) {
                 {selectedStore && (
                 <Button variant="outline" size="sm" asChild className="w-full min-w-0">
                     <Link href={`/store/${selectedStore.slug}`} className="truncate">
-                    <Eye className="mr-2 h-4 w-4 flex-shrink-0" /> 
+                    <Eye className="mr-2 h-4 w-4 flex-shrink-0" />
                     <span className="truncate">View Store</span>
                     </Link>
                 </Button>
+                )}
+                <Button variant="outline" size="sm" className="w-full min-w-0" onClick={() => setShowCreateForm(true)}>
+                    <PlusCircle className="mr-2 h-4 w-4 flex-shrink-0" />
+                    <span className="truncate">New Store</span>
+                </Button>
+                {selectedStore && !showDeleteConfirm && (
+                    <Button variant="ghost" size="sm" className="w-full min-w-0 text-destructive hover:text-destructive" onClick={() => setShowDeleteConfirm(true)}>
+                        <Trash2 className="mr-2 h-4 w-4 flex-shrink-0" />
+                        <span className="truncate">Delete Store</span>
+                    </Button>
+                )}
+                {selectedStore && showDeleteConfirm && (
+                    <div className="border rounded-md p-2 space-y-2">
+                        <p className="text-xs text-muted-foreground">Delete <span className="font-semibold">{selectedStore.name}</span>?</p>
+                        {stores.length > 1 && (
+                            <>
+                                <p className="text-xs text-muted-foreground">Transfer products to:</p>
+                                <Select value={transferStoreId} onValueChange={setTransferStoreId}>
+                                    <SelectTrigger className="h-7 text-xs">
+                                        <SelectValue placeholder="No transfer" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {stores.filter(s => s._id !== selectedStore._id).map(s => (
+                                            <SelectItem key={s._id} value={s._id}>{s.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </>
+                        )}
+                        <div className="flex gap-1">
+                            <Button size="sm" variant="ghost" className="flex-1 h-7 text-xs" onClick={() => { setShowDeleteConfirm(false); setTransferStoreId(''); }}>Cancel</Button>
+                            <Button size="sm" variant="destructive" className="flex-1 h-7 text-xs" onClick={handleDeleteStore} disabled={isDeleting}>
+                                {isDeleting ? '...' : 'Delete'}
+                            </Button>
+                        </div>
+                    </div>
                 )}
             </div>
             

@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import { PayPalButtons } from "@paypal/react-paypal-js";
 import { useCart } from "@/context/CartContext";
 import api from "@/lib/api";
@@ -10,20 +11,21 @@ export default function PayPalButtonsWrapper() {
   const { cartTotal, clearCart } = useCart();
   const router = useRouter();
 
-  let pgOrderId = null; // Variable to hold our internal database order ID
+  // useRef keeps the value stable across re-renders.
+  // A plain `let` variable resets to null on every render, so by the time
+  // onApprove fires (after React re-renders from the createOrder API call),
+  // pgOrderId would be null again — causing the backend UPDATE to silently match 0 rows.
+  const pgOrderIdRef = useRef(null);
 
   const createOrder = async () => {
     try {
-      // Step 1: Create the placeholder order in our database first.
-      // This is safe because it uses the cart data stored securely on the server.
       const dbResponse = await api.post('/orders');
-      pgOrderId = dbResponse.data.orderId; // Save our internal ID
+      pgOrderIdRef.current = dbResponse.data.orderId;
 
-      // Step 2: Now, create the order with PayPal, using the total from our cart.
       const paypalResponse = await api.post('/orders/create-paypal-order', {
         totalPrice: (cartTotal / 100).toFixed(2)
       });
-      return paypalResponse.data.orderId; // Return PayPal's ID to the button
+      return paypalResponse.data.orderId;
 
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not initiate checkout.");
@@ -34,17 +36,20 @@ export default function PayPalButtonsWrapper() {
 
   const onApprove = async (data) => {
     try {
-      // Step 3: Capture the order and send BOTH IDs to the backend for finalization.
+      if (!pgOrderIdRef.current) {
+        toast.error("Order reference lost. Please refresh and try again.");
+        return;
+      }
+
       await api.post('/orders/capture-paypal-order', {
         paypalOrderId: data.orderID,
-        pgOrderId: pgOrderId // Send our internal ID for the final update
+        pgOrderId: pgOrderIdRef.current,
       });
 
       toast.success("Payment successful! Your order has been placed.");
       clearCart();
-      // As you noted, redirect to the main dashboard. The user can then click the 'Payouts' or 'Orders' tab.
-      router.push('/dashboard'); 
-      
+      router.push('/purchases');
+
     } catch (error) {
       toast.error("Payment failed to finalize. Please contact support.");
       console.error("onApprove error:", error.response?.data?.message || error.message);

@@ -45,8 +45,8 @@ export const getPublicUserProfile = asyncHandler(async (req, res) => {
   const user = await User.findOne({ 
     username: req.params.username 
   })
-  .populate('avatar') // Populate the avatar asset
-  .populate('stores', 'name slug banner'); // Populate the user's stores
+  .populate('avatar')
+  .populate('stores', 'name slug description bannerUrl avatarUrl status');
 
   if (!user) {
     return res.status(404).json({ message: 'User not found' });

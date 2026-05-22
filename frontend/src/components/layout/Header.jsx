@@ -18,7 +18,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 
 
 export default function Header() {
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, user, logout, loading: authLoading } = useAuth();
   const { itemCount } = useCart();
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
@@ -53,8 +53,9 @@ export default function Header() {
       setIsLoadingSuggestions(true);
       try {
         const response = await api.get(`/products/suggestions?query=${encodeURIComponent(debouncedSearchQuery)}`);
-        setSuggestions(response.data.suggestions || []);
-        setShowSuggestions(true);
+        const results = response.data.suggestions || [];
+        setSuggestions(results);
+        setShowSuggestions(results.length > 0);
       } catch (error) {
         console.error('Failed to fetch suggestions:', error);
       } finally {
@@ -125,17 +126,17 @@ export default function Header() {
                 onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
               />
             </form>
-            {showSuggestions && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg shadow-lg z-50">
+            {(showSuggestions || isLoadingSuggestions) && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg shadow-lg z-50 overflow-hidden">
                 {isLoadingSuggestions ? (
-                  <div className="p-3 text-center text-gray-400">Loading...</div>
+                  <div className="px-4 py-3 text-sm text-gray-400">Searching...</div>
                 ) : (
-                  <ul>
+                  <ul className="py-1">
                     {suggestions.map((suggestion, index) => (
                       <li key={index}>
                         <button
                           type="button"
-                          className="w-full text-left px-4 py-2 hover:bg-gray-700 text-white"
+                          className="w-full text-left px-4 py-2 hover:bg-gray-700 text-white text-sm"
                           onClick={() => handleSuggestionClick(suggestion)}
                         >
                           {suggestion}
@@ -150,7 +151,9 @@ export default function Header() {
         </div>
 
         <div className="flex items-center justify-end space-x-2 md:space-x-4">
-          {isAuthenticated ? (
+          {authLoading ? (
+            <div className="w-[88px] h-8" /> // placeholder — prevents login↔avatar flicker
+          ) : isAuthenticated ? (
             <>
               <Button variant="ghost" size="icon" asChild>
                 <Link href="/dashboard/">
@@ -190,6 +193,7 @@ export default function Header() {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild><Link href={`/profile/${user.username}`}>Profile</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link href="/purchases">My Purchases</Link></DropdownMenuItem>
                   <DropdownMenuItem asChild><Link href="/account-settings">Settings</Link></DropdownMenuItem>
                   <DropdownMenuItem asChild><Link href="/dashboard">Dashboard</Link></DropdownMenuItem>
                   {hasAdminAccess && (

@@ -1,0 +1,293 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import api from '@/lib/api';
+import Link from 'next/link';
+import Image from 'next/image';
+import { useAuth } from '@/context/AuthContext';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Download, Loader2, ShoppingBag, ExternalLink } from 'lucide-react';
+
+// ─── Status badge ──────────────────────────────────────────────────────────────
+const STATUS = {
+  completed: { label: 'Completed', className: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' },
+  pending:   { label: 'Pending',   className: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' },
+  failed:    { label: 'Failed',    className: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' },
+};
+
+function StatusBadge({ status }) {
+  const cfg = STATUS[status] || { label: status, className: 'bg-gray-100 text-gray-600' };
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${cfg.className}`}>
+      {cfg.label}
+    </span>
+  );
+}
+
+// ─── Skeleton rows ─────────────────────────────────────────────────────────────
+function TableSkeleton() {
+  return Array.from({ length: 4 }).map((_, i) => (
+    <TableRow key={i}>
+      <TableCell><div className="flex items-center gap-3"><Skeleton className="h-12 w-12 rounded-md flex-shrink-0" /><Skeleton className="h-4 w-36" /></div></TableCell>
+      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+      <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+      <TableCell><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
+      <TableCell><Skeleton className="h-8 w-28 rounded-md" /></TableCell>
+    </TableRow>
+  ));
+}
+
+// ─── Main page ─────────────────────────────────────────────────────────────────
+export default function PurchasesPage() {
+  const { isAuthenticated, loading: authLoading } = useAuth();
+  const router = useRouter();
+
+  const [rows, setRows]         = useState([]); // flat: one row per order_item
+  const [loading, setLoading]   = useState(true);
+  const [error, setError]       = useState(null);
+  const [downloading, setDownloading] = useState({}); // { [mongo_product_id]: true }
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!isAuthenticated) { router.push('/login'); return; }
+
+    const load = async () => {
+      try {
+        // 1. Fetch all orders with items
+        const { data: orders } = await api.get('/orders/myorders');
+
+        // 2. Collect unique product IDs across all orders
+        const uniqueIds = [...new Set(
+          orders.flatMap(o => o.items.map(item => item.mongo_product_id).filter(Boolean))
+        )];
+
+        // 3. Batch-fetch product metadata (slug, thumbnailUrl, store)
+        let metaMap = {};
+        if (uniqueIds.length > 0) {
+          const { data: metas } = await api.post('/products/metadata', { ids: uniqueIds });
+          metas.forEach(m => { metaMap[m._id] = m; });
+        }
+
+        // 4. Flatten orders × items into one row per item
+        const flat = orders.flatMap(order =>
+          order.items.map(item => ({
+            // order-level info
+            orderId:     order.order_id,
+            orderDate:   order.created_at,
+            orderStatus: order.order_status,
+            // item-level info
+            itemId:         item.id,
+            itemName:       item.name,
+            itemPrice:      item.price,
+            productId:      item.mongo_product_id,
+            storeId:        item.mongo_store_id,
+            // enriched from product metadata
+            productSlug:    metaMap[item.mongo_product_id]?.slug,
+            thumbnailUrl:   metaMap[item.mongo_product_id]?.thumbnailUrl,
+            storeName:      metaMap[item.mongo_product_id]?.store?.name,
+            storeSlug:      metaMap[item.mongo_product_id]?.store?.slug,
+          }))
+        );
+
+        setRows(flat);
+      } catch (err) {
+        console.error(err);
+        setError('Could not load your purchases.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    load();
+  }, [isAuthenticated, authLoading]);
+
+  // ─── Download handler ────────────────────────────────────────────────────────
+  const handleDownload = async (productId, productName) => {
+    setDownloading(prev => ({ ...prev, [productId]: true }));
+    try {
+      const { data } = await api.get(`/products/${productId}/download-files`);
+      if (!data.files || data.files.length === 0) {
+        toast.info('No downloadable files found for this product.');
+        return;
+      }
+      // Use hidden iframes to trigger downloads.
+      // Why: R2 pre-signed URLs are cross-origin, so the browser ignores the `download`
+      // attribute on <a> tags. Iframes load the URL directly — the server's
+      // Content-Disposition: attachment header triggers the save dialog regardless of origin.
+      for (const file of data.files) {
+        const iframe = document.createElement('iframe');
+        iframe.style.cssText = 'display:none;width:0;height:0;border:0;position:fixed;left:-9999px;';
+        iframe.src = file.downloadUrl;
+        document.body.appendChild(iframe);
+        // Stagger so browser doesn't treat rapid iframes as a popup storm
+        await new Promise(r => setTimeout(r, 1000));
+        document.body.removeChild(iframe);
+      }
+      toast.success(`Downloading ${data.files.length} file${data.files.length > 1 ? 's' : ''} from "${productName}"`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Download failed.');
+    } finally {
+      setDownloading(prev => ({ ...prev, [productId]: false }));
+    }
+  };
+
+  // ─── Render ──────────────────────────────────────────────────────────────────
+  if (authLoading) return null;
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-6xl">
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold flex items-center gap-3">
+          <ShoppingBag className="h-7 w-7" />
+          My Purchases
+        </h1>
+        <p className="text-muted-foreground mt-1">
+          Every product you've bought. Click Download to get your files.
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Order History</CardTitle>
+          <CardDescription>
+            {!loading && !error && `${rows.length} item${rows.length !== 1 ? 's' : ''} purchased`}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-6">Product</TableHead>
+                <TableHead>Store</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Price</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="pr-6 text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+
+              {/* Loading state */}
+              {loading && <TableSkeleton />}
+
+              {/* Error state */}
+              {!loading && error && (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-16 text-center text-destructive">{error}</TableCell>
+                </TableRow>
+              )}
+
+              {/* Empty state */}
+              {!loading && !error && rows.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-16 text-center">
+                    <ShoppingBag className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+                    <p className="font-semibold">No purchases yet</p>
+                    <p className="text-sm text-muted-foreground mb-4">When you buy a product it will appear here.</p>
+                    <Button asChild size="sm"><Link href="/products">Browse Products</Link></Button>
+                  </TableCell>
+                </TableRow>
+              )}
+
+              {/* Data rows */}
+              {!loading && !error && rows.map((row) => (
+                <TableRow key={`${row.orderId}-${row.itemId}`}>
+
+                  {/* Product column */}
+                  <TableCell className="pl-6">
+                    <div className="flex items-center gap-3">
+                      <div className="relative h-12 w-12 flex-shrink-0 rounded-md overflow-hidden bg-muted">
+                        {row.thumbnailUrl ? (
+                          <Image
+                            src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${row.thumbnailUrl}`}
+                            alt={row.itemName}
+                            fill
+                            className="object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-muted" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        {row.productSlug ? (
+                          <Link
+                            href={`/products/${row.productSlug}`}
+                            className="font-medium hover:underline truncate flex items-center gap-1 max-w-[200px]"
+                          >
+                            {row.itemName}
+                            <ExternalLink className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
+                          </Link>
+                        ) : (
+                          <span className="font-medium truncate block max-w-[200px]">{row.itemName}</span>
+                        )}
+                        <p className="text-xs text-muted-foreground">Order #{row.orderId}</p>
+                      </div>
+                    </div>
+                  </TableCell>
+
+                  {/* Store column */}
+                  <TableCell>
+                    {row.storeSlug ? (
+                      <Link href={`/store/${row.storeSlug}`} className="text-sm hover:underline text-muted-foreground hover:text-foreground">
+                        {row.storeName || '—'}
+                      </Link>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">{row.storeName || '—'}</span>
+                    )}
+                  </TableCell>
+
+                  {/* Date column */}
+                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                    {new Date(row.orderDate).toLocaleDateString('en-US', {
+                      year: 'numeric', month: 'short', day: 'numeric'
+                    })}
+                  </TableCell>
+
+                  {/* Price column */}
+                  <TableCell className="font-medium">
+                    ${Number(row.itemPrice).toFixed(2)}
+                  </TableCell>
+
+                  {/* Status column */}
+                  <TableCell>
+                    <StatusBadge status={row.orderStatus} />
+                  </TableCell>
+
+                  {/* Actions column */}
+                  <TableCell className="pr-6 text-right">
+                    {row.orderStatus === 'completed' && row.productId ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={!!downloading[row.productId]}
+                        onClick={() => handleDownload(row.productId, row.itemName)}
+                      >
+                        {downloading[row.productId] ? (
+                          <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Preparing…</>
+                        ) : (
+                          <><Download className="mr-2 h-3 w-3" />Download</>
+                        )}
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
+
+                </TableRow>
+              ))}
+
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -118,3 +118,56 @@ export const generateDownloadUrl = asyncHandler(async (req, res) => {
   const downloadUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
   res.json({ downloadUrl });
 });
+
+
+/** 6. DownloadAllFiles —
+ * !Route: GET /api/products/:id/download-files
+ * Returns pre-signed R2 download URLs for every file attached to a product.
+ * Access is granted to the store owner (seller) or any user with a completed
+ * purchase of this product. Each URL expires in 5 minutes.
+ * @access Private
+ */
+export const downloadAllFiles = asyncHandler(async (req, res) => {
+  const productId = req.params.id;
+
+  const product = await Product.findById(productId).populate('store', 'owner');
+  if (!product) return res.status(404).json({ message: 'Product not found.' });
+
+  const isSeller = product.store?.owner?.toString() === req.user._id.toString();
+
+  if (!isSeller) {
+    const { rows } = await pool.query(
+      `SELECT oi.id FROM order_items oi
+       JOIN orders o ON oi.order_id = o.id
+       WHERE o.mongo_user_id = $1 AND oi.mongo_product_id = $2 AND o.order_status = 'completed'
+       LIMIT 1`,
+      [req.user._id.toString(), productId]
+    );
+    if (rows.length === 0) {
+      return res.status(403).json({ message: 'You have not purchased this product.' });
+    }
+  }
+
+  if (!product.productFiles || product.productFiles.length === 0) {
+    return res.status(404).json({ message: 'This product has no downloadable files.' });
+  }
+
+  const files = await Promise.all(
+    product.productFiles.map(async (file) => {
+      const command = new GetObjectCommand({
+        Bucket: process.env.R2_BUCKET_NAME,
+        Key: file.filePath,
+        ResponseContentDisposition: `attachment; filename="${encodeURIComponent(file.fileName)}"`,
+      });
+      const downloadUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
+      return {
+        fileName: file.fileName,
+        downloadUrl,
+        fileSize: file.fileSize,
+        version: file.version,
+      };
+    })
+  );
+
+  res.json({ files });
+});

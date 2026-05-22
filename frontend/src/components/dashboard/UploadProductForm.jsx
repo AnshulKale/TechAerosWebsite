@@ -31,6 +31,7 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
     const [tagInput, setTagInput] = useState('');
     const [tags, setTags] = useState([]);
     const [imageFiles, setImageFiles] = useState([]);
+    const [thumbnailId, setThumbnailId] = useState(null);
     const [productFiles, setProductFiles] = useState([]);
     const [error, setError] = useState(null);
     const [formLoading, setFormLoading] = useState(false);
@@ -39,6 +40,14 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
     useEffect(() => {
         setMainCategories(categories.filter(cat => !cat.parent));
     }, [categories]);
+
+    // Auto-select the first image as cover; re-selects if the chosen image is removed
+    useEffect(() => {
+        if (imageFiles.length === 0) { setThumbnailId(null); return; }
+        if (!thumbnailId || !imageFiles.find(img => img.id === thumbnailId)) {
+            setThumbnailId(imageFiles[0].id);
+        }
+    }, [imageFiles]);
     
 
     useEffect(() => {
@@ -128,16 +137,19 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
             for (const img of imageFiles) {
                 const { data: urlData } = await api.post('/uploads/generate-url', { contextId: product._id, storeId: store._id, fileType: img.file.name.split('.').pop(), fileCategory: 'media',uploadContext: 'media', contentType: img.file.type });
                 await fetch(urlData.uploadUrl, { method: 'PUT', body: img.file, headers: { 'Content-Type': img.file.type } });
-                uploadedImagePaths.push(urlData.filePath);
+                uploadedImagePaths.push(urlData.publicUrl);
             }
             const uploadedProductFiles = [];
             for (const pFile of productFiles) {
                 const { data: urlData } = await api.post('/uploads/generate-url', { contextId: product._id, storeId: store._id, fileType: pFile.extension, fileCategory: 'files',uploadContext: 'files', contentType: pFile.fileObject.type });
                 await fetch(urlData.uploadUrl, { method: 'PUT', body: pFile.fileObject, headers: { 'Content-Type': pFile.fileObject.type } });
-                uploadedProductFiles.push({ fileName: pFile.name, filePath: urlData.filePath, fileSize: pFile.fileObject.size, version: pFile.version });
+                uploadedProductFiles.push({ fileName: pFile.name, filePath: urlData.publicUrl, fileSize: pFile.fileObject.size, version: pFile.version });
             }
+            const thumbnailIndex = imageFiles.findIndex(img => img.id === thumbnailId);
+            const resolvedThumbnailUrl = uploadedImagePaths[thumbnailIndex] ?? uploadedImagePaths[0] ?? null;
+
             const finalProductData = {
-                description, attributes, price: isFree ? 0 : price * 100, tags, license: selectedLicense, images: uploadedImagePaths, productFiles: uploadedProductFiles, isPublished: true, subCategory: selectedSubCategory || null,
+                description, attributes, price: isFree ? 0 : price * 100, tags, license: selectedLicense, images: uploadedImagePaths, productFiles: uploadedProductFiles, status: 'Published', subCategory: selectedSubCategory || null, thumbnailUrl: resolvedThumbnailUrl,
             };
             await api.patch(`/products/${product._id}`, finalProductData);
             onUploadSuccess();
@@ -177,7 +189,7 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
                 </section>
                 <section className="space-y-4">
                     <h3 className="text-lg font-semibold border-b pb-2">Files & Media</h3>
-                    <ImageUpload imageFiles={imageFiles} onFilesChange={setImageFiles} />
+                    <ImageUpload imageFiles={imageFiles} onFilesChange={setImageFiles} selectedThumbnailId={thumbnailId} onThumbnailSelect={setThumbnailId} />
                     <FileUpload productFiles={productFiles} onFilesChange={setProductFiles} />
                 </section>
                 <section className="space-y-4">
@@ -244,26 +256,33 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
                                     ) : (
                                         <>
                                             {field.type === "Number" && (
-                                                <Input
-                                                    id={field.name}
-                                                    type="number"
-                                                    value={attributes[field.name] || ''}
-                                                    onChange={(e) => handleAttributeChange(field.name, e.target.value)}
-                                                />
+                                                <Input id={field.name} type="number" value={attributes[field.name] || ''} onChange={(e) => handleAttributeChange(field.name, e.target.value)} />
                                             )}
                                             {field.type === "Text" && (
-                                                <Input
-                                                    id={field.name}
-                                                    type="text"
-                                                    value={attributes[field.name] || ''}
-                                                    onChange={(e) => handleAttributeChange(field.name, e.target.value)}
-                                                />
+                                                <Input id={field.name} type="text" value={attributes[field.name] || ''} onChange={(e) => handleAttributeChange(field.name, e.target.value)} />
+                                            )}
+                                            {field.type === "Textarea" && (
+                                                <Textarea id={field.name} value={attributes[field.name] || ''} onChange={(e) => handleAttributeChange(field.name, e.target.value)} />
                                             )}
                                             {field.type === "Boolean" && (
-                                                <Checkbox
-                                                    id={field.name}
-                                                    checked={attributes[field.name] || false}
-                                                    onCheckedChange={(checked) => handleAttributeChange(field.name, checked)}
+                                                <Checkbox id={field.name} checked={attributes[field.name] || false} onCheckedChange={(checked) => handleAttributeChange(field.name, checked)} />
+                                            )}
+                                            {field.type === "Select" && (
+                                                <Select value={attributes[field.name] || ''} onValueChange={(val) => handleAttributeChange(field.name, val)}>
+                                                    <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+                                                    <SelectContent>
+                                                        {(field.options || []).map(opt => (
+                                                            <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            )}
+                                            {field.type === "Multi-select" && (
+                                                <MultiSelect
+                                                    options={(field.options || []).map(o => ({ label: o, value: o }))}
+                                                    selected={attributes[field.name] || []}
+                                                    onChange={(vals) => handleAttributeChange(field.name, vals)}
+                                                    placeholder="Select all that apply..."
                                                 />
                                             )}
                                         </>
@@ -337,8 +356,8 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
                         </div>
                     )}
                     </div>
-                    <div>
-                    <label>License</label>
+                    <div className="space-y-2">
+                    <Label>License</Label>
                     <Select onValueChange={(value) => handleInputChange('license', value)} value={selectedLicense}>
                         <SelectTrigger>
                         <SelectValue placeholder="Select a license" />
@@ -346,23 +365,21 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
                         <SelectContent>
                         {licenses.map(license => (
                             <SelectItem key={license._id} value={license._id}>
-                            <div className="flex items-center justify-between">
-                                <span>{license.name}</span>
-                                <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                    <Info className="h-4 w-4 ml-2 text-muted-foreground cursor-pointer" />
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                    <p className="max-w-xs">{license.description}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                                </TooltipProvider>
-                            </div>
+                                {license.name}
                             </SelectItem>
                         ))}
                         </SelectContent>
                     </Select>
+                    {/* Show description + URL of the selected license below the dropdown */}
+                    {selectedLicense && (() => {
+                        const lic = licenses.find(l => l._id === selectedLicense);
+                        return lic ? (
+                            <div className="rounded-md border p-3 text-sm text-muted-foreground space-y-1">
+                                <p>{lic.description}</p>
+                                {lic.url && <a href={lic.url} target="_blank" rel="noopener noreferrer" className="text-primary underline text-xs">Read full license →</a>}
+                            </div>
+                        ) : null;
+                    })()}
                     </div>
                 </section>
                 {error && (

@@ -22,12 +22,12 @@ const StoreSettings = ({ store, onStoreUpdate }) => {
             if (bannerFile) {
                 const { data: urlData } = await api.post('/uploads/generate-url', { fileType: bannerFile.name.split('.').pop(), uploadType: 'storeBranding', storeId: store._id, contentType: bannerFile.type });
                 await fetch(urlData.uploadUrl, { method: 'PUT', body: bannerFile, headers: { 'Content-Type': bannerFile.type } });
-                bannerUrl = urlData.filePath;
+                bannerUrl = urlData.publicUrl;
             }
             if (avatarFile) {
                 const { data: urlData } = await api.post('/uploads/generate-url', { fileType: avatarFile.name.split('.').pop(), uploadType: 'storeBranding', storeId: store._id, contentType: avatarFile.type });
                 await fetch(urlData.uploadUrl, { method: 'PUT', body: avatarFile, headers: { 'Content-Type': avatarFile.type } });
-                avatarUrl = urlData.filePath;
+                avatarUrl = urlData.publicUrl;
             }
             const response = await api.patch(`/stores/${store._id}`, { name, description, bannerUrl, avatarUrl });
             onStoreUpdate(response.data);

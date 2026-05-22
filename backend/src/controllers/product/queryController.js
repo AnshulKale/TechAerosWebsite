@@ -3,6 +3,24 @@ import Product from "../../models/productModel.js";
 import Store from "../../models/storeModel.js";
 import Category from "../../models/categoryModel.js";
 
+/** 0. GetProductsByIds —
+ * !Route: POST /api/products/metadata
+ * Accepts an array of MongoDB product IDs and returns slim product metadata
+ * (id, slug, name, thumbnailUrl, store name+slug) for the purchases page.
+ * @access Private
+ */
+export const getProductsByIds = asyncHandler(async (req, res) => {
+  const { ids } = req.body;
+  if (!ids || !Array.isArray(ids) || ids.length === 0) {
+    return res.status(400).json({ message: 'ids array is required.' });
+  }
+  const products = await Product.find({ _id: { $in: ids } })
+    .populate('store', 'name slug')
+    .select('_id slug name thumbnailUrl store')
+    .lean();
+  res.json(products);
+});
+
 /** 1. Get Products with Search, Filters, Sorting, and Pagination - Aggregation Pipeline
  * !Route: GET /api/products/
  */
@@ -183,8 +201,11 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
 
 /** 3. Get Search Suggestions -
  * !Route: GET /api/products/suggestions?query=...
- * This route provides search suggestions for product names based on a user's query. It uses MongoDB Atlas Search's autocomplete feature to find product names that match the query, allowing for minor typos 
- * with fuzzy search.
+ * Returns up to 5 product name suggestions for the search bar.
+ * Tries Atlas Search autocomplete first (requires a 'default' search index with
+ * autocomplete configured on the 'name' field in the MongoDB Atlas dashboard).
+ * Falls back to a case-insensitive regex query if Atlas Search is not set up.
+ * Only returns Published products in both paths.
  */
 export const getSuggestions = asyncHandler(async (req, res) => {
   const query = req.query.query;
@@ -192,26 +213,29 @@ export const getSuggestions = asyncHandler(async (req, res) => {
     return res.json({ suggestions: [] });
   }
 
-  const results = await Product.aggregate([
-    {
-      $search: {
-        index: "default",
-        autocomplete: {
-          query,
-          path: "name",
-          fuzzy: { maxEdits: 1 }
+  try {
+    // Atlas Search path — fast, supports fuzzy matching
+    const results = await Product.aggregate([
+      {
+        $search: {
+          index: "default",
+          autocomplete: { query, path: "name", fuzzy: { maxEdits: 1 } }
         }
-      }
-    },
-    { 
-      $limit: 5 
-    },
-    { $project: 
-      { name: 1, 
-        _id: 0 } 
-    }
-  ]);
-
-  const suggestions = results.map(r => r.name);
-  res.json({ suggestions });
+      },
+      { $match: { status: 'Published' } },
+      { $limit: 5 },
+      { $project: { name: 1, _id: 0 } }
+    ]);
+    return res.json({ suggestions: results.map(r => r.name) });
+  } catch (_) {
+    // Atlas Search index not configured — fall back to regex
+    const results = await Product.find({
+      name: { $regex: query, $options: 'i' },
+      status: 'Published'
+    })
+      .select('name')
+      .limit(5)
+      .lean();
+    return res.json({ suggestions: results.map(r => r.name) });
+  }
 });

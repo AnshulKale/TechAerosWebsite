@@ -1,11 +1,11 @@
 import axios from "axios";
 
 export const getPayPalAccessToken = async () => {
-    const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_SECRET}`).toString('base64');
+    const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
     try{
         const response = await axios.post(
-            `${process.env.PAYPAL_API_BASE}/v1/oauth2/token`, 
-            "grant_type = client_credentials", 
+            `${process.env.PAYPAL_API_BASE}/v1/oauth2/token`,
+            "grant_type=client_credentials",
             {
                 headers: {
                     Authorization: `Basic ${auth}`,

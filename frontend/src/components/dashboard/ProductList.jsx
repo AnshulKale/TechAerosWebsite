@@ -59,7 +59,11 @@ const ProductList = ({ store, products = [], loading, onProductDelete, onAddNewP
                                 <TableRow key={product._id}>
                                     <TableCell><div className="w-16 h-16 bg-muted rounded-md overflow-hidden">{product.thumbnailUrl && (<img src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${product.thumbnailUrl}`} alt={product.name} className="w-full h-full object-cover" />)}</div></TableCell>
                                     <TableCell className="font-medium">{product.name}</TableCell>
-                                    <TableCell>{product.isPublished ? "Published" : "Draft"}</TableCell>
+                                    <TableCell>
+                                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${product.status === 'Published' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'}`}>
+                                        {product.status === 'Published' ? 'Published' : 'Draft'}
+                                      </span>
+                                    </TableCell>
                                     <TableCell>{product.price === 0 ? 'Free' : `$${(product.price / 100).toFixed(2)}`}</TableCell>
                                     <TableCell className="text-right"><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>Actions</DropdownMenuLabel><DropdownMenuItem asChild><Link href={`/dashboard/products/edit/${product._id}`}><Edit className="mr-2 h-4 w-4" /> Edit</Link></DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem onClick={() => openDeleteConfirm(product)} className="text-red-600"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></TableCell>
                                 </TableRow>

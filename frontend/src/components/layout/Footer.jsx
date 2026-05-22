@@ -9,38 +9,41 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
           <div className="col-span-1 md:col-span-2">
             <h3 className="text-xl font-bold text-white mb-2">TechAeros</h3>
-            <p className="text-gray-400 mb-4">A short description about you or your brand here.</p>
-            <Button>Join Now</Button>
-
+            <p className="text-gray-400 mb-4">The marketplace for game dev assets — 3D models, audio, GFX, VFX, animations and more. Built for Roblox creators and beyond.</p>
+            <Button asChild><Link href="/dashboard">Start Selling</Link></Button>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 col-span-1 md:col-span-3 gap-8">
             <div>
-              <h4 className="font-semibold mb-2">Column 1</h4>
+              <h4 className="font-semibold mb-2 text-white">Marketplace</h4>
               <ul className="space-y-2">
-                <li><Link href="#" className="text-muted-foreground hover:text-primary">Link 1</Link></li>
-                <li><Link href="#" className="text-muted-foreground hover:text-primary">Link 2</Link></li>
+                <li><Link href="/products" className="text-muted-foreground hover:text-primary">Browse All</Link></li>
+                <li><Link href="/category/3d-models" className="text-muted-foreground hover:text-primary">3D Models</Link></li>
+                <li><Link href="/category/audio" className="text-muted-foreground hover:text-primary">Audio</Link></li>
+                <li><Link href="/purchases" className="text-muted-foreground hover:text-primary">My Purchases</Link></li>
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold mb-2">Column 2</h4>
+              <h4 className="font-semibold mb-2 text-white">Creators</h4>
                <ul className="space-y-2">
-                <li><Link href="#" className="text-muted-foreground hover:text-primary">Link 3</Link></li>
-                <li><Link href="#" className="text-muted-foreground hover:text-primary">Link 4</Link></li>
+                <li><Link href="/dashboard" className="text-muted-foreground hover:text-primary">Dashboard</Link></li>
+                <li><Link href="/dashboard/products" className="text-muted-foreground hover:text-primary">My Products</Link></li>
+                <li><Link href="/dashboard/analytics" className="text-muted-foreground hover:text-primary">Analytics</Link></li>
+                <li><Link href="/dashboard/payouts" className="text-muted-foreground hover:text-primary">Payouts</Link></li>
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold mb-2">Socials</h4>
+              <h4 className="font-semibold mb-2 text-white">Follow Us</h4>
               <div className="flex space-x-4">
                 <Link href="#"><Twitter className="h-6 w-6 text-muted-foreground hover:text-primary" /></Link>
                 <Link href="#"><Instagram className="h-6 w-6 text-muted-foreground hover:text-primary" /></Link>
-                <Link href="#"><Mail className="h-6 w-6 text-muted-foreground hover:text-primary" /></Link>
+                <Link href="mailto:support@techaeros.com"><Mail className="h-6 w-6 text-muted-foreground hover:text-primary" /></Link>
               </div>
             </div>
           </div>
         </div>
       </div>
-      
+
       {/* Sub-Footer */}
       <div className="border-t border-gray-700">
         <div className="container mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center text-sm text-gray-400">

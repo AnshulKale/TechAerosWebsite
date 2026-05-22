@@ -28,14 +28,32 @@ export default function ProductsPage() {
 
     const fetchProductsForStore = async () => {
         if (!selectedStore) return;
-        setLoadingProducts(true);
+
+        // --- Stale-while-revalidate ---
+        // Step 1: Paint from cache immediately so the page feels instant
+        const cacheKey = `ta_products_${selectedStore._id}`;
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+            try {
+                setProducts(JSON.parse(cached));
+                setLoadingProducts(false); // skip spinner — we already have data
+            } catch (_) {
+                // corrupt cache entry, ignore and fall through to normal load
+            }
+        } else {
+            setLoadingProducts(true); // first-ever load for this store — show skeleton
+        }
+
+        // Step 2: Fetch fresh data silently in the background
         try {
             const [productsRes, categoriesRes] = await Promise.all([
                 api.get(`/products/mystore/${selectedStore._id}`),
-                api.get('/categories/') // Fetch all categories for the upload form 
+                api.get('/categories/')
             ]);
             setProducts(productsRes.data);
             setCategories(categoriesRes.data);
+            // Persist for next visit
+            localStorage.setItem(cacheKey, JSON.stringify(productsRes.data));
         } catch (err) {
             console.error("Failed to fetch products or categories", err);
         } finally {
@@ -49,7 +67,11 @@ export default function ProductsPage() {
     }, [selectedStore]);
 
     const handleProductDelete = (productId) => {
-        setProducts(currentProducts => currentProducts.filter(p => p._id !== productId));
+        setProducts(currentProducts => {
+            const updated = currentProducts.filter(p => p._id !== productId);
+            if (selectedStore) localStorage.setItem(`ta_products_${selectedStore._id}`, JSON.stringify(updated));
+            return updated;
+        });
     };
     
     const handleUploadSuccess = () => {
