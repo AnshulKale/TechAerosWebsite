@@ -41,5 +41,5 @@ export const setTokenCookies = (res, { accessToken, refreshToken }) => {
 export const buildAvatarUrl = (avatarAsset) => {
   if(!avatarAsset) return null;
   const ext = avatarAsset.internalPath.split('.').pop();
-  return `${process.env.BASE_URL}/avatars/${avatarAsset.publicId}.${ext}`;
+  return `${process.env.BASE_URL}/api/avatars/${avatarAsset.publicId}.${ext}`;
 }

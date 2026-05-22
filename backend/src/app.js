@@ -51,7 +51,7 @@ app.get('/', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
-app.use('/', assetRoutes);
+app.use('/api', assetRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/attributes', attributeFieldRoutes);
