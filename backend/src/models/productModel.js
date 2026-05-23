@@ -40,6 +40,11 @@ const productSchema = new mongoose.Schema({
   ],
   thumbnailUrl: { type: String, default: '' },
 
+  // YouTube video URLs — shown first in the media gallery on the product page.
+  // Stored as full URLs (e.g. https://www.youtube.com/watch?v=abc); the frontend
+  // extracts the video ID and renders an embed.
+  youtubeUrls: [{ type: String }],
+
   // Old slugs are kept so that /products/:oldSlug can redirect to the current slug.
   previousSlugs: [{ type: String }],
 

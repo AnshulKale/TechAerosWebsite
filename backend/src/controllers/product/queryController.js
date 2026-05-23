@@ -30,56 +30,17 @@ export const getProducts = asyncHandler(async (req, res) => {
 
   const pipeline = [];
 
-  /** --- 1. $search (only if query present) ---
-  ** If a search query is provided, we add a $search stage to the aggregation pipeline. This uses MongoDB Atlas Search to perform an autocomplete search on the product name, as well as a fuzzy text 
-  ** search on the description and tags.
-  */
-  if (req.query.query) {
-    pipeline.push({
-      $search: {
-        index: "default",
-        compound: {
-          should: [
-            {
-              autocomplete: {
-                query: req.query.query,
-                path: "name",
-                // Boost exact matches on the product name to rank them higher in results. This ensures that if a user types a product name correctly, it will appear above more loosely matched results.
-                // This gives higher ranking for name than description and tags.
-                score: { 
-                  boost: { value: 3 } 
-                },
-                // Allow for minor typos in the product name to improve search robustness. Fuzzy search with maxEdits: 1 means it will match terms that are one edit away from the query, 
-                // which helps catch common misspellings.
-                fuzzy: { maxEdits: 1 }
-              }
-            },
-            {
-              // Fuzzy text search on description and tags to catch relevant products even if the query doesn't exactly match the name. This allows for more flexible searching, 
-              // where users can find products based on keywords in the description or tags, even if they don't know the exact product name.
-              text: {
-                query: req.query.query,
-                path: ["description", "tags"],
-                fuzzy: { maxEdits: 1 }
-              }
-            }
-          ]
-        }
-      }
-    });
-
-    // Add searchScore as numeric field so we can sort the results later
-    pipeline.push({ 
-      $addFields: { 
-        score: { 
-          $meta: "searchScore" 
-        } 
-      } 
-    });
-  }
-
-  // --- 2. Filters ---
+  // --- 1. Filters (+ optional full-text search) ---
+  // We use MongoDB's built-in $text operator which uses the existing
+  // `name_text_description_text` compound text index on the products collection.
+  // This is faster than regex and works without Atlas Search.
+  // If you later want autocomplete / fuzzy matching, create an Atlas Search index
+  // in the Atlas dashboard and swap this block back to a $search stage.
   const matchStage = { status: "Published" };
+
+  if (req.query.query) {
+    matchStage.$text = { $search: req.query.query };
+  }
 
   
   // It checks if a 'store' slug is provided and adds a filter for that store. This allows users to view products from a specific store by using the store's slug in the query parameters.
@@ -122,10 +83,12 @@ export const getProducts = asyncHandler(async (req, res) => {
   pipeline.push({ $match: matchStage });
 
   // --- 3. Sorting ---
+  // When a search query is present, sort by MongoDB text relevance score so the
+  // best matches bubble up. Otherwise respect the user's chosen sort option.
   let sortStage = { $sort: { createdAt: -1 } };
   if (req.query.query) {
-    sortStage = { $sort: { score: -1 } };
-  } else if (req.query.sort === "price-asc") { 
+    sortStage = { $sort: { score: { $meta: "textScore" }, createdAt: -1 } };
+  } else if (req.query.sort === "price-asc") {
     sortStage = { $sort: { price: 1 } };
   } else if (req.query.sort === "price-desc") {
     sortStage = { $sort: { price: -1 } };
@@ -150,9 +113,37 @@ export const getProducts = asyncHandler(async (req, res) => {
   });
 
 
-  // Finally, we execute the aggregation pipeline. The results will contain the paginated products and the total count of matching products, which we use to calculate the total number of pages 
-  // for pagination in the frontend.
-  const results = await Product.aggregate(pipeline);
+  let results = await Product.aggregate(pipeline);
+
+  // If $text returned zero hits and a query was provided, it likely means the
+  // user typed a partial word (e.g. "Pizz" instead of "Pizza"). Re-run using
+  // regex so partial words still find products.
+  const hitCount = results[0]?.pagination[0]?.total || 0;
+  if (req.query.query && hitCount === 0) {
+    const escaped = req.query.query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regexMatchStage = { ...matchStage };
+    delete regexMatchStage.$text;
+    regexMatchStage.name = { $regex: escaped, $options: 'i' };
+
+    const regexPipeline = [
+      { $match: regexMatchStage },
+      { $sort: { createdAt: -1 } },
+      {
+        $facet: {
+          products: [
+            { $skip: (page - 1) * limit },
+            { $limit: limit },
+            { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
+            { $unwind: { path: "$category", preserveNullAndEmptyArrays: true } },
+            { $lookup: { from: "stores", localField: "store", foreignField: "_id", as: "store" } },
+            { $unwind: { path: "$store", preserveNullAndEmptyArrays: true } }
+          ],
+          pagination: [{ $count: "total" }]
+        }
+      }
+    ];
+    results = await Product.aggregate(regexPipeline);
+  }
 
   const products = results[0]?.products || [];
   const totalProducts = results[0]?.pagination[0]?.total || 0;
@@ -168,12 +159,13 @@ export const getProducts = asyncHandler(async (req, res) => {
 */
 export const getProductBySlug = asyncHandler(async (req, res) => {
   const product = await Product.findOne({ slug: req.params.slug })
+    .populate('category', 'name slug')
     .populate({
       path: 'store',
       select: 'name slug owner',
-      populate: { 
-        path: 'owner', 
-        select: 'name avatarUrl' 
+      populate: {
+        path: 'owner',
+        select: 'name avatarUrl'
       }
     })
     .populate({
@@ -201,11 +193,12 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
 
 /** 3. Get Search Suggestions -
  * !Route: GET /api/products/suggestions?query=...
- * Returns up to 5 product name suggestions for the search bar.
- * Tries Atlas Search autocomplete first (requires a 'default' search index with
- * autocomplete configured on the 'name' field in the MongoDB Atlas dashboard).
- * Falls back to a case-insensitive regex query if Atlas Search is not set up.
- * Only returns Published products in both paths.
+ * Returns up to 5 product name suggestions for the search bar autocomplete.
+ *
+ * We intentionally use regex here instead of $text. $text is a full-word
+ * tokenizer — "pizz" won't match "pizza" because "pizz" isn't a token.
+ * Regex has no such restriction, so partial mid-word typing works instantly.
+ * This is the right trade-off for autocomplete on a small-medium catalog.
  */
 export const getSuggestions = asyncHandler(async (req, res) => {
   const query = req.query.query;
@@ -213,29 +206,16 @@ export const getSuggestions = asyncHandler(async (req, res) => {
     return res.json({ suggestions: [] });
   }
 
-  try {
-    // Atlas Search path — fast, supports fuzzy matching
-    const results = await Product.aggregate([
-      {
-        $search: {
-          index: "default",
-          autocomplete: { query, path: "name", fuzzy: { maxEdits: 1 } }
-        }
-      },
-      { $match: { status: 'Published' } },
-      { $limit: 5 },
-      { $project: { name: 1, _id: 0 } }
-    ]);
-    return res.json({ suggestions: results.map(r => r.name) });
-  } catch (_) {
-    // Atlas Search index not configured — fall back to regex
-    const results = await Product.find({
-      name: { $regex: query, $options: 'i' },
-      status: 'Published'
-    })
-      .select('name')
-      .limit(5)
-      .lean();
-    return res.json({ suggestions: results.map(r => r.name) });
-  }
+  // Escape any regex special chars the user might have typed (e.g. "(", ".")
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const results = await Product.find({
+    name: { $regex: escaped, $options: 'i' },
+    status: 'Published',
+  })
+    .select('name')
+    .limit(5)
+    .lean();
+
+  return res.json({ suggestions: results.map(r => r.name) });
 });

@@ -95,9 +95,9 @@ export default function FilterSidebar() {
               <CommandList>
                 <CommandEmpty>No category found.</CommandEmpty>
                 <CommandGroup>
-                  <CommandItem onSelect={() => { updateQueryParam('category', null) }}>All Products</CommandItem>
+                  <CommandItem className="cursor-pointer active:bg-accent/60" onSelect={() => { updateQueryParam('category', null) }}>All Products</CommandItem>
                   {categoryTree.map(cat => (
-                    <CommandItem key={cat._id} onSelect={() => { updateQueryParam('category', cat.slug) }}>
+                    <CommandItem key={cat._id} className="cursor-pointer active:bg-accent/60" onSelect={() => { updateQueryParam('category', cat.slug) }}>
                       {cat.name}
                     </CommandItem>
                   ))}
@@ -121,7 +121,7 @@ export default function FilterSidebar() {
                             <CommandEmpty>No subcategory found.</CommandEmpty>
                             <CommandGroup>
                                 {(activeParentCategory || activeCategory).subcategories.map(sub => (
-                                    <CommandItem key={sub._id} onSelect={() => { updateQueryParam('category', sub.slug) }}>
+                                    <CommandItem key={sub._id} className="cursor-pointer active:bg-accent/60" onSelect={() => { updateQueryParam('category', sub.slug) }}>
                                         {sub.name}
                                     </CommandItem>
                                 ))}
@@ -161,7 +161,7 @@ export default function FilterSidebar() {
                 <Button variant="outline" className="w-full justify-between">Price <ChevronDown className="h-4 w-4" /></Button>
             </PopoverTrigger>
             <PopoverContent className="w-[--radix-popover-trigger-width] p-4">
-                <RangeSliderFilter title="" min={0} max={1000} step={10} initialMin={searchParams.get('price_min')} initialMax={searchParams.get('price_max')} onApply={(min, max) => updateRangeQuery('price', min, max)} />
+                <RangeSliderFilter title="" prefix="$" min={0} max={1000} step={10} initialMin={searchParams.get('price_min')} initialMax={searchParams.get('price_max')} onApply={(min, max) => updateRangeQuery('price', min, max)} />
             </PopoverContent>
         </Popover>
 

@@ -54,7 +54,7 @@ export const updateProductDetails = asyncHandler(async (req, res) => {
     return res.status(401).json({ message: 'Not authorized to update this product' });
   }
 
-  const { name, description, price, category, tags, attributes, images, productFiles, status, license, subCategory, thumbnailUrl } = req.body;
+  const { name, description, price, category, tags, attributes, images, productFiles, status, license, subCategory, thumbnailUrl, youtubeUrls } = req.body;
 
   // When name changes: archive the current slug in previousSlugs and generate a new one.
   // This allows getProductBySlug to issue a redirect from old URLs to the new one.
@@ -76,6 +76,7 @@ export const updateProductDetails = asyncHandler(async (req, res) => {
   if (license !== undefined) product.license = license;
   if (status !== undefined) product.status = status;
   if (subCategory !== undefined) product.subCategory = subCategory;
+  if (youtubeUrls !== undefined) product.youtubeUrls = youtubeUrls;
   const updatedProduct = await product.save();
 
       

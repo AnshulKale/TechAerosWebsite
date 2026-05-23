@@ -8,6 +8,7 @@ import AppliedFilters from '@/components/search/AppliedFilters';
 import StoreProductGrid from '@/components/store/StoreProductGrid';
 import StoreSortSelect from '@/components/store/StoreSortSelect';
 import StoreSearchInput from '@/components/store/StoreSearchInput';
+import { assetUrl } from '@/lib/assetUrl';
 
 // Data fetching function that runs on the server for the store details
 async function getStore(slug) {
@@ -60,8 +61,8 @@ export default async function StorePage({ params }) {
   }
 
   // Construct image URLs safely
-  const bannerUrl = store.bannerUrl ? `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${store.bannerUrl}` : '';
-  const avatarUrl = store.avatarUrl ? `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${store.avatarUrl}` : '';
+  const bannerUrl = assetUrl(store.bannerUrl) || '';
+  const avatarUrl = assetUrl(store.avatarUrl) || '';
 
   return (
     <div className="w-full">

@@ -26,7 +26,7 @@ export default function ProductCarousel({ categoryName, products, showViewAll = 
         <h2 className="text-2xl font-bold">{categoryName}</h2>
         {/* Conditionally render the "Show All" link based on the new prop */}
         {showViewAll && (
-          <Link href={`/category/${categorySlug}`} className="text-sm font-semibold text-primary hover:underline">
+          <Link href={`/products?category=${categorySlug}`} className="text-sm font-semibold text-primary hover:underline">
             Show All
           </Link>
         )}

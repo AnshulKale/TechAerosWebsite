@@ -13,8 +13,14 @@ import FileUpload from '@/components/shared/FileUpload';
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {  Tooltip, TooltipContent, TooltipTrigger, TooltipProvider} from "@/components/ui/tooltip"
-import { Info } from "lucide-react";
+import { Info, Youtube, X } from "lucide-react";
 import { MultiSelect } from "@/components/ui/multi-select";
+
+const getYouTubeId = (url) => {
+  if (!url) return null;
+  const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/))([\w-]{11})/);
+  return match ? match[1] : null;
+};
 
 const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => {
     const [productName, setProductName] = useState('');
@@ -33,6 +39,8 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
     const [imageFiles, setImageFiles] = useState([]);
     const [thumbnailId, setThumbnailId] = useState(null);
     const [productFiles, setProductFiles] = useState([]);
+    const [youtubeUrls, setYoutubeUrls] = useState([]);
+    const [youtubeInput, setYoutubeInput] = useState('');
     const [error, setError] = useState(null);
     const [formLoading, setFormLoading] = useState(false);
     const [licenses, setLicenses] = useState([]);
@@ -84,6 +92,23 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
         }
     }, [productFiles, technicalFields]); // Reruns whenever files or fields change
     // --- END OF NEW LOGIC ---
+
+    const handleAddYouTube = () => {
+        const url = youtubeInput.trim();
+        if (!url) return;
+        if (!getYouTubeId(url)) {
+            alert('Please enter a valid YouTube URL (e.g. https://www.youtube.com/watch?v=...)');
+            return;
+        }
+        if (!youtubeUrls.includes(url)) {
+            setYoutubeUrls(prev => [...prev, url]);
+        }
+        setYoutubeInput('');
+    };
+
+    const handleRemoveYouTube = (urlToRemove) => {
+        setYoutubeUrls(prev => prev.filter(u => u !== urlToRemove));
+    };
 
     const handleTagKeyDown = (e) => {
         if (e.key === 'Enter') {
@@ -149,7 +174,7 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
             const resolvedThumbnailUrl = uploadedImagePaths[thumbnailIndex] ?? uploadedImagePaths[0] ?? null;
 
             const finalProductData = {
-                description, attributes, price: isFree ? 0 : price * 100, tags, license: selectedLicense, images: uploadedImagePaths, productFiles: uploadedProductFiles, status: 'Published', subCategory: selectedSubCategory || null, thumbnailUrl: resolvedThumbnailUrl,
+                description, attributes, price: isFree ? 0 : price * 100, tags, license: selectedLicense, images: uploadedImagePaths, productFiles: uploadedProductFiles, status: 'Published', subCategory: selectedSubCategory || null, thumbnailUrl: resolvedThumbnailUrl, youtubeUrls,
             };
             await api.patch(`/products/${product._id}`, finalProductData);
             onUploadSuccess();
@@ -190,6 +215,35 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
                 <section className="space-y-4">
                     <h3 className="text-lg font-semibold border-b pb-2">Files & Media</h3>
                     <ImageUpload imageFiles={imageFiles} onFilesChange={setImageFiles} selectedThumbnailId={thumbnailId} onThumbnailSelect={setThumbnailId} />
+
+                    {/* YouTube Videos */}
+                    <div className="space-y-2">
+                        <Label>YouTube Videos <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                        <p className="text-xs text-muted-foreground">Videos appear first in the product gallery. Paste the full YouTube URL.</p>
+                        <div className="flex gap-2">
+                            <Input
+                                value={youtubeInput}
+                                onChange={(e) => setYoutubeInput(e.target.value)}
+                                placeholder="https://www.youtube.com/watch?v=..."
+                                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddYouTube(); } }}
+                            />
+                            <Button type="button" variant="outline" onClick={handleAddYouTube} className="flex-shrink-0">Add</Button>
+                        </div>
+                        {youtubeUrls.length > 0 && (
+                            <ul className="space-y-1.5 mt-1">
+                                {youtubeUrls.map((url, i) => (
+                                    <li key={i} className="flex items-center gap-2 text-sm bg-muted rounded-md px-3 py-2">
+                                        <Youtube className="h-4 w-4 text-red-500 flex-shrink-0" />
+                                        <span className="truncate flex-1 text-muted-foreground">{url}</span>
+                                        <button type="button" onClick={() => handleRemoveYouTube(url)} className="text-muted-foreground hover:text-destructive transition-colors">
+                                            <X className="h-4 w-4" />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+
                     <FileUpload productFiles={productFiles} onFilesChange={setProductFiles} />
                 </section>
                 <section className="space-y-4">
@@ -279,8 +333,8 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
                                             )}
                                             {field.type === "Multi-select" && (
                                                 <MultiSelect
-                                                    options={(field.options || []).map(o => ({ label: o, value: o }))}
-                                                    selected={attributes[field.name] || []}
+                                                    options={field.options || []}
+                                                    selected={Array.isArray(attributes[field.name]) ? attributes[field.name] : []}
                                                     onChange={(vals) => handleAttributeChange(field.name, vals)}
                                                     placeholder="Select all that apply..."
                                                 />

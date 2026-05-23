@@ -7,14 +7,13 @@ import ImageWithLoader from '@/components/shared/ImageWithLoader'; // Import the
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { assetUrl } from '@/lib/assetUrl';
 
 export default function ProductCard({ product }) {
   const { addToCart } = useCart();
   const impressionRef = useImpressionTracker(product?._id, product?.store?._id);
 
-  const thumbnailUrl = product?.thumbnailUrl
-    ? `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${product.thumbnailUrl}`
-    : '/placeholder-image.svg';
+  const thumbnailUrl = assetUrl(product?.thumbnailUrl) || '/placeholder-image.svg';
 
   const handleAddToCart = (e) => {
     e.preventDefault();

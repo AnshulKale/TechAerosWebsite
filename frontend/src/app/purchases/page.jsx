@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { assetUrl } from '@/lib/assetUrl';
 import { Download, Loader2, ShoppingBag, ExternalLink } from 'lucide-react';
 
 // ─── Status badge ──────────────────────────────────────────────────────────────
@@ -207,7 +208,7 @@ export default function PurchasesPage() {
                       <div className="relative h-12 w-12 flex-shrink-0 rounded-md overflow-hidden bg-muted">
                         {row.thumbnailUrl ? (
                           <Image
-                            src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${row.thumbnailUrl}`}
+                            src={assetUrl(row.thumbnailUrl) || '/placeholder-image.svg'}
                             alt={row.itemName}
                             fill
                             className="object-cover"

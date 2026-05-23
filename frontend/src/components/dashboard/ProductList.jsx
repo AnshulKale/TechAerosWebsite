@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { PlusCircle, MoreHorizontal, Eye, Edit, Trash2 } from 'lucide-react';
+import { assetUrl } from '@/lib/assetUrl';
 
 
 const ProductList = ({ store, products = [], loading, onProductDelete, onAddNewProduct }) => {
@@ -57,7 +58,7 @@ const ProductList = ({ store, products = [], loading, onProductDelete, onAddNewP
                         <TableBody>
                             {products.map(product => (
                                 <TableRow key={product._id}>
-                                    <TableCell><div className="w-16 h-16 bg-muted rounded-md overflow-hidden">{product.thumbnailUrl && (<img src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${product.thumbnailUrl}`} alt={product.name} className="w-full h-full object-cover" />)}</div></TableCell>
+                                    <TableCell><div className="w-16 h-16 bg-muted rounded-md overflow-hidden">{product.thumbnailUrl && (<img src={assetUrl(product.thumbnailUrl)} alt={product.name} className="w-full h-full object-cover" />)}</div></TableCell>
                                     <TableCell className="font-medium">{product.name}</TableCell>
                                     <TableCell>
                                       <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${product.status === 'Published' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'}`}>

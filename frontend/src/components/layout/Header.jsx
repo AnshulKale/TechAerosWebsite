@@ -55,7 +55,7 @@ export default function Header() {
         const response = await api.get(`/products/suggestions?query=${encodeURIComponent(debouncedSearchQuery)}`);
         const results = response.data.suggestions || [];
         setSuggestions(results);
-        setShowSuggestions(results.length > 0);
+        setShowSuggestions(true); // always show dropdown so user sees "no results" instead of silent disappear
       } catch (error) {
         console.error('Failed to fetch suggestions:', error);
       } finally {
@@ -131,7 +131,7 @@ export default function Header() {
               <div className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded-lg shadow-lg z-50 overflow-hidden">
                 {isLoadingSuggestions ? (
                   <div className="px-4 py-3 text-sm text-gray-400">Searching...</div>
-                ) : (
+                ) : suggestions.length > 0 ? (
                   <ul className="py-1">
                     {suggestions.map((suggestion, index) => (
                       <li key={index}>
@@ -145,6 +145,10 @@ export default function Header() {
                       </li>
                     ))}
                   </ul>
+                ) : (
+                  <div className="px-4 py-3 text-sm text-gray-400">
+                    No results — press <kbd className="text-xs bg-gray-700 px-1 rounded">Enter</kbd> to search anyway
+                  </div>
                 )}
               </div>
             )}

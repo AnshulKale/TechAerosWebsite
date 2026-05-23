@@ -21,8 +21,8 @@ export default function Footer() {
               <h4 className="font-semibold mb-2 text-white">Marketplace</h4>
               <ul className="space-y-2">
                 <li><Link href="/products" className="text-muted-foreground hover:text-primary">Browse All</Link></li>
-                <li><Link href="/category/3d-models" className="text-muted-foreground hover:text-primary">3D Models</Link></li>
-                <li><Link href="/category/audio" className="text-muted-foreground hover:text-primary">Audio</Link></li>
+                <li><Link href="/products?category=3d-models" className="text-muted-foreground hover:text-primary">3D Models</Link></li>
+                <li><Link href="/products?category=audio" className="text-muted-foreground hover:text-primary">Audio</Link></li>
                 <li><Link href="/purchases" className="text-muted-foreground hover:text-primary">My Purchases</Link></li>
               </ul>
             </div>

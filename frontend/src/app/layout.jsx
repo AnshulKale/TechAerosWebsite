@@ -1,4 +1,4 @@
-import { Inter } from 'next/font/google';
+import { Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { Providers } from '../context/Providers';
 import Header from '@/components/layout/Header';
@@ -6,7 +6,7 @@ import Footer from '@/components/layout/Footer';
 import { Toaster } from "@/components/ui/sonner";
 import NextTopLoader from "nextjs-toploader";
 
-const inter = Inter({ subsets: ['latin'] });
+const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['300', '400', '500', '600', '700'] });
 
 export const metadata = {
   title: 'TechAeros Store',
@@ -16,7 +16,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className={`${inter.className} flex flex-col min-h-screen bg-background text-foreground`}>
+      <body className={`${spaceGrotesk.className} flex flex-col min-h-screen bg-background text-foreground`}>
         
         <Providers>
           

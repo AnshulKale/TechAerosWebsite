@@ -20,7 +20,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { MultiSelect } from "@/components/ui/multi-select";
 import ImageUpload from '@/components/shared/ImageUpload';
 import FileUpload from '@/components/shared/FileUpload';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Youtube, X } from 'lucide-react';
+import { assetUrl } from '@/lib/assetUrl';
+
+const getYouTubeId = (url) => {
+  if (!url) return null;
+  const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/))([\w-]{11})/);
+  return match ? match[1] : null;
+};
 
 export default function EditProductPage() {
   const [loading, setLoading]  = useState(true);
@@ -45,6 +52,8 @@ export default function EditProductPage() {
   const [tags, setTags] = useState([]);
   const [imageFiles, setImageFiles] = useState([]); // For new uploads
   const [productFiles, setProductFiles] = useState([]); // For new uploads
+  const [youtubeUrls, setYoutubeUrls] = useState([]);
+  const [youtubeInput, setYoutubeInput] = useState('');
   const [existingImages, setExistingImages] = useState([]); // For existing images
   const [existingProductFiles, setExisitngProductFiles] = useState([]);
   const [selectedThumbnailUrl, setSelectedThumbnailUrl] = useState('');
@@ -99,6 +108,7 @@ export default function EditProductPage() {
         setPrice(productData.price > 0 ? productData.price / 100 : 0);
         setSelectedLicense(productData.license || '');
         setAttributes(productData.attributes || {});
+        setYoutubeUrls(productData.youtubeUrls || []);
       } catch (err) {
         console.error("Failed to fetch data:", err);
         setError("Could not load product data for editing.");
@@ -123,6 +133,21 @@ export default function EditProductPage() {
   }, []);
 
   // --- ALL HANDLER FUNCTIONS ARE NOW FILLED IN ---
+  const handleAddYouTube = () => {
+    const url = youtubeInput.trim();
+    if (!url) return;
+    if (!getYouTubeId(url)) {
+      alert('Please enter a valid YouTube URL (e.g. https://www.youtube.com/watch?v=...)');
+      return;
+    }
+    if (!youtubeUrls.includes(url)) setYoutubeUrls(prev => [...prev, url]);
+    setYoutubeInput('');
+  };
+
+  const handleRemoveYouTube = (urlToRemove) => {
+    setYoutubeUrls(prev => prev.filter(u => u !== urlToRemove));
+  };
+
   const handleRemoveExistingImage = async (imagePathToRemove) => {
     try {
       // Call the new backend endpoint
@@ -224,6 +249,7 @@ export default function EditProductPage() {
         license: selectedLicense,
         thumbnailUrl: selectedThumbnailUrl || undefined,
         status,
+        youtubeUrls,
       };
 
       await api.patch(`/products/${productId}`, finalProductData);
@@ -292,7 +318,7 @@ export default function EditProductPage() {
                         }`}
                       >
                         <img
-                          src={`${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${imgPath}`}
+                          src={assetUrl(imgPath)}
                           alt="Existing product image"
                           className="w-full aspect-video object-cover"
                         />
@@ -315,9 +341,37 @@ export default function EditProductPage() {
               )}
               
               
+              {/* YouTube Videos */}
+              <div className="space-y-2">
+                <Label>YouTube Videos <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                <p className="text-sm text-muted-foreground">Videos appear first in the product gallery.</p>
+                <div className="flex gap-2">
+                  <Input
+                    value={youtubeInput}
+                    onChange={(e) => setYoutubeInput(e.target.value)}
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddYouTube(); } }}
+                  />
+                  <Button type="button" variant="outline" onClick={handleAddYouTube} className="flex-shrink-0">Add</Button>
+                </div>
+                {youtubeUrls.length > 0 && (
+                  <ul className="space-y-1.5 mt-1">
+                    {youtubeUrls.map((url, i) => (
+                      <li key={i} className="flex items-center gap-2 text-sm bg-muted rounded-md px-3 py-2">
+                        <Youtube className="h-4 w-4 text-red-500 flex-shrink-0" />
+                        <span className="truncate flex-1 text-muted-foreground">{url}</span>
+                        <button type="button" onClick={() => handleRemoveYouTube(url)} className="text-muted-foreground hover:text-destructive transition-colors">
+                          <X className="h-4 w-4" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
               {/* Your existing upload components for adding *new* images */}
               <ImageUpload imageFiles={imageFiles} onFilesChange={setImageFiles} />
-              <FileUpload 
+              <FileUpload
                 existingFiles={existingProductFiles} 
                 onRemoveExisting={handleRemoveExistingFile}
                 productFiles={productFiles} 
@@ -363,8 +417,8 @@ export default function EditProductPage() {
                       )}
                       {field.type === 'Multi-select' && (
                         <MultiSelect
-                          options={(field.options || []).map(o => ({ label: o, value: o }))}
-                          selected={attributes[field.name] || []}
+                          options={field.options || []}
+                          selected={Array.isArray(attributes[field.name]) ? attributes[field.name] : []}
                           onChange={(vals) => handleAttributeChange(field.name, vals)}
                           placeholder="Select all that apply..."
                         />
