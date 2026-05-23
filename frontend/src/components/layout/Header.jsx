@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, ShoppingCart, Upload } from 'lucide-react';
+import { Search, ShoppingCart, Upload, LayoutDashboard   } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import api from '@/lib/api'; 
@@ -158,7 +158,7 @@ export default function Header() {
             <>
               <Button variant="ghost" size="icon" asChild>
                 <Link href="/dashboard/">
-                  <Upload className="h-5 w-5" />
+                  <LayoutDashboard  className="h-5 w-5" />
                 </Link>
               </Button>
               
