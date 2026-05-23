@@ -268,26 +268,26 @@ function ProfilePageContent() {
         </div>
 
         <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="grid w-full grid-cols-1 lg:grid-cols-5 h-auto p-1 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm border shadow-sm">
-            <TabsTrigger value="profile" className="flex items-center gap-2 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
+          <TabsList className="flex overflow-x-auto w-full lg:grid lg:grid-cols-5 h-auto p-1 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm border shadow-sm gap-1 lg:gap-0">
+            <TabsTrigger value="profile" className="flex items-center gap-2 shrink-0 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
               <User className="h-4 w-4" />
-              <span className="hidden sm:inline">Profile</span>
+              <span>Profile</span>
             </TabsTrigger>
-            <TabsTrigger value="payouts" className="flex items-center gap-2 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
+            <TabsTrigger value="payouts" className="flex items-center gap-2 shrink-0 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
               <CreditCard className="h-4 w-4" />
-              <span className="hidden sm:inline">Payouts</span>
+              <span>Payouts</span>
             </TabsTrigger>
-            <TabsTrigger value="security" className="flex items-center gap-2 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
+            <TabsTrigger value="security" className="flex items-center gap-2 shrink-0 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
               <Shield className="h-4 w-4" />
-              <span className="hidden sm:inline">Security</span>
+              <span>Security</span>
             </TabsTrigger>
-            <TabsTrigger value="notifications" className="flex items-center gap-2 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
+            <TabsTrigger value="notifications" className="flex items-center gap-2 shrink-0 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
               <Bell className="h-4 w-4" />
-              <span className="hidden sm:inline">Notifications</span>
+              <span>Notifications</span>
             </TabsTrigger>
-            <TabsTrigger value="privacy" className="flex items-center gap-2 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
+            <TabsTrigger value="privacy" className="flex items-center gap-2 shrink-0 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
               <Eye className="h-4 w-4" />
-              <span className="hidden sm:inline">Privacy</span>
+              <span>Privacy</span>
             </TabsTrigger>
           </TabsList>
 

@@ -162,10 +162,11 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
     .populate('category', 'name slug')
     .populate({
       path: 'store',
-      select: 'name slug owner',
+      select: 'name slug owner avatarUrl',
       populate: {
         path: 'owner',
-        select: 'name avatarUrl'
+        select: 'name avatar',
+        populate: { path: 'avatar' }
       }
     })
     .populate({
@@ -186,6 +187,16 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
       return res.status(301).json({ redirect: true, newSlug: movedProduct.slug });
     }
     return res.status(404).json({ message: 'Product not found' });
+  }
+
+  // Build the owner avatar URL from the populated Asset document.
+  // The User schema stores 'avatar' as an ObjectId ref to Asset, not a plain URL string.
+  // We construct the URL here so the frontend just reads product.store.owner.avatarUrl.
+  if (product.store?.owner?.avatar) {
+    const avatarAsset = product.store.owner.avatar;
+    const ext = avatarAsset.internalPath.split('.').pop();
+    product.store.owner.avatarUrl = `${process.env.BASE_URL}/api/avatars/${avatarAsset.publicId}.${ext}`;
+    delete product.store.owner.avatar; // Remove the raw Asset object — frontend doesn't need it
   }
 
   res.json(product);

@@ -110,11 +110,11 @@ export default function Header() {
         <div className="flex gap-6 md:gap-10">
           <Link href="/" className="flex items-center space-x-2">
             <img className='w-10 rounded-lg' src='/TechAerosLogo.webp'></img>
-            <span className="inline-block font-bold text-white">TechAeros</span>
+            <span className="hidden sm:inline-block font-bold text-white">TechAeros</span>
           </Link>
         </div>
 
-        <div className="flex flex-1 items-center justify-center px-8">
+        <div className="flex flex-1 items-center justify-center px-2 sm:px-8">
           <div className="relative w-full max-w-md" ref={searchRef}>
             <form onSubmit={handleSearch}>
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />

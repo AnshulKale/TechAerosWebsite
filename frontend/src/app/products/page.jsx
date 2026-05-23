@@ -106,7 +106,7 @@ function ProductPageContent() {
             
             <AppliedFilters categoryTree={categoryTree} />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 min-h-[60vh]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 min-h-[60vh] items-start">
               {loading ? (
                 Array.from({ length: 9 }).map((_, i) => <ProductSkeleton key={i} />)
               ) : products.length > 0 ? (

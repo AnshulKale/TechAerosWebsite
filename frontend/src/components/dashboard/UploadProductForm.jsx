@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import RichTextEditor from '@/components/shared/RichTextEditor';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ImageUpload from '@/components/shared/ImageUpload';
 import FileUpload from '@/components/shared/FileUpload';
@@ -203,12 +204,11 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
                     />
                     </div>
                     <div className="grid gap-2">
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea
-                        id="description"
+                    <Label>Description</Label>
+                    <RichTextEditor
                         value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        required
+                        onChange={setDescription}
+                        placeholder="Describe your product — what's included, how to use it, compatible software, etc."
                     />
                     </div>
                 </section>

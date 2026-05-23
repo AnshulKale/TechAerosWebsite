@@ -29,6 +29,7 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import licenseRoutes from './routes/licenseRoutes.js';
 import assetRoutes from './routes/assetRoutes.js';
+import reviewRoutes from './routes/reviewRoutes.js';
 
 
 console.log(`[CORS] Allowed Origin: ${process.env.FRONTEND_URL}`);
@@ -67,6 +68,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/licenses', licenseRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 app.use((err, req, res, next) => {
   const statusCode = err.statusCode || 500;

@@ -8,6 +8,7 @@ import AppliedFilters from '@/components/search/AppliedFilters';
 import StoreProductGrid from '@/components/store/StoreProductGrid';
 import StoreSortSelect from '@/components/store/StoreSortSelect';
 import StoreSearchInput from '@/components/store/StoreSearchInput';
+import MobileFilterButton from '@/components/store/MobileFilterButton';
 import { assetUrl } from '@/lib/assetUrl';
 
 // Data fetching function that runs on the server for the store details
@@ -77,10 +78,10 @@ export default async function StorePage({ params }) {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* --- Branding Section --- */}
-        <div className="flex flex-col md:flex-row items-start md:items-end -mt-16">
-          <Avatar className="h-32 w-32 border-4 border-background bg-background shrink-0">
+        <div className="flex flex-col items-center text-center md:flex-row md:items-end md:text-left -mt-16">
+          <Avatar className="h-32 w-32 border-4 border-background ring-2 ring-muted-foreground/20 shadow-lg bg-muted shrink-0 relative z-10">
             {avatarUrl && <AvatarImage src={avatarUrl} />}
-            <AvatarFallback>{store.name.substring(0,2)}</AvatarFallback>
+            <AvatarFallback className="text-2xl font-semibold">{store.name.substring(0,2)}</AvatarFallback>
           </Avatar>
           <div className="mt-4 md:mt-0 md:ml-6">
             <h1 className="text-4xl font-bold">{store.name}</h1>
@@ -102,7 +103,10 @@ export default async function StorePage({ params }) {
           <main className="md:col-span-4">
             {/* --- Search and Sort Controls --- */}
             <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-4">
-              <StoreSearchInput />
+              <div className="flex items-center gap-2 w-full md:w-auto">
+                <MobileFilterButton storeSlug={resolvedParams.slug} />
+                <StoreSearchInput />
+              </div>
               <StoreSortSelect />
             </div>
             
