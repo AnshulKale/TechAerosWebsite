@@ -25,6 +25,23 @@ export const createOrderInDb = asyncHandler(async (req, res) => {
     }
     const totalPrice = validItems.reduce((acc, item) => acc + item.product.price, 0);
 
+    // Duplicate purchase check — refuse to create a paid order for products the user already owns.
+    // Catches the case where the user bought something, then somehow re-added it to their cart.
+    const productIds = validItems.map(item => item.product._id.toString());
+    const { rows: alreadyOwned } = await pool.query(
+        `SELECT oi.mongo_product_id
+         FROM order_items oi
+         JOIN orders o ON oi.order_id = o.id
+         WHERE o.mongo_user_id = $1
+           AND o.order_status = 'completed'
+           AND oi.mongo_product_id = ANY($2::text[])`,
+        [req.user._id.toString(), productIds]
+    );
+    if (alreadyOwned.length > 0) {
+        res.status(409).json({ message: 'You already own one or more items in your cart. Please remove them before purchasing.' });
+        return;
+    }
+
     const pgClient = await pool.connect();
     try {
         await pgClient.query('BEGIN');
@@ -309,4 +326,81 @@ export const getMyOrders = asyncHandler(async (req, res) => {
     ORDER BY o.created_at DESC;`;
     const { rows: orders } = await pool.query(query, [req.user._id.toString()]);
     res.json(orders);
+});
+
+/** 6. CreateFreeOrder —
+ * !Route: POST /api/orders/free
+ * Handles checkout for carts where the total is $0 (free products only).
+ * Skips PayPal entirely. Server-side verifies every item in the cart is actually
+ * priced at $0 — the frontend check alone is not sufficient. Also performs the
+ * same duplicate purchase check as createOrderInDb to prevent re-claiming items.
+ * Creates the order and immediately marks it completed.
+ * @access Private
+ */
+export const createFreeOrder = asyncHandler(async (req, res) => {
+    const cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
+    if (!cart || cart.items.length === 0) {
+        return res.status(400).json({ message: 'No items in cart.' });
+    }
+    const validItems = cart.items.filter(item => item.product);
+    if (validItems.length === 0) {
+        return res.status(400).json({ message: 'No valid items in cart.' });
+    }
+
+    // Server-side price guard — reject the request if ANY item costs money.
+    // The frontend only shows this button when cartTotal === 0, but we must
+    // verify server-side because the client is untrusted.
+    const hasPaidItems = validItems.some(item => item.product.price > 0);
+    if (hasPaidItems) {
+        return res.status(400).json({ message: 'Your cart contains paid items. Please use PayPal to complete your purchase.' });
+    }
+
+    // Duplicate purchase check — same logic as createOrderInDb.
+    const productIds = validItems.map(item => item.product._id.toString());
+    const { rows: alreadyOwned } = await pool.query(
+        `SELECT oi.mongo_product_id
+         FROM order_items oi
+         JOIN orders o ON oi.order_id = o.id
+         WHERE o.mongo_user_id = $1
+           AND o.order_status = 'completed'
+           AND oi.mongo_product_id = ANY($2::text[])`,
+        [req.user._id.toString(), productIds]
+    );
+    if (alreadyOwned.length > 0) {
+        return res.status(409).json({ message: 'You already own one or more items in your cart. Please remove them.' });
+    }
+
+    const pgClient = await pool.connect();
+    try {
+        await pgClient.query('BEGIN');
+
+        // Insert the order already in 'completed' state — no PayPal capture needed.
+        const orderResult = await pgClient.query(
+            `INSERT INTO orders (mongo_user_id, total_price, order_status, is_paid, paid_at, payment_provider, buyer_username)
+             VALUES ($1, 0, 'completed', TRUE, NOW(), 'free', $2) RETURNING id;`,
+            [req.user._id.toString(), req.user.username]
+        );
+        const newOrder = orderResult.rows[0];
+
+        for (const item of validItems) {
+            await pgClient.query(
+                `INSERT INTO order_items (order_id, mongo_product_id, mongo_store_id, name, quantity, price)
+                 VALUES ($1, $2, $3, $4, $5, $6);`,
+                [newOrder.id, item.product._id.toString(), item.product.store.toString(), item.product.name, 1, 0]
+            );
+        }
+
+        await pgClient.query('COMMIT');
+
+        // Clear the buyer's cart in MongoDB now that the order is recorded.
+        await Cart.findOneAndUpdate({ user: req.user._id }, { $set: { items: [] } });
+
+        return res.status(201).json({ orderId: newOrder.id, message: 'Items added to your library.' });
+    } catch (error) {
+        await pgClient.query('ROLLBACK');
+        console.error("DB Error during free order creation:", error);
+        return res.status(500).json({ message: "Server error during order creation." });
+    } finally {
+        pgClient.release();
+    }
 });

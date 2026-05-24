@@ -1,15 +1,18 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { PayPalButtons } from "@paypal/react-paypal-js";
 import { useCart } from "@/context/CartContext";
 import api from "@/lib/api";
 import { toast } from "sonner";
 import { useRouter } from 'next/navigation';
+import { Button } from "@/components/ui/button";
+import { Loader2, Download } from "lucide-react";
 
 export default function PayPalButtonsWrapper() {
   const { cartTotal, clearCart } = useCart();
   const router = useRouter();
+  const [freeLoading, setFreeLoading] = useState(false);
 
   // useRef keeps the value stable across re-renders.
   // A plain `let` variable resets to null on every render, so by the time
@@ -71,6 +74,42 @@ export default function PayPalButtonsWrapper() {
     toast.error("An error occurred during the transaction.");
     console.error("PayPal onError:", err);
   };
+
+  // ─── Free checkout handler ────────────────────────────────────────────────────
+  // When the entire cart totals $0 we skip PayPal entirely and call our own
+  // /orders/free endpoint which creates + immediately completes the order.
+  const handleFreeCheckout = async () => {
+    setFreeLoading(true);
+    try {
+      await api.post('/orders/free');
+      toast.success("Items added to your library!");
+      clearCart();
+      router.push('/purchases');
+    } catch (error) {
+      const msg = error.response?.data?.message || "Could not complete checkout. Please try again.";
+      toast.error(msg);
+    } finally {
+      setFreeLoading(false);
+    }
+  };
+
+  // If the entire cart is free, show a simple button — no PayPal needed.
+  if (cartTotal === 0) {
+    return (
+      <Button
+        className="w-full"
+        size="lg"
+        onClick={handleFreeCheckout}
+        disabled={freeLoading}
+      >
+        {freeLoading ? (
+          <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Processing…</>
+        ) : (
+          <><Download className="mr-2 h-4 w-4" />Get for Free</>
+        )}
+      </Button>
+    );
+  }
 
   return (
     <PayPalButtons
