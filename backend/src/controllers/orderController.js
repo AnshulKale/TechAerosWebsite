@@ -291,16 +291,17 @@ export const getMyOrders = asyncHandler(async (req, res) => {
            AND created_at < NOW() - INTERVAL '30 minutes'`
     );
 
+    // NOTE: order_items has no auto-increment 'id' column — do not reference oi.id.
+    // Items are ordered by mongo_product_id for stable output across retries.
     const query = `
     SELECT o.id as order_id, o.created_at, o.total_price, o.order_status,
            json_agg(json_build_object(
-             'id', oi.id,
              'name', oi.name,
              'quantity', oi.quantity,
              'price', oi.price,
              'mongo_product_id', oi.mongo_product_id,
              'mongo_store_id', oi.mongo_store_id
-           ) ORDER BY oi.id) as items
+           ) ORDER BY oi.mongo_product_id) as items
     FROM orders o
     JOIN order_items oi ON o.id = oi.order_id
     WHERE o.mongo_user_id = $1

@@ -74,6 +74,11 @@ app.use('/api/roblox', robloxRoutes);
 
 app.use((err, req, res, next) => {
   const statusCode = err.statusCode || 500;
+  // Log all 500s — without this, errors are silent in Render's log stream.
+  if (statusCode >= 500) {
+    console.error(`[ERROR] ${req.method} ${req.originalUrl} → ${statusCode}: ${err.message}`);
+    if (err.stack) console.error(err.stack);
+  }
   res.status(statusCode).json({
     message: err.message || 'Internal Server Error',
     stack: process.env.NODE_ENV === 'production' ? null : err.stack

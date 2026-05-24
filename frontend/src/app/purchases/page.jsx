@@ -94,7 +94,9 @@ export default function PurchasesPage() {
           metas.forEach(m => { metaMap[m._id] = m; });
         }
 
-        // 4. Flatten orders × items into one row per item
+        // 4. Flatten orders × items into one row per item.
+        // Note: order_items has no auto-increment id column, so we use
+        // mongo_product_id as the unique item identifier within an order.
         const flat = orders.flatMap(order =>
           order.items.map(item => ({
             // order-level info
@@ -102,7 +104,6 @@ export default function PurchasesPage() {
             orderDate:   order.created_at,
             orderStatus: order.order_status,
             // item-level info
-            itemId:         item.id,
             itemName:       item.name,
             itemPrice:      item.price,
             productId:      item.mongo_product_id,
@@ -223,7 +224,7 @@ export default function PurchasesPage() {
 
               {/* Data rows */}
               {!loading && !error && rows.map((row) => (
-                <TableRow key={`${row.orderId}-${row.itemId}`}>
+                <TableRow key={`${row.orderId}-${row.productId}`}>
 
                   {/* Product column */}
                   <TableCell className="pl-6">
