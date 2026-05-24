@@ -11,8 +11,25 @@ import { generateAccessToken, generateRefreshToken, setTokenCookies } from '../.
   * Calls the generateAccessToken and generateRefreshToken functions to create JWTs, then uses setTokenCookies to 
   * send them as httpOnly cookies in the response. Finally, it sends back the user's basic info. 
 */
+// Shared password strength validator — called from register and change-password
+export const validatePassword = (password) => {
+  if (!password || password.length < 8)
+    return 'Password must be at least 8 characters.';
+  if (!/[A-Z]/.test(password))
+    return 'Password must contain at least one uppercase letter.';
+  if (!/[0-9]/.test(password))
+    return 'Password must contain at least one number.';
+  if (!/[^A-Za-z0-9]/.test(password))
+    return 'Password must contain at least one special character.';
+  return null; // valid
+};
+
 export const registerUser = asyncHandler(async (req,res) => {
   const {name, username, email, password} = req.body;
+
+  const pwError = validatePassword(password);
+  if (pwError) return res.status(400).json({ message: pwError });
+
   const userExists = await User.findOne({email: email.toLowerCase()});
   if(userExists){
     return res.status(400).json({message: 'A user with that email already exists.'});
@@ -48,13 +65,17 @@ export const registerUser = asyncHandler(async (req,res) => {
  * If 2FA is not enabled, it generates JWTs and sets them as cookies just like in registerUser, then sends back user info.
 */
 export const loginUser = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
-  if (!validator.isEmail(email)) {
-    return res.status(400).json({ message: 'A valid email is required.' });
+  const { identifier, password } = req.body;
+  if (!identifier) {
+    return res.status(400).json({ message: 'Email or username is required.' });
   }
 
-  const lowerCaseEmail = email.toLowerCase();
-  const user = await User.findOne({email: lowerCaseEmail}).populate('role');
+  // Decide whether the identifier looks like an email or a username
+  const isEmail = validator.isEmail(identifier);
+  const user = await (isEmail
+    ? User.findOne({ email: identifier.toLowerCase() })
+    : User.findOne({ username: identifier.toLowerCase() })
+  ).populate('role');
 
   if(user && (await user.matchPassword(password))) {
     if(user.twoFactor && user.twoFactor.isVerified === true){
@@ -73,20 +94,29 @@ export const loginUser = asyncHandler(async (req, res) => {
         role: user.role,
       });
     }
-  } else{
-    res.status(401).json({message: `Invalid Email or Password`});
+  } else {
+    res.status(401).json({ message: 'Invalid credentials. Check your email/username and password.' });
   }
 });
 
 /** 3 . Logout User -
  * !Route: POST /api/auth/logout
- * Clears auth cookies by setting them to empty strings with a past expiry date.
- * JWTs are stateless — the server holds no session, so "logout" is purely
- * about removing the tokens from the browser. A stolen token remains valid
- * until it expires naturally (15 min for access tokens).
+ * Clears auth cookies by calling res.clearCookie() with the exact same options
+ * used when setting them. The browser matches cookies by path + domain + secure +
+ * sameSite — if any of these differ, the cookie won't be deleted.
+ *
+ * NOTE: Do NOT pass empty strings to setTokenCookies — '' is falsy in JS,
+ * so the if(accessToken) guards inside setTokenCookies silently skip both cookies.
 */
 export const logoutUser = asyncHandler(async (req, res) => {
-  setTokenCookies(res, { accessToken: '', refreshToken: '' });
+  const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV !== 'development',
+    sameSite: process.env.NODE_ENV === 'development' ? 'lax' : 'none',
+  };
+  res.clearCookie('accessToken', cookieOptions);
+  res.clearCookie('refreshToken', cookieOptions);
+  res.status(200).json({ message: 'Logged out successfully.' });
 });
 
 /** 4. Refresh Access Token - 

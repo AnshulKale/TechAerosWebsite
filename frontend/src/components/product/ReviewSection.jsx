@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
-import { Star, Trash2, Loader2 } from 'lucide-react';
+import { Star, Trash2, Loader2, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
 
@@ -59,13 +59,19 @@ function ReviewCard({ review, currentUserId, onDelete }) {
         <div className="flex items-start justify-between gap-2 flex-wrap">
           <div>
             <p className="font-semibold text-sm">{review.user?.name || 'Anonymous'}</p>
-            <div className="flex items-center gap-2 mt-0.5">
+            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
               <div className="flex">
                 {[1,2,3,4,5].map(i => (
                   <Star key={i} className={`w-3.5 h-3.5 ${i <= review.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/20'}`} />
                 ))}
               </div>
               <span className="text-xs text-muted-foreground">{date}</span>
+              {review.verifiedPurchase && (
+                <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                  <ShoppingBag className="w-3 h-3" />
+                  Verified Purchase
+                </span>
+              )}
             </div>
           </div>
           {currentUserId && review.user?._id === currentUserId && (

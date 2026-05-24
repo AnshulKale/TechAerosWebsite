@@ -22,6 +22,7 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import ImageUpload from '@/components/shared/ImageUpload';
 import FileUpload from '@/components/shared/FileUpload';
 import { Trash2, Youtube, X } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 import { assetUrl } from '@/lib/assetUrl';
 
 const getYouTubeId = (url) => {
@@ -263,8 +264,47 @@ export default function EditProductPage() {
     }
   };
   
-  if (loading) return <div>Loading Product Editor...</div>;
-  if (error) return <div>Error: {error}</div>;
+  if (loading) return (
+    <div className="container mx-auto px-4 py-8 max-w-4xl space-y-6">
+      <div className="rounded-xl border bg-card p-6 space-y-6">
+        {/* Header */}
+        <div className="flex items-start justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-40" />
+            <Skeleton className="h-4 w-56" />
+          </div>
+          <Skeleton className="h-8 w-24 rounded-full" />
+        </div>
+        {/* Basic info section */}
+        <div className="space-y-4 border-t pt-6">
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-40 w-full rounded-md" />
+        </div>
+        {/* Files section */}
+        <div className="space-y-4 border-t pt-6">
+          <Skeleton className="h-5 w-32" />
+          <div className="grid grid-cols-3 gap-4">
+            {[1,2,3].map(i => <Skeleton key={i} className="aspect-video rounded-md" />)}
+          </div>
+        </div>
+        {/* Details section */}
+        <div className="space-y-4 border-t pt-6">
+          <Skeleton className="h-5 w-44" />
+          <div className="grid grid-cols-2 gap-4">
+            <Skeleton className="h-10 rounded-md" />
+            <Skeleton className="h-10 rounded-md" />
+          </div>
+        </div>
+        {/* Footer */}
+        <div className="flex justify-between items-center border-t pt-6">
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-11 w-36 rounded-md" />
+        </div>
+      </div>
+    </div>
+  );
+  if (error) return <div className="container mx-auto px-4 py-8 text-destructive">Error: {error}</div>;
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">

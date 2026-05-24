@@ -22,6 +22,10 @@ const reviewSchema = new mongoose.Schema({
     default: '',
     maxLength: 1000,
   },
+  verifiedPurchase: {
+    type: Boolean,
+    default: false,
+  },
 }, { timestamps: true });
 
 // One review per user per product

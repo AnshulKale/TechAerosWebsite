@@ -60,8 +60,25 @@ export default function PurchasesPage() {
     if (authLoading) return;
     if (!isAuthenticated) { router.push('/login'); return; }
 
+    const CACHE_KEY = 'purchases_cache';
+    const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
     const load = async () => {
       try {
+        // ── Try cache first ─────────────────────────────────────────────────────
+        try {
+          const raw = sessionStorage.getItem(CACHE_KEY);
+          if (raw) {
+            const { ts, data } = JSON.parse(raw);
+            if (Date.now() - ts < CACHE_TTL) {
+              setRows(data);
+              setLoading(false);
+              return; // serve from cache, skip API calls
+            }
+          }
+        } catch { /* ignore corrupt cache */ }
+
+        // ── Cache miss — fetch fresh ─────────────────────────────────────────
         // 1. Fetch all orders with items
         const { data: orders } = await api.get('/orders/myorders');
 
@@ -99,6 +116,12 @@ export default function PurchasesPage() {
         );
 
         setRows(flat);
+
+        // ── Write to cache ───────────────────────────────────────────────────
+        try {
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: flat }));
+        } catch { /* ignore if storage is full */ }
+
       } catch (err) {
         console.error(err);
         setError('Could not load your purchases.');

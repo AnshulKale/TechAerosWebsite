@@ -34,6 +34,19 @@ export const getUserProfile = asyncHandler(async (req, res) => {
     paypalMerchantId: user.paypalMerchantId,
     avatarUrl: avatarUrl,
     socialLinks: user.socialLinks,
+    // Full roblox object — includes verification code so the pending UI can display it
+    roblox: user.roblox
+      ? {
+          robloxId:                user.roblox.robloxId,
+          username:                user.roblox.username,
+          pendingUsername:         user.roblox.pendingUsername,
+          avatarUrl:               user.roblox.avatarUrl,
+          verificationCode:        user.roblox.verificationCode,
+          verificationCodeExpires: user.roblox.verificationCodeExpires,
+          isVerified:              user.roblox.isVerified,
+          verifiedAt:              user.roblox.verifiedAt,
+        }
+      : null,
   });
 });
 
@@ -63,6 +76,14 @@ export const getPublicUserProfile = asyncHandler(async (req, res) => {
     socialLinks: user.socialLinks,
     stores: user.stores,
     createdAt: user.createdAt,
+    // Public-safe roblox fields — no verification codes
+    roblox: user.roblox?.isVerified
+      ? {
+          username:   user.roblox.username,
+          avatarUrl:  user.roblox.avatarUrl,
+          isVerified: true,
+        }
+      : null,
   });
 });
 

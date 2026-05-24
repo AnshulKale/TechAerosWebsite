@@ -10,11 +10,11 @@ export default function StoreSearchInput() {
   const pathname = usePathname();
   const router = useRouter();
   
-  const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
+  const [searchTerm, setSearchTerm] = useState(searchParams.get('query') || '');
 
   // Update local state when URL params change (e.g., when filters are cleared)
   useEffect(() => {
-    setSearchTerm(searchParams.get('search') || '');
+    setSearchTerm(searchParams.get('query') || '');
   }, [searchParams]);
 
   const handleSearchSubmit = (e) => {
@@ -24,11 +24,11 @@ export default function StoreSearchInput() {
 
   const updateSearch = () => {
     const params = new URLSearchParams(searchParams);
-    
+
     if (searchTerm.trim()) {
-      params.set('search', searchTerm.trim());
+      params.set('query', searchTerm.trim());
     } else {
-      params.delete('search');
+      params.delete('query');
     }
     
     // Reset to first page when search changes
@@ -45,7 +45,7 @@ export default function StoreSearchInput() {
   };
 
   return (
-    <form onSubmit={handleSearchSubmit} className="relative w-full md:w-1/2">
+    <form onSubmit={handleSearchSubmit} className="relative flex-1 min-w-0">
       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
       <Input
         type="text"

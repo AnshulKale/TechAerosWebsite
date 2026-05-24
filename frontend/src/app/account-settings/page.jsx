@@ -15,17 +15,19 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import TwoFactorSetup from '@/components/auth/TwoFactorSetup';
+import PasswordStrengthIndicator from '@/components/auth/PasswordStrengthIndicator';
+import RobloxVerification from '@/components/auth/RobloxVerification';
 import api from '@/lib/api';
 import { toast } from 'sonner';
-import { 
-  User, 
-  CreditCard, 
-  Shield, 
-  Bell, 
-  Globe, 
-  Eye, 
-  Download, 
-  Store, 
+import {
+  User,
+  CreditCard,
+  Shield,
+  Bell,
+  Globe,
+  Eye,
+  Download,
+  Store,
   Mail,
   MapPin,
   Link as LinkIcon,
@@ -35,6 +37,7 @@ import {
   DollarSign,
   BarChart3,
   Settings,
+  Gamepad2,
 } from 'lucide-react';
 import PayPalConnect from '@/components/payment/PayPalConnect';
 
@@ -151,21 +154,39 @@ function ProfilePageContent() {
   
   const handleProfileUpdate = async (e) => {
     e.preventDefault();
-    const toastId = toast.loading("Updating profile...");
-    
+    const toastId = toast.loading("Saving profile...");
+
     try {
+      // If a new avatar file was selected, upload it first
+      let avatarUrl = user.avatarUrl;
+      if (avatarFile) {
+        const { data: urlData } = await api.post('/uploads/generate-url', {
+          fileType: avatarFile.name.split('.').pop(),
+          contentType: avatarFile.type,
+          uploadType: 'userAvatar',
+        });
+        await fetch(urlData.uploadUrl, {
+          method: 'PUT',
+          body: avatarFile,
+          headers: { 'Content-Type': avatarFile.type },
+        });
+        avatarUrl = urlData.publicFileUrl;
+        setAvatarFile(null);
+      }
+
       const { data } = await api.put('/auth/profile', {
         name,
         username,
         bio,
         socialLinks,
         email,
+        ...(avatarUrl !== user.avatarUrl && { avatarUrl }),
       });
-      
-      updateUserState(data); 
-      toast.success("Profile updated successfully!", { id: toastId });
+
+      updateUserState(data);
+      toast.success("Profile saved!", { id: toastId });
     } catch (error) {
-      toast.error("Failed to update profile. Please try again.", { id: toastId });
+      toast.error("Failed to save profile. Please try again.", { id: toastId });
     }
   };
 
@@ -184,6 +205,8 @@ function ProfilePageContent() {
       toast.error("Failed to update notification settings");
     }
   };
+
+  const [newPassword, setNewPassword] = useState('');
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
@@ -268,28 +291,30 @@ function ProfilePageContent() {
         </div>
 
         <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="flex overflow-x-auto w-full lg:grid lg:grid-cols-5 h-auto p-1 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm border shadow-sm gap-1 lg:gap-0">
-            <TabsTrigger value="profile" className="flex items-center gap-2 shrink-0 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
-              <User className="h-4 w-4" />
-              <span>Profile</span>
-            </TabsTrigger>
-            <TabsTrigger value="payouts" className="flex items-center gap-2 shrink-0 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
-              <CreditCard className="h-4 w-4" />
-              <span>Payouts</span>
-            </TabsTrigger>
-            <TabsTrigger value="security" className="flex items-center gap-2 shrink-0 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
-              <Shield className="h-4 w-4" />
-              <span>Security</span>
-            </TabsTrigger>
-            <TabsTrigger value="notifications" className="flex items-center gap-2 shrink-0 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
-              <Bell className="h-4 w-4" />
-              <span>Notifications</span>
-            </TabsTrigger>
-            <TabsTrigger value="privacy" className="flex items-center gap-2 shrink-0 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
-              <Eye className="h-4 w-4" />
-              <span>Privacy</span>
-            </TabsTrigger>
-          </TabsList>
+          <div className="overflow-x-auto -mx-4 px-4 pb-1 lg:mx-0 lg:px-0 lg:pb-0">
+            <TabsList className="flex justify-start w-max min-w-full lg:grid lg:grid-cols-5 h-auto p-1 bg-muted dark:bg-slate-800/50 border shadow-sm gap-1 lg:gap-0">
+              <TabsTrigger value="profile" className="flex items-center gap-2 whitespace-nowrap data-[state=active]:bg-background dark:data-[state=active]:bg-slate-700 data-[state=active]:shadow-sm">
+                <User className="h-4 w-4" />
+                <span>Profile</span>
+              </TabsTrigger>
+              <TabsTrigger value="payouts" className="flex items-center gap-2 whitespace-nowrap data-[state=active]:bg-background dark:data-[state=active]:bg-slate-700 data-[state=active]:shadow-sm">
+                <CreditCard className="h-4 w-4" />
+                <span>Payouts</span>
+              </TabsTrigger>
+              <TabsTrigger value="security" className="flex items-center gap-2 whitespace-nowrap data-[state=active]:bg-background dark:data-[state=active]:bg-slate-700 data-[state=active]:shadow-sm">
+                <Shield className="h-4 w-4" />
+                <span>Security</span>
+              </TabsTrigger>
+              <TabsTrigger value="notifications" className="flex items-center gap-2 whitespace-nowrap data-[state=active]:bg-background dark:data-[state=active]:bg-slate-700 data-[state=active]:shadow-sm">
+                <Bell className="h-4 w-4" />
+                <span>Notifications</span>
+              </TabsTrigger>
+              <TabsTrigger value="roblox" className="flex items-center gap-2 whitespace-nowrap data-[state=active]:bg-background dark:data-[state=active]:bg-slate-700 data-[state=active]:shadow-sm">
+                <Gamepad2 className="h-4 w-4" />
+                <span>Roblox</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* Profile Tab */}
           <TabsContent value="profile" className="space-y-6 mt-6">
@@ -324,10 +349,9 @@ function ProfilePageContent() {
                         </div>
                       </button>
                       
-                      {/* --- UPLOAD BUTTON --- */}
-                      <Button type="button" variant="outline" size="sm" onClick={handleAvatarUpload}>
-                        Save Avatar
-                      </Button>
+                      {avatarFile && (
+                        <p className="text-xs text-muted-foreground">New avatar selected — will save with profile</p>
+                      )}
                     </div>
                     
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -426,7 +450,8 @@ function ProfilePageContent() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="new-password">New Password</Label>
-                      <Input id="new-password" type="password" required />
+                      <Input id="new-password" type="password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                      <PasswordStrengthIndicator password={newPassword} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="confirm-password">Confirm New Password</Label>
@@ -509,32 +534,24 @@ function ProfilePageContent() {
             </Card>
           </TabsContent>
 
-          {/* Privacy Tab */}
-          <TabsContent value="privacy" className="space-y-6 mt-6">
-
-            {/* Data & Privacy */}
+          {/* Roblox Tab */}
+          <TabsContent value="roblox" className="mt-6">
             <Card className="shadow-sm border-0 bg-white/70 dark:bg-slate-800/70 backdrop-blur-sm">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Download className="h-5 w-5" />
-                  Data & Privacy
+                  <Gamepad2 className="h-5 w-5" />
+                  Roblox Verification
                 </CardTitle>
-                <CardDescription>Manage your personal data and privacy preferences</CardDescription>
+                <CardDescription>
+                  Link your Roblox account to get a verified badge on your public profile.
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Button variant="outline" className="h-auto p-4 flex-col items-start">
-                    <div className="font-medium">Download Your Data</div>
-                    <div className="text-sm text-muted-foreground mt-1">Get a copy of all your account data</div>
-                  </Button>
-                  <Button variant="outline" className="h-auto p-4 flex-col items-start">
-                    <div className="font-medium">Privacy Policy</div>
-                    <div className="text-sm text-muted-foreground mt-1">Review our privacy practices</div>
-                  </Button>
-                </div>
+                <RobloxVerification user={user} fetchUser={fetchUser} />
               </CardContent>
             </Card>
           </TabsContent>
+
         </Tabs>
       </div>
     </div>

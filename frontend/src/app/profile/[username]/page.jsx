@@ -79,41 +79,32 @@ function StoreCard({ store }) {
   return (
     <div className="rounded-xl overflow-hidden border border-border bg-card hover:border-cyan-500/30 transition-all duration-200 hover:shadow-lg group">
       {/* Banner */}
-      <div className="h-28 relative overflow-hidden bg-gradient-to-br from-slate-700 via-slate-800 to-cyan-900/40">
+      <div className="h-28 relative bg-gradient-to-br from-slate-700 via-slate-800 to-cyan-900/40">
         {store.bannerUrl && (
           <img
             src={assetUrl(store.bannerUrl)}
             alt={`${store.name} banner`}
-            className="w-full h-full object-cover opacity-80"
+            className="absolute inset-0 w-full h-full object-cover opacity-80"
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+      </div>
 
-        {/* Floating store avatar */}
-        <div className="absolute -bottom-5 left-4">
-          <div className="w-12 h-12 rounded-xl overflow-hidden border-2 border-card bg-muted shadow-lg">
-            {store.avatarUrl ? (
-              <img src={assetUrl(store.avatarUrl)} alt={store.name} className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-cyan-700 to-slate-700">
-                <Store className="h-5 w-5 text-white" />
-              </div>
-            )}
-          </div>
+      {/* Avatar floating between banner and content */}
+      <div className="px-4 -mt-6 relative z-10">
+        <div className="w-12 h-12 rounded-xl overflow-hidden border-2 border-card bg-muted shadow-lg">
+          {store.avatarUrl ? (
+            <img src={assetUrl(store.avatarUrl)} alt={store.name} className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-cyan-700 to-slate-700">
+              <Store className="h-5 w-5 text-white" />
+            </div>
+          )}
         </div>
-
-        {/* Active badge */}
-        {store.status === 'active' && (
-          <div className="absolute top-2 right-2">
-            <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-xs">
-              Active
-            </Badge>
-          </div>
-        )}
       </div>
 
       {/* Store info */}
-      <div className="pt-7 pb-4 px-4">
+      <div className="pt-2 pb-4 px-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="font-semibold text-foreground truncate group-hover:text-cyan-400 transition-colors">
@@ -231,7 +222,6 @@ export default function PublicProfilePage() {
   if (notFound) return <NotFoundPage username={username} />;
   if (!profile) return null;
 
-  const activeStores = profile.stores?.filter(s => s.status === 'active') || [];
   const allStores = profile.stores || [];
   const socialEntries = profile.socialLinks
     ? Object.entries(profile.socialLinks).filter(([, url]) => url)
@@ -279,7 +269,28 @@ export default function PublicProfilePage() {
                 </Badge>
               )}
             </div>
-            <p className="text-muted-foreground mb-3">@{profile.username}</p>
+            <p className={`text-muted-foreground ${profile.roblox?.isVerified ? 'mb-1' : 'mb-3'}`}>@{profile.username}</p>
+            {/* Roblox username + mini avatar */}
+            {profile.roblox?.isVerified && profile.roblox.username && (
+              <div className="flex items-center gap-2 mb-3">
+                {profile.roblox.avatarUrl && (
+                  <img
+                    src={profile.roblox.avatarUrl}
+                    alt="Roblox avatar"
+                    className="w-5 h-5 rounded object-cover"
+                  />
+                )}
+                <a
+                  href={`https://www.roblox.com/users/profile?username=${profile.roblox.username}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-cyan-400 hover:underline flex items-center gap-1"
+                >
+                  @{profile.roblox.username} on Roblox
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            )}
 
             {/* Bio */}
             {profile.bio && (
@@ -370,8 +381,8 @@ export default function PublicProfilePage() {
                 <Package className="h-4 w-4 text-violet-400" />
                 <h2 className="text-lg font-semibold text-foreground">Latest Products</h2>
               </div>
-              {activeStores.length > 0 && (
-                <Link href={`/store/${activeStores[0].slug}`}>
+              {allStores.length > 0 && (
+                <Link href={`/store/${allStores[0].slug}`}>
                   <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-cyan-400 gap-1">
                     Browse all
                     <ExternalLink className="h-3 w-3" />

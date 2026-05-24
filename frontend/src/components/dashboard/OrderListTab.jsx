@@ -37,7 +37,7 @@ const OrderListTab = ({ store }) => {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Your Orders</CardTitle>
+                <CardTitle>Sales</CardTitle>
                 <CardDescription>A list of all sales made from your store.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -84,6 +84,9 @@ const OrderListTab = ({ store }) => {
                                     <tr className="bg-muted/50">
                                         <TableCell colSpan={6} className="p-0">
                                             <div className="p-4">
+                                                <p className="text-xs text-muted-foreground mb-3 font-mono">
+                                                  Order ID: <span className="select-all text-foreground">#{order.order_id}</span>
+                                                </p>
                                                 <h4 className="font-semibold mb-2">Order Items:</h4>
                                                 <ul className="list-disc pl-5 space-y-1">
                                                     {order.items.map((item, index) => (

@@ -51,9 +51,17 @@ export default function PayPalButtonsWrapper() {
       router.push('/purchases');
 
     } catch (error) {
-      toast.error("Payment failed to finalize. Please contact support.");
-      console.error("onApprove error:", error.response?.data?.message || error.message);
-      throw new Error("Failed to capture order.");
+      // Do NOT re-throw here. The user has already approved payment in PayPal's popup.
+      // Re-throwing causes PayPal to show its own error overlay ("Something went wrong"),
+      // which is confusing when money may have been taken. Instead, show a clear message
+      // directing them to their purchases page where they can verify and contact support.
+      const msg = error.response?.data?.message || error.message;
+      console.error("onApprove error:", msg);
+      toast.error(
+        "Your payment was approved but there was an issue recording it. " +
+        "Check your Purchases page — your order may still be there. If not, contact support.",
+        { duration: 10000 }
+      );
     }
   };
 

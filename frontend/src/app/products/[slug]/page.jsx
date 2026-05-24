@@ -284,7 +284,7 @@ export default function ProductPage() {
 
               {/* Product title + stats */}
               <div className="space-y-2">
-                <h1 className="text-3xl lg:text-4xl font-bold">{product.name}</h1>
+                <h1 className="text-2xl lg:text-4xl font-bold">{product.name}</h1>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
                   {product.stats?.reviews > 0 ? (
                     <div className="flex items-center gap-1">
@@ -307,18 +307,20 @@ export default function ProductPage() {
               {/* Purchase card */}
               <Card>
                 <CardContent className="pt-6 space-y-4">
-                  <div className="flex justify-between items-baseline">
-                    <span className="text-muted-foreground">Price</span>
-                    <span className="font-bold text-3xl">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-muted-foreground text-sm">Price</span>
+                    <span className="font-bold text-2xl lg:text-3xl">
                       {product.price === 0 ? 'Free' : `$${(product.price / 100).toFixed(2)}`}
                     </span>
                   </div>
-                  <Button size="lg" className="w-full gap-2" variant="default" onClick={() => { addToCart(product); router.push('/cart'); }}>
-                    <Zap className="w-4 h-4" />Buy Now
-                  </Button>
-                  <Button size="lg" className="w-full" variant="outline" onClick={() => addToCart(product)}>
-                    Add to Cart
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button size="lg" className="flex-1 gap-2" variant="default" onClick={() => { addToCart(product); router.push('/cart'); }}>
+                      <Zap className="w-4 h-4" />Buy Now
+                    </Button>
+                    <Button size="lg" className="flex-1" variant="outline" onClick={() => addToCart(product)}>
+                      Add to Cart
+                    </Button>
+                  </div>
                   {product.productFiles?.length > 0 && (
                     <div className="border-t pt-3 space-y-2">
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Files Included</p>

@@ -1,6 +1,7 @@
 import asyncHandler from 'express-async-handler';
 import crypto from 'crypto';
 import User from '../../models/userModel.js';
+import { validatePassword } from './sessionController.js';
 
 /** 1. Forgot Password -
  * !Route: POST /api/auth/forgot-password
@@ -56,6 +57,9 @@ export const resetPassword = asyncHandler(async (req, res) => {
     if (!user) {
       return res.status(400).json({ message: 'Token is invalid or has expired' });
     }
+    const pwError = validatePassword(req.body.password);
+    if (pwError) return res.status(400).json({ message: pwError });
+
     user.password = req.body.password;
     user.passwordResetToken = undefined;
     user.passwordResetExpires = undefined;
@@ -70,11 +74,15 @@ export const resetPassword = asyncHandler(async (req, res) => {
  */
 export const changePassword = asyncHandler(async (req, res) => {
     const { currentPassword, newPassword } = req.body;
+
+    const pwError = validatePassword(newPassword);
+    if (pwError) return res.status(400).json({ message: pwError });
+
     const user = await User.findById(req.user._id);
     if (user && (await user.matchPassword(currentPassword))) {
       user.password = newPassword;
       await user.save();
-      res.json({ message: 'Password updated successfully' }); 
+      res.json({ message: 'Password updated successfully' });
     }
     else {
       res.status(401).json({ message: 'Invalid current password' });

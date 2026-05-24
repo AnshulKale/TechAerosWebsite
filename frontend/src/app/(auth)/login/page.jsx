@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [token, setToken] = useState('');
@@ -32,7 +32,7 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await api.post('/auth/login', { email, password });
+      const response = await api.post('/auth/login', { identifier, password });
       if (response.data.twoFactorRequired) {
         setTwoFactorRequired(true);
         setUserId(response.data.userId);
@@ -82,8 +82,16 @@ export default function LoginPage() {
           {!twoFactorRequired ? (
             <form onSubmit={handleLoginSubmit} className="grid gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="email">Username or Email</Label>
-                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                <Label htmlFor="identifier">Email or Username</Label>
+                <Input
+                  id="identifier"
+                  type="text"
+                  autoComplete="username"
+                  placeholder="you@example.com or username"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  required
+                />
               </div>
               <div className="grid gap-2 relative">
                 <div className="flex items-center">

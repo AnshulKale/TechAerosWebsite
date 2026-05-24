@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { DashboardProvider, useDashboard } from '@/context/dashboard/DashboardContext';
 import api from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 // UI Components
 import { Button } from '@/components/ui/button';
@@ -14,14 +15,14 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import {
   PlusCircle, Eye, BarChart, Package, Settings, CreditCard, ShoppingCart, ChevronsLeft, Trash2, Menu, X
 } from 'lucide-react';
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import DashboardSkeleton from '@/components/skeletons/DashboardSkeleton';
 import CreateStoreForm from '@/components/dashboard/CreateStoreForm';
 
 const navItems = [
   { href: '/dashboard', label: 'Overview', icon: BarChart },
   { href: '/dashboard/products', label: 'Products', icon: Package },
-  { href: '/dashboard/orders', label: 'Orders', icon: ShoppingCart },
+  { href: '/dashboard/orders', label: 'Sales', icon: ShoppingCart },
   { href: '/dashboard/payouts', label: 'Payouts', icon: CreditCard },
   { href: '/dashboard/analytics', label: 'Analytics', icon: BarChart },
   { href: '/dashboard/settings', label: 'Store Settings', icon: Settings },
@@ -126,8 +127,9 @@ function DashboardUI({ children }) {
         setSelectedStore(remaining[0] || null);
         setShowDeleteConfirm(false);
         setTransferStoreId('');
+        toast.success('Store deleted successfully.');
       } catch (err) {
-        alert(err.response?.data?.message || 'Could not delete store.');
+        toast.error(err.response?.data?.message || 'Could not delete store. Please try again.');
       } finally {
         setIsDeleting(false);
       }
@@ -147,7 +149,7 @@ function DashboardUI({ children }) {
     <div className="container mx-auto py-4 md:py-8">
 
       {/* ── Mobile: sticky hamburger strip ── */}
-      <div className="flex md:hidden items-center gap-3 mb-4 sticky top-16 z-40 bg-background border-b py-2 -mx-4 px-4">
+      <div className="flex md:hidden items-center gap-3 mb-4 top-16 z-40 bg-background border-b py-2 -mx-4 px-4">
         <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon">
@@ -155,6 +157,7 @@ function DashboardUI({ children }) {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-64 p-4 flex flex-col gap-4">
+            <SheetTitle className="sr-only">Dashboard Navigation</SheetTitle>
             <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide pt-2">Navigation</p>
             <NavList pathname={pathname} onNavClick={() => setMobileSheetOpen(false)} />
           </SheetContent>
@@ -206,7 +209,7 @@ function DashboardUI({ children }) {
         </aside>
 
         {/* ── Main content ── */}
-        <main className="flex-1 min-w-0">
+        <main className="flex-1 min-w-0 px-5">
           {/* Mobile: store controls always visible above page content */}
           <div className="md:hidden mb-6 p-4 rounded-lg border space-y-3">
             <StoreControls {...sharedStoreProps} />

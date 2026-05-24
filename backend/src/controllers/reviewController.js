@@ -2,6 +2,7 @@ import asyncHandler from 'express-async-handler';
 import Review from '../models/reviewModel.js';
 import Product from '../models/productModel.js';
 import { buildAvatarUrl } from '../utils/authUtils.js';
+import pool from '../config/db_sql.js';
 
 /** 1. Get Reviews for a Product
  * !Route: GET /api/reviews?productId=...
@@ -55,10 +56,27 @@ export const createOrUpdateReview = asyncHandler(async (req, res) => {
     return res.status(404).json({ message: 'Product not found.' });
   }
 
+  // Check if this user has actually purchased the product
+  let verifiedPurchase = false;
+  try {
+    const { rows } = await pool.query(
+      `SELECT 1 FROM order_items oi
+       JOIN orders o ON oi.order_id = o.id
+       WHERE o.mongo_user_id = $1
+         AND oi.mongo_product_id = $2
+         AND o.order_status = 'completed'
+       LIMIT 1`,
+      [req.user._id.toString(), productId.toString()]
+    );
+    verifiedPurchase = rows.length > 0;
+  } catch (_) {
+    // If SQL check fails, just don't mark as verified — don't break the review
+  }
+
   // Upsert: create if not exists, update if already left a review
   await Review.findOneAndUpdate(
     { product: productId, user: req.user._id },
-    { rating, comment: comment || '' },
+    { rating, comment: comment || '', verifiedPurchase },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
 

@@ -8,7 +8,7 @@ import ImageWithLoader from '@/components/shared/ImageWithLoader'; // Import the
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { assetUrl } from '@/lib/assetUrl';
-import { Star } from 'lucide-react';
+import { Star, ShoppingCart } from 'lucide-react';
 
 export default function ProductCard({ product }) {
   const { addToCart } = useCart();
@@ -65,11 +65,13 @@ export default function ProductCard({ product }) {
         )}
       </CardContent>
 
-      <CardFooter className="flex justify-between items-center p-4 pt-0">
-        <p className="text-xl font-bold">
-            {product.price === 0 ? 'Free' : `$${(product.price / 100).toFixed(2)}`}
+      <CardFooter className="flex justify-between items-center p-3 pt-0 gap-2">
+        <p className="text-base font-bold truncate">
+          {product.price === 0 ? 'Free' : `$${(product.price / 100).toFixed(2)}`}
         </p>
-        <Button onClick={handleAddToCart}>Add to Cart</Button>
+        <Button size="icon" className="shrink-0 h-8 w-8" onClick={handleAddToCart} title="Add to Cart">
+          <ShoppingCart className="h-4 w-4" />
+        </Button>
       </CardFooter>
     </Card>
   );

@@ -49,9 +49,20 @@ const userSchema = new mongoose.Schema({
     }
   ],
   roblox: {
+    // Permanent numeric ID from Roblox (doesn't change even if username changes)
+    robloxId: String,
+    // Confirmed username (set only after verification succeeds)
     username: String,
+    // Username of the account currently being verified (cleared after success)
+    pendingUsername: String,
+    // Cached headshot from Roblox thumbnail API
+    avatarUrl: String,
+    // Pending code the user must paste into their Roblox bio
     verificationCode: String,
-    isVerified: { type: Boolean, default: false }
+    // Code expires after 24 hours to prevent stale pending states
+    verificationCodeExpires: Date,
+    isVerified: { type: Boolean, default: false },
+    verifiedAt: Date,
   },
   twoFactor: {
     secret: String,

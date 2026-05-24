@@ -94,7 +94,6 @@ export default function HomePage() {
         </section>
 
         {/* The ProductCarousels now receive real product data, filtered by category */}
-        {/* Note: Adjust the category names to match what's in your database */}
         {Object.entries(categorizedProducts).map(([categoryName, products]) => (
           <ProductCarousel
             key={categoryName}

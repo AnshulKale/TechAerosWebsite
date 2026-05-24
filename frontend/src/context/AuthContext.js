@@ -51,16 +51,14 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = async () => {
-    try {
-      await api.post('auth/logout');
-      setUser(null);
-      router.push('/login');
-    } catch (error) {
-      console.error("Logout failed:", error);
-      setUser(null);
-      router.push('/login');
-    }
+  const logout = () => {
+    // Clear local state and redirect immediately — don't wait for the API.
+    // The API call fires in the background to clear the server-side session/cookie.
+    setUser(null);
+    router.push('/login');
+    api.post('auth/logout').catch((err) => {
+      console.error('Logout API call failed (session may already be expired):', err);
+    });
   };
 
   const updateUserState = (newUserData) => {
