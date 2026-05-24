@@ -13,10 +13,7 @@ import { getPayPalAccessToken } from "../utils/paypalUtils.js";
  * @access Private
  */
 export const generateOnboardingLink = asyncHandler(async (req, res) => {
-  console.log("✅ /api/paypal/connect route hit by user:", req.user?._id);
   const accessToken = await getPayPalAccessToken();
-
-  console.log("✅ Got PayPal access token:", !!accessToken);
 
   const requestBody = {
     tracking_id: req.user._id.toString(),
@@ -51,9 +48,6 @@ export const generateOnboardingLink = asyncHandler(async (req, res) => {
       },
     }
   );
-
-  // 🔍 Debug log — useful while sandbox testing
-  console.log("Partner Referral Response:", response.data);
 
   const signUpLink = response.data.links.find(
     (link) => link.rel === "action_url"
