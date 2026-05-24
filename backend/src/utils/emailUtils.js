@@ -6,11 +6,16 @@ import nodemailer from 'nodemailer';
 // 16-char credential that bypasses Google's normal OAuth flow and works even
 // with 2FA enabled. It should be stored in EMAIL_PASS (never committed to git).
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  host: 'smtp.gmail.com',
+  port: 465,
+  secure: true, // SSL — more reliable on cloud hosts than port 587 STARTTLS
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
+  connectionTimeout: 10000, // fail fast instead of hanging indefinitely
+  greetingTimeout: 10000,
+  socketTimeout: 10000,
 });
 
 // ─── Base layout ─────────────────────────────────────────────────────────────
