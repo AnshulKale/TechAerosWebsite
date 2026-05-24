@@ -10,8 +10,21 @@ const app = express();
 // not the internal proxy IP (which would make all users share one limit).
 app.set('trust proxy', 1);
 
+// Build the allowlist from env + any hardcoded production domains.
+// Using a function instead of a static string so we can support multiple
+// origins (Vercel preview URLs, custom domain, www variant) without a proxy.
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  'https://techaeros.online',
+  'https://www.techaeros.online',
+].filter(Boolean);
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL, // <-- THIS IS THE CHANGE
+  origin: (origin, callback) => {
+    // Allow server-to-server requests that have no Origin header (curl, Postman, webhooks)
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    callback(new Error(`CORS: ${origin} not allowed`));
+  },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   credentials: true
 }));
@@ -40,7 +53,7 @@ import reviewRoutes from './routes/reviewRoutes.js';
 import robloxRoutes from './routes/robloxRoutes.js';
 
 
-console.log(`[CORS] Allowed Origin: ${process.env.FRONTEND_URL}`);
+console.log(`[CORS] Allowed Origins: ${allowedOrigins.join(', ')}`);
 
 // ─── Rate Limiters ────────────────────────────────────────────────────────────
 // Auth limiter: 10 attempts per 15 min per IP.

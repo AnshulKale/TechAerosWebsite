@@ -1,26 +1,15 @@
-import nodemailer from 'nodemailer';
+import { Resend } from 'resend';
 
-// ─── Transporter ─────────────────────────────────────────────────────────────
-// One shared transporter for the process lifetime. Gmail SMTP with an App
-// Password — no custom domain required. The App Password is a Google-issued
-// 16-char credential that bypasses Google's normal OAuth flow and works even
-// with 2FA enabled. It should be stored in EMAIL_PASS (never committed to git).
-const transporter = nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 465,
-  secure: true, // SSL — more reliable on cloud hosts than port 587 STARTTLS
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-  connectionTimeout: 10000, // fail fast instead of hanging indefinitely
-  greetingTimeout: 10000,
-  socketTimeout: 10000,
-});
+// ─── Client ───────────────────────────────────────────────────────────────────
+// Resend sends via HTTP (port 443) so it works on any hosting provider
+// regardless of SMTP port restrictions. One shared instance for the process.
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+// The verified "from" address configured in Resend (e.g. noreply@techaeros.com).
+// Set this as RESEND_FROM in your environment variables.
+const FROM = process.env.RESEND_FROM || 'TechAeros <onboarding@resend.dev>';
 
 // ─── Base layout ─────────────────────────────────────────────────────────────
-// Every email is wrapped in this shell for consistent branding.
-// `content` is raw HTML inserted into the card body.
 const layout = (content) => `
 <!DOCTYPE html>
 <html lang="en">
@@ -70,9 +59,7 @@ const layout = (content) => `
 
 // ─── Templates ───────────────────────────────────────────────────────────────
 
-/** Order confirmation — sent to the buyer after a successful payment. */
 const orderConfirmationTemplate = ({ name, orderId, items, total }) => {
-  // Build a row for each purchased item
   const itemRows = items.map(item => `
     <tr>
       <td style="padding:10px 0;border-bottom:1px solid #2a2a2a;color:#ccc;font-size:14px;">
@@ -88,12 +75,10 @@ const orderConfirmationTemplate = ({ name, orderId, items, total }) => {
     <h1 style="margin:0 0 8px;font-size:24px;font-weight:700;color:#ffffff;">Order confirmed ✓</h1>
     <p style="margin:0 0 28px;font-size:15px;color:#888;">Thanks, ${name}! Your items are ready to download.</p>
 
-    <!-- Order ID -->
     <p style="margin:0 0 20px;font-size:13px;color:#555;">
       Order <span style="color:#aaa;font-family:monospace;">#${orderId}</span>
     </p>
 
-    <!-- Items table -->
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
       <thead>
         <tr>
@@ -112,7 +97,6 @@ const orderConfirmationTemplate = ({ name, orderId, items, total }) => {
       </tbody>
     </table>
 
-    <!-- CTA -->
     <a href="${process.env.FRONTEND_URL}/purchases"
        style="display:inline-block;background-color:#6366f1;color:#fff;text-decoration:none;padding:12px 28px;border-radius:8px;font-size:14px;font-weight:600;letter-spacing:0.01em;">
       View My Purchases →
@@ -120,7 +104,6 @@ const orderConfirmationTemplate = ({ name, orderId, items, total }) => {
   `);
 };
 
-/** Password reset — sent when a user requests a reset link. */
 const passwordResetTemplate = ({ name, resetUrl }) => layout(`
   <h1 style="margin:0 0 8px;font-size:24px;font-weight:700;color:#ffffff;">Reset your password</h1>
   <p style="margin:0 0 28px;font-size:15px;color:#888;">
@@ -145,51 +128,26 @@ const passwordResetTemplate = ({ name, resetUrl }) => layout(`
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 
-/**
- * Low-level send helper. Wraps nodemailer.sendMail in a try/catch so that
- * a failed email never crashes the calling request — order confirmations should
- * not roll back a completed payment just because Gmail had a hiccup.
- *
- * @param {{ to: string, subject: string, html: string }} options
- */
 export const sendEmail = async ({ to, subject, html }) => {
   try {
-    console.log(`[EMAIL] Attempting to send "${subject}" to ${to} via ${process.env.EMAIL_USER}`);
-    await transporter.sendMail({
-      from: `"TechAeros" <${process.env.EMAIL_USER}>`,
-      to,
-      subject,
-      html,
-    });
+    console.log(`[EMAIL] Attempting to send "${subject}" to ${to}`);
+    await resend.emails.send({ from: FROM, to, subject, html });
     console.log(`[EMAIL] Successfully sent "${subject}" to ${to}`);
   } catch (err) {
-    // Log but never throw — email failure must not affect the caller's response.
     console.error(`[EMAIL] Failed to send "${subject}" to ${to}:`, err.message);
   }
 };
 
-/**
- * Sends an order confirmation email to the buyer.
- *
- * @param {{ to: string, name: string, orderId: number, items: Array<{name:string,price:number}>, total: number }} opts
- */
-export const sendOrderConfirmation = ({ to, name, orderId, items, total }) => {
-  return sendEmail({
+export const sendOrderConfirmation = ({ to, name, orderId, items, total }) =>
+  sendEmail({
     to,
     subject: `Your TechAeros order #${orderId} is confirmed`,
     html: orderConfirmationTemplate({ name, orderId, items, total }),
   });
-};
 
-/**
- * Sends a password reset email.
- *
- * @param {{ to: string, name: string, resetUrl: string }} opts
- */
-export const sendPasswordResetEmail = ({ to, name, resetUrl }) => {
-  return sendEmail({
+export const sendPasswordResetEmail = ({ to, name, resetUrl }) =>
+  sendEmail({
     to,
     subject: 'Reset your TechAeros password',
     html: passwordResetTemplate({ name, resetUrl }),
   });
-};
