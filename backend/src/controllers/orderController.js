@@ -55,20 +55,35 @@ export const createOrderInDb = asyncHandler(async (req, res) => {
 /** 2. CreatePayPalOrder —
  * !Route: POST /api/orders/create-paypal-order
  * Step 2 of checkout. Reads the cart server-side to get a verified total, then creates
- * a corresponding order on PayPal's system. Returns PayPal's order ID for the frontend
- * to open the PayPal payment popup.
+ * a corresponding order on PayPal's system. Stores the resulting PayPal order ID back
+ * into our DB row so the webhook can later look it up without trusting the client.
+ * Returns PayPal's order ID for the frontend to open the PayPal payment popup.
  * @access Private
  */
 export const createPayPalOrder = asyncHandler(async (req, res) => {
-    const cart = await Cart.findOne({ user: req.user._id}).populate('items.product')
-    if(!cart || cart.items.length === 0) {
+    const { pgOrderId } = req.body;
+    if (!pgOrderId) {
+        return res.status(400).json({ message: 'pgOrderId is required.' });
+    }
+
+    // Verify the DB order belongs to this user before associating a PayPal order with it.
+    const { rows: orderRows } = await pool.query(
+        'SELECT id FROM orders WHERE id = $1 AND mongo_user_id = $2 AND order_status = $3',
+        [pgOrderId, req.user._id.toString(), 'pending']
+    );
+    if (orderRows.length === 0) {
+        return res.status(404).json({ message: 'Pending order not found.' });
+    }
+
+    const cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
+    if (!cart || cart.items.length === 0) {
         return res.status(400).json({ message: 'No items in cart' });
     }
 
     const validItems = cart.items.filter(item => item.product);
     const totalPrice = validItems.reduce((acc, item) => acc + item.product.price, 0);
     const totalInDollars = (totalPrice / 100).toFixed(2);
-    
+
     const accessToken = await getPayPalAccessToken();
     const response = await axios.post(`${process.env.PAYPAL_API_BASE}/v2/checkout/orders`, {
         intent: 'CAPTURE',
@@ -76,7 +91,18 @@ export const createPayPalOrder = asyncHandler(async (req, res) => {
     }, {
         headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     });
-    res.status(201).json({ orderId: response.data.id });
+
+    const paypalOrderId = response.data.id;
+
+    // Store the PayPal order ID in our DB immediately.
+    // This is what the webhook uses to find which DB order to complete — it doesn't trust
+    // the client. Without this column, the webhook has no way to map PayPal → pgOrderId.
+    await pool.query(
+        'UPDATE orders SET paypal_order_id = $1 WHERE id = $2',
+        [paypalOrderId, pgOrderId]
+    );
+
+    res.status(201).json({ orderId: paypalOrderId });
 });
 
 /** 3. CaptureOrder —

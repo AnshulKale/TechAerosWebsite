@@ -22,8 +22,10 @@ export default function PayPalButtonsWrapper() {
       const dbResponse = await api.post('/orders');
       pgOrderIdRef.current = dbResponse.data.orderId;
 
+      // Pass pgOrderId so the backend can immediately store the PayPal order ID
+      // in our DB row — this is what the webhook uses to link back to our order.
       const paypalResponse = await api.post('/orders/create-paypal-order', {
-        totalPrice: (cartTotal / 100).toFixed(2)
+        pgOrderId: pgOrderIdRef.current,
       });
       return paypalResponse.data.orderId;
 
