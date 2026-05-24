@@ -25,10 +25,11 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 
     const resetURL = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
 
-    // Fire-and-forget — sendPasswordResetEmail swallows its own errors so a
-    // Gmail hiccup never breaks this endpoint. The token is already saved to
-    // the DB; if the email fails the user can just request another one.
-    sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl: resetURL });
+    // Awaited so the send completes before responding — this ensures the email
+    // attempt finishes on hosted environments (Render) where floating promises
+    // may not complete after the response is sent. sendPasswordResetEmail
+    // swallows its own errors so a Gmail failure won't break this endpoint.
+    await sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl: resetURL });
 
     res.status(200).json({ status: 'success', message: 'Token sent to email!' });
   } catch (err) {

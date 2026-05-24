@@ -149,12 +149,14 @@ const passwordResetTemplate = ({ name, resetUrl }) => layout(`
  */
 export const sendEmail = async ({ to, subject, html }) => {
   try {
+    console.log(`[EMAIL] Attempting to send "${subject}" to ${to} via ${process.env.EMAIL_USER}`);
     await transporter.sendMail({
       from: `"TechAeros" <${process.env.EMAIL_USER}>`,
       to,
       subject,
       html,
     });
+    console.log(`[EMAIL] Successfully sent "${subject}" to ${to}`);
   } catch (err) {
     // Log but never throw — email failure must not affect the caller's response.
     console.error(`[EMAIL] Failed to send "${subject}" to ${to}:`, err.message);
