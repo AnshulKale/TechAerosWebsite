@@ -4,6 +4,8 @@ import Cart from '../models/cartModel.js';
 import axios from 'axios';
 import Store from '../models/storeModel.js';
 import { getPayPalAccessToken } from '../utils/paypalUtils.js';
+import User from '../models/userModel.js';
+import { sendOrderConfirmation } from '../utils/emailUtils.js';
 
 /** 1. CreateOrderInDb —
  * !Route: POST /api/orders
@@ -249,6 +251,30 @@ export const captureOrder = asyncHandler(async (req, res) => {
             ]
         );
         await Cart.findOneAndUpdate({ user: req.user._id }, { $set: { items: [] } });
+
+        // ── Send order confirmation email (fire-and-forget) ──
+        // We look up the buyer's email and the order items from the DB so the
+        // email reflects exactly what was stored — not the client's cart state.
+        try {
+            const buyer = await User.findById(req.user._id).select('email name');
+            const { rows: itemRows } = await pool.query(
+                'SELECT name, price FROM order_items WHERE order_id = $1',
+                [pgOrderId]
+            );
+            if (buyer) {
+                sendOrderConfirmation({
+                    to: buyer.email,
+                    name: buyer.name,
+                    orderId: pgOrderId,
+                    items: itemRows,
+                    total: dbOrder.total_price,
+                });
+            }
+        } catch (emailErr) {
+            // Email errors must never affect the payment response.
+            console.error('[EMAIL] Order confirmation lookup failed:', emailErr.message);
+        }
+
         // ── Never send raw PayPal capture data to the client ──
         return res.json({ message: 'Payment successful.' });
 
@@ -394,6 +420,22 @@ export const createFreeOrder = asyncHandler(async (req, res) => {
 
         // Clear the buyer's cart in MongoDB now that the order is recorded.
         await Cart.findOneAndUpdate({ user: req.user._id }, { $set: { items: [] } });
+
+        // ── Send order confirmation email (fire-and-forget) ──
+        try {
+            const buyer = await User.findById(req.user._id).select('email name');
+            if (buyer) {
+                sendOrderConfirmation({
+                    to: buyer.email,
+                    name: buyer.name,
+                    orderId: newOrder.id,
+                    items: validItems.map(i => ({ name: i.product.name, price: 0 })),
+                    total: 0,
+                });
+            }
+        } catch (emailErr) {
+            console.error('[EMAIL] Free order confirmation failed:', emailErr.message);
+        }
 
         return res.status(201).json({ orderId: newOrder.id, message: 'Items added to your library.' });
     } catch (error) {

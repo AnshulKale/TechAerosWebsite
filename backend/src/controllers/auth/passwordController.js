@@ -2,6 +2,7 @@ import asyncHandler from 'express-async-handler';
 import crypto from 'crypto';
 import User from '../../models/userModel.js';
 import { validatePassword } from './sessionController.js';
+import { sendPasswordResetEmail } from '../../utils/emailUtils.js';
 
 /** 1. Forgot Password -
  * !Route: POST /api/auth/forgot-password
@@ -22,9 +23,12 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     user.passwordResetExpires = Date.now() + 60 * 60 * 1000;
     await user.save({ validateBeforeSave: false });
 
-    // TODO: replace hardcoded localhost with process.env.FRONTEND_URL before deploying.
-    const resetURL = `http://localhost:3000/reset-password/${resetToken}`;
-    // TODO: actually send the reset email via utils/sendEmail.js (currently commented out).
+    const resetURL = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
+
+    // Fire-and-forget — sendPasswordResetEmail swallows its own errors so a
+    // Gmail hiccup never breaks this endpoint. The token is already saved to
+    // the DB; if the email fails the user can just request another one.
+    sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl: resetURL });
 
     res.status(200).json({ status: 'success', message: 'Token sent to email!' });
   } catch (err) {
