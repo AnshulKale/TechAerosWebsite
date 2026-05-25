@@ -26,7 +26,7 @@ const sendEmail = async (options) => {
 
     // 2. Define the email options
     const mailOptions = {
-        from: 'TechAeros Support <support@techaeros.com>',
+        from: 'TechAeros Support <support@techaeros.online>',
         to: options.email,
         subject: options.subject,
         html: options.message,

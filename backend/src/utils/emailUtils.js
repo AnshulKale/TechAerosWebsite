@@ -5,7 +5,7 @@ import { Resend } from 'resend';
 // regardless of SMTP port restrictions. One shared instance for the process.
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-// The verified "from" address configured in Resend (e.g. noreply@techaeros.com).
+// The verified "from" address configured in Resend (e.g. noreply@techaeros.online).
 // Set this as RESEND_FROM in your environment variables.
 const FROM = process.env.RESEND_FROM || 'TechAeros <onboarding@resend.dev>';
 

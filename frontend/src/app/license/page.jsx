@@ -160,7 +160,7 @@ export default function LicensePage() {
           If your use case isn't covered by the tiers above, get in touch and we'll work something out.
         </p>
         <a
-          href="mailto:support@techaeros.com"
+          href="mailto:support@techaeros.online"
           className="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground px-5 py-2 text-sm font-medium hover:opacity-90 transition-opacity"
         >
           Contact Us
@@ -173,7 +173,7 @@ export default function LicensePage() {
           given product is the one displayed on the product listing at time of purchase. TechAeros reserves the
           right to update these terms; existing purchases retain the license terms in effect at time of purchase.
           For questions, contact{' '}
-          <a href="mailto:support@techaeros.com" className="text-primary hover:underline">support@techaeros.com</a>.
+          <a href="mailto:support@techaeros.online" className="text-primary hover:underline">support@techaeros.online</a>.
         </p>
       </div>
     </div>
