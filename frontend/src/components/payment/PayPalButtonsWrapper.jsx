@@ -53,6 +53,7 @@ export default function PayPalButtonsWrapper() {
 
       toast.success("Payment successful! Your order has been placed.");
       clearCart();
+      sessionStorage.removeItem('purchases_cache');
       router.push('/purchases');
 
     } catch (error) {
@@ -84,6 +85,7 @@ export default function PayPalButtonsWrapper() {
       await api.post('/orders/free');
       toast.success("Items added to your library!");
       clearCart();
+      sessionStorage.removeItem('purchases_cache');
       router.push('/purchases');
     } catch (error) {
       const msg = error.response?.data?.message || "Could not complete checkout. Please try again.";
