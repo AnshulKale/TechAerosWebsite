@@ -8,48 +8,98 @@ const licenses = [
     name: 'Personal License',
     badge: 'Included with every purchase',
     badgeColor: 'bg-blue-500/10 text-blue-400 border border-blue-500/20',
+    description:
+      'For individual creators using assets in their own personal or hobby projects. No revenue generation or client work.',
     allowed: [
-      'Use the asset in your own Roblox games and personal projects',
-      'Modify the asset for your own use',
-      'Use in unlimited personal projects',
+      'Use in your own personal Roblox games and hobby projects',
+      'Modify and adapt the asset for personal use',
+      'Use across unlimited personal projects you own',
+      'Use in unmonetised games (no GamePasses, no DevProducts)',
     ],
     notAllowed: [
-      'Resell or redistribute the asset as a standalone file',
-      'Include in a commercial asset pack sold to others',
+      'Use in games that generate any revenue (GamePasses, DevProducts, UGC)',
+      'Use in work created for a client or employer',
+      'Resell, redistribute, or share the raw files with anyone',
+      'Include in any asset pack or bundle sold to others',
       'Claim authorship of the original asset',
-      'Share the raw files with third parties',
     ],
   },
   {
     name: 'Commercial License',
     badge: 'Available on select products',
     badgeColor: 'bg-amber-500/10 text-amber-400 border border-amber-500/20',
+    description:
+      'For creators whose games or projects generate revenue. Covers a single project or game owned by you.',
     allowed: [
       'Everything in the Personal License',
-      'Use in commercial Roblox games that generate revenue (GamePass, DevProducts)',
-      'Use in client work / games built for others',
-      'Use in games with paying players',
+      'Use in monetised Roblox games (GamePasses, DevProducts, UGC items)',
+      'Use in games with a paid entry or subscription',
+      'One end product — the game or project you are building',
     ],
     notAllowed: [
+      'Use in more than one commercial project (buy a license per project)',
+      'Use in work built for a client or third party',
       'Resell or redistribute the raw asset files',
-      'Include the raw files in an asset pack sold to others',
+      'Include the raw files in any asset pack or toolkit sold to others',
       'Transfer the license to another person or entity',
       'Claim authorship of the original asset',
     ],
   },
   {
-    name: 'Extended License',
+    name: 'Client / Freelance License',
     badge: 'Available on select products',
-    badgeColor: 'bg-purple-500/10 text-purple-400 border border-purple-500/20',
+    badgeColor: 'bg-green-500/10 text-green-400 border border-green-500/20',
+    description:
+      'For freelancers and studios building games or projects on behalf of a paying client. The license covers one delivered project.',
     allowed: [
       'Everything in the Commercial License',
-      'Use across multiple studios or organisations',
-      'Include modified versions in commercial toolkits (final product only, not raw files)',
-      'Use in non-Roblox commercial projects',
+      'Use in a single project created for a paying client',
+      'Deliver the final game or application to your client',
+      'Client may use the delivered product without purchasing a separate license',
     ],
     notAllowed: [
-      'Resell or redistribute the original, unmodified raw files',
-      'Re-license the asset to others',
+      'Deliver the raw asset files directly to the client',
+      'Reuse the asset in a second client project without a second license',
+      'Sub-license or transfer the license to the client',
+      'Resell or redistribute the raw files',
+      'Claim authorship of the original asset',
+    ],
+  },
+  {
+    name: 'Multi-Project License',
+    badge: 'Available on select products',
+    badgeColor: 'bg-violet-500/10 text-violet-400 border border-violet-500/20',
+    description:
+      'For prolific developers who want to use an asset across multiple commercial projects without buying per-project.',
+    allowed: [
+      'Everything in the Commercial License',
+      'Use across unlimited games and projects you own',
+      'Use in non-Roblox commercial game projects',
+      'Use in SaaS tools or applications you develop and sell',
+    ],
+    notAllowed: [
+      'Share the license or raw files with other developers or studios',
+      'Use in projects owned or co-owned by another entity',
+      'Include raw files in any redistributable asset pack',
+      'Claim authorship of the original asset',
+    ],
+  },
+  {
+    name: 'Extended / Studio License',
+    badge: 'Available on select products',
+    badgeColor: 'bg-purple-500/10 text-purple-400 border border-purple-500/20',
+    description:
+      'For professional studios and teams. Multiple developers within one organisation can use the asset. The widest coverage short of an exclusive deal.',
+    allowed: [
+      'Everything in the Multi-Project License',
+      'Use by multiple developers within a single studio or organisation',
+      'Include a modified version in a commercial toolkit (compiled/embedded only — not raw files)',
+      'Use in physical products such as merchandise or printed artwork in limited quantities',
+    ],
+    notAllowed: [
+      'Distribute or sell the original, unmodified raw files',
+      'Re-license, sub-license, or resell the license to another studio',
+      'Use by developers outside your organisation without purchasing their own license',
       'Claim authorship of the original asset',
     ],
   },
@@ -68,12 +118,13 @@ export default function LicensePage() {
       <div className="space-y-8">
         {licenses.map((license) => (
           <div key={license.name} className="rounded-xl border bg-card p-6 md:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-3">
               <h2 className="text-2xl font-bold">{license.name}</h2>
               <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium w-fit ${license.badgeColor}`}>
                 {license.badge}
               </span>
             </div>
+            <p className="text-sm text-muted-foreground mb-6 leading-relaxed">{license.description}</p>
 
             <div className="grid md:grid-cols-2 gap-6">
               <div>

@@ -38,25 +38,41 @@ export default function NotificationBell() {
   }, [isAuthenticated]);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+
     fetchNotifications();
-    
-    // Set up polling interval
-    const interval = setInterval(fetchNotifications, 60000); // Poll every minute
-    
-    // Add event listener for immediate updates when reports are submitted
-    const handleNotificationsUpdate = () => {
-      console.log('Notifications update event received');
-      fetchNotifications();
+
+    // Use a plain object as a ref so the visibilitychange handler always
+    // sees the current interval ID, not a stale closure copy.
+    const intervalRef = { current: null };
+
+    const start = () => {
+      intervalRef.current = setInterval(fetchNotifications, 5 * 60 * 1000); // 5 min
     };
-    
-    window.addEventListener('notificationsUpdated', handleNotificationsUpdate);
-    
-    // Cleanup function
+
+    // Pause polling while the tab is hidden — no point burning requests
+    // the user won't see. Resume (and immediately refresh) when they return.
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchNotifications();
+        start();
+      } else {
+        clearInterval(intervalRef.current);
+      }
+    };
+
+    const handleExternalUpdate = () => fetchNotifications();
+
+    start();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('notificationsUpdated', handleExternalUpdate);
+
     return () => {
-      clearInterval(interval);
-      window.removeEventListener('notificationsUpdated', handleNotificationsUpdate);
+      clearInterval(intervalRef.current);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('notificationsUpdated', handleExternalUpdate);
     };
-  }, [fetchNotifications]);
+  }, [fetchNotifications, isAuthenticated]);
 
   const handleMarkAsRead = async (id) => {
     // Optimistically update UI
