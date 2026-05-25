@@ -16,8 +16,6 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-export const metadata = { title: 'Obfuscator | TechAeros' };
-
 // Visual metadata per package — prices / credits come from the server
 const PKG_META = {
   basic_5: {
