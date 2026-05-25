@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, ShoppingCart, Upload, LayoutDashboard   } from 'lucide-react';
+import { Search, ShoppingCart, Upload, LayoutDashboard, Code2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import api from '@/lib/api'; 
@@ -160,6 +160,12 @@ export default function Header() {
             <div className="w-[88px] h-8" /> // placeholder — prevents login↔avatar flicker
           ) : isAuthenticated ? (
             <>
+              <Button variant="ghost" size="icon" asChild title="Obfuscator">
+                <Link href="/obfuscator">
+                  <Code2 className="h-5 w-5" />
+                </Link>
+              </Button>
+
               <Button variant="ghost" size="icon" asChild>
                 <Link href="/dashboard/">
                   <LayoutDashboard  className="h-5 w-5" />
