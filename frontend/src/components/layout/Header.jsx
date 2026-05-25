@@ -160,11 +160,13 @@ export default function Header() {
             <div className="w-[88px] h-8" /> // placeholder — prevents login↔avatar flicker
           ) : isAuthenticated ? (
             <>
-              <Button variant="ghost" size="icon" asChild title="Obfuscator">
-                <Link href="/obfuscator">
-                  <Code2 className="h-5 w-5" />
-                </Link>
-              </Button>
+              <Link
+                href="/obfuscator"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold tracking-wide bg-gradient-to-r from-violet-500/20 to-cyan-500/20 border border-violet-500/40 text-violet-300 hover:text-white hover:border-violet-400/70 hover:from-violet-500/30 hover:to-cyan-500/30 transition-all duration-200 shadow-sm shadow-violet-900/40"
+              >
+                <Code2 className="h-3.5 w-3.5 shrink-0" />
+                Obfuscator
+              </Link>
 
               <Button variant="ghost" size="icon" asChild>
                 <Link href="/dashboard/">

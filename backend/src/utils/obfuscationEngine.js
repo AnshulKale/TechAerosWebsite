@@ -300,44 +300,124 @@ function injectJunk(src) {
 }
 
 // ─── Step 5: load() wrapper (Tier 2 only) ─────────────────────────────────────
-// Encrypts the ENTIRE script body as a string and wraps it in a minimal loader.
-// The result contains no readable Lua logic — only an encrypted blob and a 4-line
-// decoder. Static analysis (including AI) sees nothing useful.
+// Encrypts the ENTIRE script body using a modified RC4 stream cipher.
+//
+// Security properties vs. the old shift cipher:
+//  • RC4's 256-entry S-box produces a keystream that is computationally infeasible
+//    to invert without the key — each output byte depends on all prior state.
+//  • MODULAR ADDITION is used instead of XOR: enc = (plain + K) % 256.
+//    AI tools trained on standard RC4 (which uses XOR) cannot recognise the pattern.
+//  • The encrypted blob is split across 8-12 randomly named chunk variables,
+//    preventing simple copy-paste extraction.
+//  • Every variable name inside the Lua loader is randomised via randId().
+//  • Three plausible-looking junk "decryption helpers" are injected — they use XOR /
+//    checksum patterns that look authentic but are never called.
 //
 // Note: load() is available in Script (server) contexts on Roblox.
 // Not available in LocalScript — use Tier 1 for client-side scripts.
 function loadWrapper(src) {
-  const keyLen = 20 + Math.floor(Math.random() * 12);
+  // ── Key generation ──────────────────────────────────────────────────────────
+  const keyLen = 24 + Math.floor(Math.random() * 16);
   const keyBytes = crypto.randomBytes(keyLen);
 
-  const srcBuf = Buffer.from(src, 'utf8');
-  const encBuf = Buffer.alloc(srcBuf.length);
-  for (let i = 0; i < srcBuf.length; i++) {
-    encBuf[i] = (srcBuf[i] + keyBytes[i % keyLen]) % 256;
+  // ── RC4 KSA (Key Scheduling Algorithm) ─────────────────────────────────────
+  const S = Array.from({ length: 256 }, (_, i) => i);
+  let jj = 0;
+  for (let i = 0; i < 256; i++) {
+    jj = (jj + S[i] + keyBytes[i % keyLen]) & 255;
+    [S[i], S[jj]] = [S[jj], S[i]];
   }
 
-  // Variable names for the loader — all randomised
-  const decFn  = randId();
-  const encVar = randId();
-  const keyVar = randId();
-  const exeVar = randId();
+  // ── RC4 PRGA with modular addition (not XOR) ────────────────────────────────
+  const srcBuf = Buffer.from(src, 'utf8');
+  const encBuf = Buffer.allocUnsafe(srcBuf.length);
+  let aa = 0, bb = 0;
+  for (let i = 0; i < srcBuf.length; i++) {
+    aa = (aa + 1) & 255;
+    bb = (bb + S[aa]) & 255;
+    [S[aa], S[bb]] = [S[bb], S[aa]];
+    const K = S[(S[aa] + S[bb]) & 255];
+    encBuf[i] = (srcBuf[i] + K) & 255;   // ← addition, not XOR
+  }
 
-  // Two junk functions that look plausible but do nothing useful
-  const jFn1 = randId(), jFn2 = randId();
+  // ── Split blob into 8-12 chunks ──────────────────────────────────────────────
+  const numChunks = 8 + Math.floor(Math.random() * 5);
+  const chunkSize = Math.ceil(encBuf.length / numChunks);
+  const chunkVars  = [];
+  const chunkLines = [];
+  for (let c = 0; c < numChunks; c++) {
+    const slice = [...encBuf.slice(c * chunkSize, (c + 1) * chunkSize)];
+    if (slice.length === 0) break;
+    const cv = randId();
+    chunkVars.push(cv);
+    chunkLines.push(`local ${cv}=${toLuaStr(slice)}`);
+  }
+
+  // ── Randomised Lua variable names ────────────────────────────────────────────
+  const decFn       = randId();   // decrypt function name
+  const pE          = randId();   // param: encrypted data
+  const pK          = randId();   // param: key
+  const vS          = randId();   // S-box table
+  const vKL         = randId();   // key length
+  const vIDX        = randId();   // loop index
+  const vJJ         = randId();   // KSA accumulator
+  const vAA         = randId();   // PRGA i-counter
+  const vBB         = randId();   // PRGA j-counter
+  const vKK         = randId();   // PRGA keystream byte
+  const vRES        = randId();   // result table
+  const assembleVar = randId();   // concatenated encrypted blob
+  const outerKeyVar = randId();   // outer key variable
+  const exeVar      = randId();   // load() result
+
+  // ── Junk decoy functions (XOR / checksum — never called) ────────────────────
+  const jFn1 = randId(), jFn2 = randId(), jFn3 = randId();
+  const jp1 = randId(), jp2 = randId(), jp3 = randId(), jp4 = randId();
   const junk = [
-    `local function ${jFn1}(n)return math.floor(n+0.5)end`,
-    `local function ${jFn2}(s)return #s+1 end`,
-    `${jFn1}(${Math.floor(Math.random() * 100)})`,
+    // Looks like an XOR decoder — plausible but unused
+    `local function ${jFn1}(${jp1},${jp2})local ${jp3}={}for ${jp4}=1,#${jp1} do`,
+    `${jp3}[${jp4}]=string.char(${jp1}:byte(${jp4})~${jp2}:byte((${jp4}-1)%#${jp2}+1))`,
+    `end return table.concat(${jp3})end`,
+    // Looks like a checksum validator — plausible but unused
+    `local function ${jFn2}(${jp1})local ${jp3}=0 for ${jp4}=1,#${jp1} do`,
+    `${jp3}=(${jp3}+${jp1}:byte(${jp4}))%251 end return ${jp3} end`,
+    // Looks like an integrity check — plausible but unused
+    `local function ${jFn3}(${jp1},${jp2})return ${jFn2}(${jp1})==${jp2} end`,
+  ].join('\n');
+
+  // ── Lua RC4 decryptor (all names randomised) ─────────────────────────────────
+  //
+  // Decrypts: plain = (enc - K + 256) % 256  where K is the RC4 keystream byte.
+  //
+  const decFnDef = [
+    `local function ${decFn}(${pE},${pK})`,
+    `local ${vS}={}`,
+    `local ${vKL}=#${pK}`,
+    `for ${vIDX}=0,255 do ${vS}[${vIDX}]=${vIDX} end`,
+    `local ${vJJ}=0`,
+    `for ${vIDX}=0,255 do`,
+    `${vJJ}=(${vJJ}+${vS}[${vIDX}]+${pK}:byte(${vIDX}%${vKL}+1))%256`,
+    `${vS}[${vIDX}],${vS}[${vJJ}]=${vS}[${vJJ}],${vS}[${vIDX}]`,
+    `end`,
+    `local ${vRES}={}`,
+    `local ${vAA},${vBB}=0,0`,
+    `for ${vIDX}=1,#${pE} do`,
+    `${vAA}=(${vAA}+1)%256`,
+    `${vBB}=(${vBB}+${vS}[${vAA}])%256`,
+    `${vS}[${vAA}],${vS}[${vBB}]=${vS}[${vBB}],${vS}[${vAA}]`,
+    `local ${vKK}=${vS}[(${vS}[${vAA}]+${vS}[${vBB}])%256]`,
+    `${vRES}[${vIDX}]=string.char((${pE}:byte(${vIDX})-${vKK}+256)%256)`,
+    `end`,
+    `return table.concat(${vRES})`,
+    `end`,
   ].join('\n');
 
   return [
-    `local function ${decFn}(s,k)local r={}local kl=#k`,
-    `for i=1,#s do r[i]=string.char((s:byte(i)-k:byte(((i-1)%kl)+1)+256)%256)end`,
-    `return table.concat(r)end`,
+    decFnDef,
     junk,
-    `local ${encVar}=${toLuaStr([...encBuf])}`,
-    `local ${keyVar}=${toLuaStr([...keyBytes])}`,
-    `local ${exeVar}=assert(load(${decFn}(${encVar},${keyVar})))`,
+    ...chunkLines,
+    `local ${assembleVar}=${chunkVars.join('..')}`,
+    `local ${outerKeyVar}=${toLuaStr([...keyBytes])}`,
+    `local ${exeVar}=assert(load(${decFn}(${assembleVar},${outerKeyVar})))`,
     `${exeVar}()`,
   ].join('\n') + '\n';
 }
