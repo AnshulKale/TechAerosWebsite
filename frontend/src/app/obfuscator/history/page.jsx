@@ -6,21 +6,17 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { Download, Loader2, ArrowLeft, Zap, Shield, Clock, AlertTriangle } from 'lucide-react';
+import { Download, Loader2, ArrowLeft, Zap, Clock, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-function TierBadge({ tier }) {
-  return tier === 'tier1' ? (
+function TierBadge() {
+  return (
     <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 text-xs font-medium">
-      <Zap className="h-3 w-3" /> Tier 1
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/10 text-violet-400 border border-violet-500/20 px-2 py-0.5 text-xs font-medium">
-      <Shield className="h-3 w-3" /> Tier 2
+      <Zap className="h-3 w-3" /> Protected
     </span>
   );
 }
@@ -142,7 +138,7 @@ export default function ObfuscatorHistoryPage() {
                     </TableCell>
 
                     {/* Tier badge */}
-                    <TableCell><TierBadge tier={job.tier} /></TableCell>
+                    <TableCell><TierBadge /></TableCell>
 
                     {/* Date */}
                     <TableCell className="text-sm text-muted-foreground whitespace-nowrap">

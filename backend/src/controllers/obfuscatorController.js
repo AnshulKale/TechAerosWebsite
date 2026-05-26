@@ -16,9 +16,7 @@ const R2_BUCKET = process.env.R2_BUCKET_NAME;
 
 // All packages are defined server-side only — never trust client-sent prices.
 const PACKAGES = {
-  basic_5:  { tier1: 5, tier2: 0, price: '4.00',  label: 'Basic Pack (5 × Tier 1)' },
-  pro_5:    { tier1: 0, tier2: 5, price: '9.00',  label: 'Pro Pack (5 × Tier 2)' },
-  bundle:   { tier1: 5, tier2: 5, price: '15.00', label: 'Bundle (5 × Tier 1 + 5 × Tier 2)' },
+  standard_10: { tier1: 10, tier2: 0, price: '2.00', label: 'Obfuscation Pack (10 uses)' },
 };
 
 // Multer: accept only .lua / .luau files up to 200 KB, store in memory
