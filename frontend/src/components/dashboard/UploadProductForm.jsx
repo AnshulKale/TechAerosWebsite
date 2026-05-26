@@ -30,7 +30,8 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
     const [subCategories, setSubCategories] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState('');
     const [selectedSubCategory, setSelectedSubCategory] = useState('');
-    const [selectedLicense, setSelectedLicense] = useState('');
+    const [selectedLicenseTier, setSelectedLicenseTier] = useState('standard');
+    const [customLicenseText, setCustomLicenseText] = useState('');
     const [technicalFields, setTechnicalFields] = useState([]);
     const [attributes, setAttributes] = useState({});
     const [price, setPrice] = useState(0);
@@ -44,7 +45,6 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
     const [youtubeInput, setYoutubeInput] = useState('');
     const [error, setError] = useState(null);
     const [formLoading, setFormLoading] = useState(false);
-    const [licenses, setLicenses] = useState([]);
 
     useEffect(() => {
         setMainCategories(categories.filter(cat => !cat.parent));
@@ -59,17 +59,13 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
     }, [imageFiles]);
     
 
-    useEffect(() => {
-        const fetchLicenses = async () => {
-            try {
-            const { data } = await api.get('/licenses');
-            setLicenses(data);
-            } catch (error) {
-            console.error("Failed to fetch licenses", error);
-            }
-        };
-        fetchLicenses();
-    }, []);
+    // Platform license tiers — hardcoded, no API call needed.
+    const LICENSE_TIERS = [
+        { key: 'standard',   name: 'Standard License',   description: 'Use in any number of your own Roblox games and projects, including monetised ones. No client work or resellable template use.' },
+        { key: 'commercial', name: 'Commercial License',  description: 'Everything in Standard, plus the right to use the asset in games built for paying clients.' },
+        { key: 'developer',  name: 'Developer License',   description: 'Everything in Commercial, plus the right to include the asset in sellable game templates or starter packs.' },
+        { key: 'custom',     name: 'Custom License',      description: 'Write your own license terms. Buyers will see your text on their purchase receipt.' },
+    ];
 
     // --- THIS IS THE NEW LOGIC ---
     useEffect(() => {
@@ -143,11 +139,6 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
         }
     }, [selectedSubCategory, subCategories]);
 
-    const handleInputChange = (field, value) => {
-        if (field === 'license') {
-            setSelectedLicense(value);
-        }
-    };
     const handleAttributeChange = (fieldName, value) => {
         setAttributes(prev => ({ ...prev, [fieldName]: value }));
     };
@@ -157,7 +148,8 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
         setFormLoading(true);
         setError(null);
         try {
-            const draftResponse = await api.post('/products', { name: productName, category: selectedCategory, storeId: store._id, license: selectedLicense });
+            const licensePayload = { tier: selectedLicenseTier, customText: selectedLicenseTier === 'custom' ? customLicenseText : '' };
+            const draftResponse = await api.post('/products', { name: productName, category: selectedCategory, storeId: store._id, license: licensePayload });
             const product = draftResponse.data;
             const uploadedImagePaths = [];
             for (const img of imageFiles) {
@@ -175,7 +167,7 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
             const resolvedThumbnailUrl = uploadedImagePaths[thumbnailIndex] ?? uploadedImagePaths[0] ?? null;
 
             const finalProductData = {
-                description, attributes, price: isFree ? 0 : price * 100, tags, license: selectedLicense, images: uploadedImagePaths, productFiles: uploadedProductFiles, status: 'Published', subCategory: selectedSubCategory || null, thumbnailUrl: resolvedThumbnailUrl, youtubeUrls,
+                description, attributes, price: isFree ? 0 : price * 100, tags, license: licensePayload, images: uploadedImagePaths, productFiles: uploadedProductFiles, status: 'Published', subCategory: selectedSubCategory || null, thumbnailUrl: resolvedThumbnailUrl, youtubeUrls,
             };
             await api.patch(`/products/${product._id}`, finalProductData);
             onUploadSuccess();
@@ -411,29 +403,44 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
                     )}
                     </div>
                     <div className="space-y-2">
-                    <Label>License</Label>
-                    <Select onValueChange={(value) => handleInputChange('license', value)} value={selectedLicense}>
+                    <div className="flex items-center justify-between">
+                        <Label>License</Label>
+                        <a href="/license" target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">View license details →</a>
+                    </div>
+                    <Select onValueChange={setSelectedLicenseTier} value={selectedLicenseTier}>
                         <SelectTrigger>
                         <SelectValue placeholder="Select a license" />
                         </SelectTrigger>
                         <SelectContent>
-                        {licenses.map(license => (
-                            <SelectItem key={license._id} value={license._id}>
-                                {license.name}
-                            </SelectItem>
+                        {LICENSE_TIERS.map(tier => (
+                            <SelectItem key={tier.key} value={tier.key}>{tier.name}</SelectItem>
                         ))}
                         </SelectContent>
                     </Select>
-                    {/* Show description + URL of the selected license below the dropdown */}
-                    {selectedLicense && (() => {
-                        const lic = licenses.find(l => l._id === selectedLicense);
-                        return lic ? (
-                            <div className="rounded-md border p-3 text-sm text-muted-foreground space-y-1">
-                                <p>{lic.description}</p>
-                                {lic.url && <a href={lic.url} target="_blank" rel="noopener noreferrer" className="text-primary underline text-xs">Read full license →</a>}
+                    {/* Description of the selected tier */}
+                    {selectedLicenseTier && (() => {
+                        const tier = LICENSE_TIERS.find(t => t.key === selectedLicenseTier);
+                        return tier && tier.key !== 'custom' ? (
+                            <div className="rounded-md border p-3 text-sm text-muted-foreground">
+                                <p>{tier.description}</p>
                             </div>
                         ) : null;
                     })()}
+                    {/* Custom license textarea — only shown when 'custom' is selected */}
+                    {selectedLicenseTier === 'custom' && (
+                        <div className="space-y-2">
+                            <p className="text-sm text-muted-foreground">
+                                Write your own license terms below. This text will be attached to every purchase of this product so buyers always have a record of what they agreed to.
+                            </p>
+                            <Textarea
+                                placeholder="e.g. You may use this asset in any Roblox game you own. Redistribution of the raw files is not permitted..."
+                                value={customLicenseText}
+                                onChange={(e) => setCustomLicenseText(e.target.value)}
+                                rows={6}
+                                className="font-mono text-sm"
+                            />
+                        </div>
+                    )}
                     </div>
                 </section>
                 {error && (

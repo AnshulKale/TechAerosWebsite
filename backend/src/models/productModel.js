@@ -11,10 +11,18 @@ const productSchema = new mongoose.Schema({
     ref: 'Store',
     required: true
   },
+  // License is now an embedded subdocument, not an ObjectId ref.
+  // tier: one of the platform tiers, or 'custom' if the seller wrote their own.
+  // customText: only populated when tier === 'custom'.
+  // Old documents that stored a raw ObjectId string here will read fine — the
+  // edit page falls back to 'standard' when tier is absent.
   license: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'License',
-    required: true,
+    tier: {
+      type: String,
+      enum: ['standard', 'commercial', 'developer', 'custom'],
+      default: 'standard',
+    },
+    customText: { type: String, default: '' },
   },
 
   category: {

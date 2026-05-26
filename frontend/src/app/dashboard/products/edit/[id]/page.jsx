@@ -45,7 +45,8 @@ export default function EditProductPage() {
   const [subCategories, setSubCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedSubCategory, setSelectedSubCategory] = useState('');
-  const [selectedLicense, setSelectedLicense] = useState('');
+  const [selectedLicenseTier, setSelectedLicenseTier] = useState('standard');
+  const [customLicenseText, setCustomLicenseText] = useState('');
   const [technicalFields, setTechnicalFields] = useState([]);
   const [attributes, setAttributes] = useState({});
   const [price, setPrice] = useState(0);
@@ -60,7 +61,6 @@ export default function EditProductPage() {
   const [existingProductFiles, setExisitngProductFiles] = useState([]);
   const [selectedThumbnailUrl, setSelectedThumbnailUrl] = useState('');
   const [status, setStatus] = useState('Unpublished');
-  const [licenses, setLicenses] = useState([]);
   const router = useRouter();
   const params = useParams();
   const { id: productId } = params;
@@ -108,7 +108,11 @@ export default function EditProductPage() {
         setTags(productData.tags || []);
         setIsFree(productData.price === 0);
         setPrice(productData.price > 0 ? productData.price / 100 : 0);
-        setSelectedLicense(productData.license || '');
+        // license is now an embedded object { tier, customText }.
+        // Old products that stored an ObjectId string will have license?.tier === undefined,
+        // so we fall back to 'standard'.
+        setSelectedLicenseTier(productData.license?.tier || 'standard');
+        setCustomLicenseText(productData.license?.customText || '');
         setAttributes(productData.attributes || {});
         setYoutubeUrls(productData.youtubeUrls || []);
       } catch (err) {
@@ -121,18 +125,13 @@ export default function EditProductPage() {
     fetchData();
   }, [productId]);
 
-  // Fetch license options from the API (same list as the upload form)
-  useEffect(() => {
-    const fetchLicenses = async () => {
-      try {
-        const { data } = await api.get('/licenses');
-        setLicenses(data);
-      } catch (err) {
-        console.error('Failed to fetch licenses', err);
-      }
-    };
-    fetchLicenses();
-  }, []);
+  // Platform license tiers — hardcoded, no API call needed.
+  const LICENSE_TIERS = [
+    { key: 'standard',   name: 'Standard License',   description: 'Use in any number of your own Roblox games and projects, including monetised ones. No client work or resellable template use.' },
+    { key: 'commercial', name: 'Commercial License',  description: 'Everything in Standard, plus the right to use the asset in games built for paying clients.' },
+    { key: 'developer',  name: 'Developer License',   description: 'Everything in Commercial, plus the right to include the asset in sellable game templates or starter packs.' },
+    { key: 'custom',     name: 'Custom License',      description: 'Write your own license terms. Buyers will see your text on their purchase receipt.' },
+  ];
 
   // --- ALL HANDLER FUNCTIONS ARE NOW FILLED IN ---
   const handleAddYouTube = () => {
@@ -248,7 +247,7 @@ export default function EditProductPage() {
         attributes,
         price: isFree ? 0 : price * 100,
         tags,
-        license: selectedLicense,
+        license: { tier: selectedLicenseTier, customText: selectedLicenseTier === 'custom' ? customLicenseText : '' },
         thumbnailUrl: selectedThumbnailUrl || undefined,
         status,
         youtubeUrls,
@@ -478,25 +477,43 @@ export default function EditProductPage() {
                <h3 className="text-lg font-semibold border-b pb-2">Pricing & Discovery</h3>
                <div className="grid gap-2"><Label htmlFor="tags">Tags</Label><Input id="tags" placeholder="Type a tag and press Enter..." value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={handleTagKeyDown} /><div className="flex flex-wrap gap-2 mt-2">{tags.map((tag, index) => (<div key={index} className="flex items-center bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm"><span>{tag}</span><button type="button" onClick={() => removeTag(tag)} className="ml-2 text-muted-foreground hover:text-foreground">&times;</button></div>))}</div></div>
                <div className="grid gap-6 sm:grid-cols-2 items-start"><div><Label>Price</Label><RadioGroup value={isFree ? 'free' : 'paid'} className="mt-2" onValueChange={val => setIsFree(val === 'free')}><div className="flex items-center space-x-2"><RadioGroupItem value="paid" id="paid" /><Label htmlFor="paid">Paid</Label></div><div className="flex items-center space-x-2"><RadioGroupItem value="free" id="free" /><Label htmlFor="free">Free</Label></div></RadioGroup></div>{!isFree && (<div><Label htmlFor="price-amount">Amount (USD)</Label><Input id="price-amount" type="number" step="0.01" placeholder="29.99" value={price} onChange={e => setPrice(parseFloat(e.target.value) || 0)} /></div>)}</div>
-               <div className="grid gap-2">
-                 <Label>License</Label>
-                 <Select required value={selectedLicense} onValueChange={setSelectedLicense}>
+               <div className="space-y-2">
+                 <div className="flex items-center justify-between">
+                   <Label>License</Label>
+                   <a href="/license" target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">View license details →</a>
+                 </div>
+                 <Select value={selectedLicenseTier} onValueChange={setSelectedLicenseTier}>
                    <SelectTrigger><SelectValue placeholder="Select a license..." /></SelectTrigger>
                    <SelectContent>
-                     {licenses.map(license => (
-                       <SelectItem key={license._id} value={license._id}>{license.name}</SelectItem>
+                     {LICENSE_TIERS.map(tier => (
+                       <SelectItem key={tier.key} value={tier.key}>{tier.name}</SelectItem>
                      ))}
                    </SelectContent>
                  </Select>
-                 {selectedLicense && (() => {
-                   const lic = licenses.find(l => l._id === selectedLicense);
-                   return lic ? (
-                     <div className="rounded-md border p-3 text-sm text-muted-foreground space-y-1">
-                       <p>{lic.description}</p>
-                       {lic.url && <a href={lic.url} target="_blank" rel="noopener noreferrer" className="text-primary underline text-xs">Read full license →</a>}
+                 {/* Description of the selected tier */}
+                 {selectedLicenseTier && (() => {
+                   const tier = LICENSE_TIERS.find(t => t.key === selectedLicenseTier);
+                   return tier && tier.key !== 'custom' ? (
+                     <div className="rounded-md border p-3 text-sm text-muted-foreground">
+                       <p>{tier.description}</p>
                      </div>
                    ) : null;
                  })()}
+                 {/* Custom license textarea */}
+                 {selectedLicenseTier === 'custom' && (
+                   <div className="space-y-2">
+                     <p className="text-sm text-muted-foreground">
+                       Write your own license terms below. This text will be attached to every purchase of this product so buyers always have a record of what they agreed to.
+                     </p>
+                     <Textarea
+                       placeholder="e.g. You may use this asset in any Roblox game you own. Redistribution of the raw files is not permitted..."
+                       value={customLicenseText}
+                       onChange={(e) => setCustomLicenseText(e.target.value)}
+                       rows={6}
+                       className="font-mono text-sm"
+                     />
+                   </div>
+                 )}
                </div>
             </section>
             

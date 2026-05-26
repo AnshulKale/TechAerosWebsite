@@ -14,7 +14,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { assetUrl } from '@/lib/assetUrl';
-import { Download, Loader2, ShoppingBag, ExternalLink } from 'lucide-react';
+import { Download, Loader2, ShoppingBag, ExternalLink, FileText, ChevronDown } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 // ─── Status badge ──────────────────────────────────────────────────────────────
 const STATUS = {
@@ -32,6 +33,48 @@ function StatusBadge({ status }) {
   );
 }
 
+// ─── License badge ─────────────────────────────────────────────────────────────
+const LICENSE_META = {
+  standard:   { label: 'Standard',   className: 'bg-sky-500/10 text-sky-400 border border-sky-500/20' },
+  commercial: { label: 'Commercial', className: 'bg-amber-500/10 text-amber-400 border border-amber-500/20' },
+  developer:  { label: 'Developer',  className: 'bg-violet-500/10 text-violet-400 border border-violet-500/20' },
+  custom:     { label: 'Custom',     className: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' },
+};
+
+function LicenseBadge({ licenseType, licenseCustomText }) {
+  const meta = LICENSE_META[licenseType] || LICENSE_META.standard;
+  const isCustom = licenseType === 'custom' && licenseCustomText;
+
+  if (isCustom) {
+    return (
+      <Popover>
+        <PopoverTrigger asChild>
+          <button className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold cursor-pointer hover:opacity-80 transition-opacity ${meta.className}`}>
+            {meta.label} <ChevronDown className="h-3 w-3" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-80 text-sm" align="start">
+          <p className="font-semibold mb-2 flex items-center gap-1.5">
+            <FileText className="h-4 w-4" /> Custom License Terms
+          </p>
+          <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed text-xs">{licenseCustomText}</p>
+        </PopoverContent>
+      </Popover>
+    );
+  }
+
+  return (
+    <a
+      href="/license"
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold hover:opacity-80 transition-opacity ${meta.className}`}
+    >
+      {meta.label}
+    </a>
+  );
+}
+
 // ─── Skeleton rows ─────────────────────────────────────────────────────────────
 function TableSkeleton() {
   return Array.from({ length: 4 }).map((_, i) => (
@@ -41,6 +84,7 @@ function TableSkeleton() {
       <TableCell><Skeleton className="h-4 w-24" /></TableCell>
       <TableCell><Skeleton className="h-4 w-16" /></TableCell>
       <TableCell><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
+      <TableCell><Skeleton className="h-5 w-22 rounded-full" /></TableCell>
       <TableCell><Skeleton className="h-8 w-28 rounded-md" /></TableCell>
     </TableRow>
   ));
@@ -109,10 +153,13 @@ export default function PurchasesPage() {
             productId:      item.mongo_product_id,
             storeId:        item.mongo_store_id,
             // enriched from product metadata
-            productSlug:    metaMap[item.mongo_product_id]?.slug,
-            thumbnailUrl:   metaMap[item.mongo_product_id]?.thumbnailUrl,
-            storeName:      metaMap[item.mongo_product_id]?.store?.name,
-            storeSlug:      metaMap[item.mongo_product_id]?.store?.slug,
+            productSlug:       metaMap[item.mongo_product_id]?.slug,
+            thumbnailUrl:      metaMap[item.mongo_product_id]?.thumbnailUrl,
+            storeName:         metaMap[item.mongo_product_id]?.store?.name,
+            storeSlug:         metaMap[item.mongo_product_id]?.store?.slug,
+            // license snapshot — what the buyer agreed to at time of purchase
+            licenseType:       item.license_type || 'standard',
+            licenseCustomText: item.license_custom_text || '',
           }))
         );
 
@@ -195,6 +242,7 @@ export default function PurchasesPage() {
                 <TableHead>Date</TableHead>
                 <TableHead>Price</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>License</TableHead>
                 <TableHead className="pr-6 text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -206,14 +254,14 @@ export default function PurchasesPage() {
               {/* Error state */}
               {!loading && error && (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-16 text-center text-destructive">{error}</TableCell>
+                  <TableCell colSpan={7} className="py-16 text-center text-destructive">{error}</TableCell>
                 </TableRow>
               )}
 
               {/* Empty state */}
               {!loading && !error && rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-16 text-center">
+                  <TableCell colSpan={7} className="py-16 text-center">
                     <ShoppingBag className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
                     <p className="font-semibold">No purchases yet</p>
                     <p className="text-sm text-muted-foreground mb-4">When you buy a product it will appear here.</p>
@@ -284,6 +332,11 @@ export default function PurchasesPage() {
                   {/* Status column */}
                   <TableCell>
                     <StatusBadge status={row.orderStatus} />
+                  </TableCell>
+
+                  {/* License snapshot column */}
+                  <TableCell>
+                    <LicenseBadge licenseType={row.licenseType} licenseCustomText={row.licenseCustomText} />
                   </TableCell>
 
                   {/* Actions column */}

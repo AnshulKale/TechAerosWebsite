@@ -1,18 +1,37 @@
 import asyncHandler from 'express-async-handler';
-import License from '../models/licenseModel.js';
 import User from '../models/userModel.js';
 import pool from '../config/db_sql.js';
+
+// Platform license tiers — hardcoded, no database needed.
+// key matches the 'tier' enum in productModel.license.tier.
+const PLATFORM_TIERS = [
+  {
+    key: 'standard',
+    name: 'Standard License',
+    description: 'Use in any number of your own Roblox games and projects, including monetised ones. No client work or resellable template use.',
+  },
+  {
+    key: 'commercial',
+    name: 'Commercial License',
+    description: 'Everything in Standard, plus the right to use the asset in games or projects you build for paying clients.',
+  },
+  {
+    key: 'developer',
+    name: 'Developer License',
+    description: 'Everything in Commercial, plus the right to include the asset in game templates or starter packs you sell to other developers.',
+  },
+];
 
 /**
  * 1. GetLicenses —
  * !Route: GET /api/licenses
- * @desc Returns all license documents. Used to populate the license
- * selector when a seller uploads or edits a product.
+ * @desc Returns the platform license tier definitions. Used to populate
+ * the license selector when a seller uploads or edits a product.
+ * No database query — tiers are hardcoded constants.
  * @access Public
  */
 export const getLicenses = asyncHandler(async (req, res) => {
-    const licenses = await License.find({});
-    res.json(licenses);
+    res.json(PLATFORM_TIERS);
 });
 
 /**

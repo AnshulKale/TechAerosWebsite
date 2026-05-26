@@ -11,10 +11,11 @@ import { verifyStoreOwnership, verifyProductOwnership, deleteFromR2 } from "../.
  * 
  */
 export const createDraftProduct = asyncHandler(async (req, res) => {
-  // It now expects the storeId from the frontend
-  const { name, category, storeId, license } = req.body; 
-  if (!name || !category || !storeId ||!license) {
-    return res.status(400).json({ message: 'Name, category, storeId and license are required.' });
+  // license is optional at draft creation — defaults to 'standard' if omitted.
+  // The frontend sends it as { tier, customText } after the schema change.
+  const { name, category, storeId, license } = req.body;
+  if (!name || !category || !storeId) {
+    return res.status(400).json({ message: 'Name, category, and storeId are required.' });
   }
 
   // Security Check: Verify the logged-in user owns the store they are uploading to
@@ -22,13 +23,19 @@ export const createDraftProduct = asyncHandler(async (req, res) => {
     return res.status(403).json({ message: 'Not authorized to add products to this store.' });
   }
 
+  // Build the license subdocument — accept { tier, customText } from the frontend,
+  // or fall back to { tier: 'standard' } for drafts that don't specify one yet.
+  const licenseDoc = license && typeof license === 'object' && license.tier
+    ? { tier: license.tier, customText: license.customText || '' }
+    : { tier: 'standard', customText: '' };
+
   const product = new Product({
     name,
     slug: name.toLowerCase().replace(/\s+/g, '-').slice(0, 50) + '-' + Date.now(),
     category,
-    store: storeId, //todo Need to check if this is correct assignment
+    store: storeId,
     status: "Unpublished",
-    license,
+    license: licenseDoc,
     description: 'Draft description',
     price: 0,
   });
@@ -73,7 +80,13 @@ export const updateProductDetails = asyncHandler(async (req, res) => {
   // thumbnailUrl is set directly — the seller picks any image as thumbnail via the UI.
   if (thumbnailUrl !== undefined) product.thumbnailUrl = thumbnailUrl;
   if (productFiles !== undefined) product.productFiles = productFiles;
-  if (license !== undefined) product.license = license;
+  if (license !== undefined) {
+    // Accept { tier, customText } from the frontend. If the seller submits a
+    // legacy ObjectId string (old data), ignore it and keep the existing value.
+    if (license && typeof license === 'object' && license.tier) {
+      product.license = { tier: license.tier, customText: license.customText || '' };
+    }
+  }
   if (status !== undefined) product.status = status;
   if (subCategory !== undefined) product.subCategory = subCategory;
   if (youtubeUrls !== undefined) product.youtubeUrls = youtubeUrls;

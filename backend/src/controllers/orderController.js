@@ -54,10 +54,15 @@ export const createOrderInDb = asyncHandler(async (req, res) => {
         );
         const newOrder = orderInsertResult.rows[0];
         for (const item of validItems) {
+            // Snapshot the license at the moment of purchase so the buyer always
+            // has a record of what license they agreed to, even if the seller
+            // changes it later.
+            const licTier = item.product.license?.tier || 'standard';
+            const licText = item.product.license?.customText || '';
             await pgClient.query(
-                `INSERT INTO order_items (order_id, mongo_product_id, mongo_store_id, name, quantity, price)
-                 VALUES ($1, $2, $3, $4, $5, $6);`,
-                [newOrder.id, item.product._id.toString(), item.product.store.toString(), item.product.name, 1, item.product.price / 100]
+                `INSERT INTO order_items (order_id, mongo_product_id, mongo_store_id, name, quantity, price, license_type, license_custom_text)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8);`,
+                [newOrder.id, item.product._id.toString(), item.product.store.toString(), item.product.name, 1, item.product.price / 100, licTier, licText]
             );
         }
         await pgClient.query('COMMIT');
@@ -343,7 +348,9 @@ export const getMyOrders = asyncHandler(async (req, res) => {
              'quantity', oi.quantity,
              'price', oi.price,
              'mongo_product_id', oi.mongo_product_id,
-             'mongo_store_id', oi.mongo_store_id
+             'mongo_store_id', oi.mongo_store_id,
+             'license_type', oi.license_type,
+             'license_custom_text', oi.license_custom_text
            ) ORDER BY oi.mongo_product_id) as items
     FROM orders o
     JOIN order_items oi ON o.id = oi.order_id
@@ -409,10 +416,12 @@ export const createFreeOrder = asyncHandler(async (req, res) => {
         const newOrder = orderResult.rows[0];
 
         for (const item of validItems) {
+            const licTier = item.product.license?.tier || 'standard';
+            const licText = item.product.license?.customText || '';
             await pgClient.query(
-                `INSERT INTO order_items (order_id, mongo_product_id, mongo_store_id, name, quantity, price)
-                 VALUES ($1, $2, $3, $4, $5, $6);`,
-                [newOrder.id, item.product._id.toString(), item.product.store.toString(), item.product.name, 1, 0]
+                `INSERT INTO order_items (order_id, mongo_product_id, mongo_store_id, name, quantity, price, license_type, license_custom_text)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8);`,
+                [newOrder.id, item.product._id.toString(), item.product.store.toString(), item.product.name, 1, 0, licTier, licText]
             );
         }
 
