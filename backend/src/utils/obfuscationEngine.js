@@ -375,7 +375,7 @@ function loadWrapper(src) {
   const junk = [
     // Looks like an XOR decoder — plausible but unused
     `local function ${jFn1}(${jp1},${jp2})local ${jp3}={}for ${jp4}=1,#${jp1} do`,
-    `${jp3}[${jp4}]=string.char(${jp1}:byte(${jp4})~${jp2}:byte((${jp4}-1)%#${jp2}+1))`,
+    `${jp3}[${jp4}]=string.char(bit32.bxor(${jp1}:byte(${jp4}),${jp2}:byte((${jp4}-1)%#${jp2}+1)))`,
     `end return table.concat(${jp3})end`,
     // Looks like a checksum validator — plausible but unused
     `local function ${jFn2}(${jp1})local ${jp3}=0 for ${jp4}=1,#${jp1} do`,
