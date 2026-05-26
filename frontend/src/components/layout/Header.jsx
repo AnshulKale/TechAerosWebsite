@@ -22,7 +22,11 @@ export default function Header() {
   const { itemCount } = useCart();
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
-  const hasAdminAccess = user && user.role && (user.role.name === 'admin' || user.role.name === 'moderator');
+  // Check roles array (post-migration) and fall back to legacy single role field
+  const hasAdminAccess = user && (
+    user.roles?.some(r => r.name === 'admin' || r.name === 'moderator') ||
+    (user.role?.name === 'admin' || user.role?.name === 'moderator')
+  );
   // Search and autocomplete state
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);

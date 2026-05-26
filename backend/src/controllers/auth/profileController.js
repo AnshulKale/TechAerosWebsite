@@ -12,7 +12,7 @@ import { buildAvatarUrl } from '../../utils/authUtils.js';
 export const getUserProfile = asyncHandler(async (req, res) => {
   // Re-fetch the user here even though req.user exists from authMiddleware
   // because we need to populate the 'avatar' field to get the publicId for constructing the avatar URL.
-  const user = await User.findById(req.user._id).populate('role').populate('avatar');
+  const user = await User.findById(req.user._id).populate('role').populate('roles').populate('avatar');
 
   if (!user) {
     return res.status(404).json({ message: 'User not found' });
@@ -28,6 +28,7 @@ export const getUserProfile = asyncHandler(async (req, res) => {
     username: user.username,
     email: user.email,
     role: user.role,
+    roles: user.roles,
     bio: user.bio,
     twoFactor: user.twoFactor,
     stores: user.stores,
@@ -120,7 +121,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
 
     // Re-fetch with avatar populated so we can construct the URL for the response.
     // We can't use the saved 'user' object directly because .save() doesn't populate refs.
-    const updatedUser = await User.findById(user._id).populate('avatar');
+    const updatedUser = await User.findById(user._id).populate('role').populate('roles').populate('avatar');
 
     const avatarUrl = buildAvatarUrl(updatedUser.avatar);
 
@@ -133,5 +134,6 @@ export const updateProfile = asyncHandler(async (req, res) => {
       socialLinks: updatedUser.socialLinks,
       avatarUrl,
       role: updatedUser.role,
+      roles: updatedUser.roles,
     });
 });

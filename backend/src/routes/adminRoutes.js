@@ -1,38 +1,45 @@
 import express from 'express';
-// import { getUsers, assignRole } from '../controllers/adminController.js';
-import { 
-    getAllReports, 
-    getReportById, 
-    addModeratorMessage, 
-    performModeratorAction 
-} from '../controllers/adminReportController.js';
-
-// --- THE FIX: Import 'protect' from the authMiddleware file ---
-import { protect } from '../middleware/authMiddleware.js'; 
+import { protect } from '../middleware/authMiddleware.js';
 import { hasPermission } from '../middleware/permissionMiddleware.js';
+import {
+  getAllReports,
+  getReportById,
+  addModeratorMessage,
+  performModeratorAction,
+} from '../controllers/adminReportController.js';
+import {
+  getUsers,
+  setUserRoles,
+  getRoles,
+  getPermissions,
+  createRole,
+  updateRole,
+  deleteRole,
+  migrateRoles,
+} from '../controllers/adminController.js';
 
 const router = express.Router();
 
-// --- THE FIX: Add the 'protect' middleware before 'hasPermission' on every route ---
+// ─── User management ──────────────────────────────────────────────────────────
+router.get('/users',                protect, hasPermission('MANAGE_USERS'), getUsers);
+router.patch('/users/:id/roles',    protect, hasPermission('MANAGE_USERS'), setUserRoles);
 
-// User Management Routes
-// router.route('/users')
-//     .get(protect, hasPermission('MANAGE_ROLES'), getUsers);
+// ─── Role / permission management ─────────────────────────────────────────────
+router.get('/roles',                protect, hasPermission('MANAGE_ROLES'), getRoles);
+router.post('/roles',               protect, hasPermission('MANAGE_ROLES'), createRole);
+router.patch('/roles/:id',          protect, hasPermission('MANAGE_ROLES'), updateRole);
+router.delete('/roles/:id',         protect, hasPermission('MANAGE_ROLES'), deleteRole);
 
-// router.route('/users/assign-role')
-//     .put(protect, hasPermission('MANAGE_ROLES'), assignRole);
-    
-// Report Management Routes
-router.route('/reports')
-    .get(protect, hasPermission('MANAGE_REPORTS'), getAllReports);
+// Permission registry (read-only — frontend renders checkboxes from this)
+router.get('/permissions',          protect, hasPermission('MANAGE_ROLES'), getPermissions);
 
-router.route('/reports/:id')
-    .get(protect, hasPermission('MANAGE_REPORTS'), getReportById);
+// One-time migration — seeds canonical roles + converts legacy single-role users
+router.post('/migrate-roles',       protect, hasPermission('MANAGE_ROLES'), migrateRoles);
 
-router.route('/reports/:id/message')
-    .post(protect, hasPermission('MANAGE_REPORTS'), addModeratorMessage);
-    
-router.route('/reports/:id/action')
-    .post(protect, hasPermission('MANAGE_REPORTS'), performModeratorAction);
+// ─── Report management ────────────────────────────────────────────────────────
+router.get('/reports',              protect, hasPermission('MANAGE_REPORTS'), getAllReports);
+router.get('/reports/:id',          protect, hasPermission('MANAGE_REPORTS'), getReportById);
+router.post('/reports/:id/message', protect, hasPermission('MANAGE_REPORTS'), addModeratorMessage);
+router.post('/reports/:id/action',  protect, hasPermission('MANAGE_REPORTS'), performModeratorAction);
 
 export default router;

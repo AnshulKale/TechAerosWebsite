@@ -23,11 +23,17 @@ const userSchema = new mongoose.Schema({
     type: String, 
     required: true 
   },
+  // Legacy single-role field — kept for backward compat during migration.
+  // After running POST /api/admin/migrate-roles this becomes unused.
   role: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Role',
-    required: true,
   },
+  // Multi-role array — the authoritative source after migration.
+  roles: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Role',
+  }],
   avatar: { 
     type: mongoose.Schema.Types.ObjectId, 
     ref: 'Asset' 

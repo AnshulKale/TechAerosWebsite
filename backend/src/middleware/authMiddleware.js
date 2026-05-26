@@ -20,7 +20,7 @@ export const authMiddleware = async (req, res, next) => {
   if (accessToken) {
     try {
       const decoded = jwt.verify(accessToken, process.env.JWT_ACCESS_SECRET);
-      req.user = await User.findById(decoded.userId).select('-password').populate('role'); 
+      req.user = await User.findById(decoded.userId).select('-password').populate('role').populate('roles');
       return next();
     } catch (error) {
       // If token is expired or invalid, we fall through to try the refresh token.
@@ -32,7 +32,7 @@ export const authMiddleware = async (req, res, next) => {
     try {
       const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
       
-      const user = await User.findById(decoded.userId).populate('role').select('-password');
+      const user = await User.findById(decoded.userId).populate('role').populate('roles').select('-password');
 
       if (user) {
         // If the refresh is successful, issue a new set of tokens.

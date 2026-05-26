@@ -39,23 +39,23 @@ export const registerUser = asyncHandler(async (req,res) => {
     return res.status(400).json({message: 'A user with that username already exists.'});
   }
 
-  const defaultRole = await Role.findOne({ name: 'user' });
-  if(!defaultRole) {
-    return res.status(500).json({message: 'Default user role not found. Please contact support.'});
+  // Look for 'member' (post-migration) first, fall back to legacy 'user' role name.
+  const defaultRole = await Role.findOne({ name: 'member' })
+    ?? await Role.findOne({ name: 'user' });
+  if (!defaultRole) {
+    return res.status(500).json({ message: 'Default member role not found. Please run the role migration in the admin panel.' });
   }
 
-  // User.create will trigger the pre-save hook in userModel.js which will 
-  // autommatically hash the password before saving to the database.
-  const user = await User.create({ name, username, email, password, role: defaultRole._id});
-  
+  const user = await User.create({ name, username, email, password, roles: [defaultRole._id] });
+
   const accessToken = generateAccessToken(user._id);
   const refreshToken = generateRefreshToken(user._id);
-  setTokenCookies(res, {accessToken, refreshToken});
+  setTokenCookies(res, { accessToken, refreshToken });
   res.status(200).json({
     _id: user._id,
     name: user.name,
     email: user.email,
-    role: user.role,
+    roles: [defaultRole],
   });
 });
 
@@ -75,7 +75,7 @@ export const loginUser = asyncHandler(async (req, res) => {
   const user = await (isEmail
     ? User.findOne({ email: identifier.toLowerCase() })
     : User.findOne({ username: identifier.toLowerCase() })
-  ).populate('role');
+  ).populate('role').populate('roles');
 
   if(user && (await user.matchPassword(password))) {
     if(user.twoFactor && user.twoFactor.isVerified === true){
@@ -92,6 +92,7 @@ export const loginUser = asyncHandler(async (req, res) => {
         _id: user._id,
         name: user.name,
         role: user.role,
+        roles: user.roles,
       });
     }
   } else {

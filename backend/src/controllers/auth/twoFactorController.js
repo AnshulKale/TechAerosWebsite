@@ -4,6 +4,7 @@ import speakeasy from 'speakeasy';
 import { generateAccessToken, generateRefreshToken, setTokenCookies } from '../../utils/authUtils.js';
 
 import User from '../../models/userModel.js';
+import Role from '../../models/roleModel.js';
 
 /** 1. Two-Factor Authentication (2FA) Secret Generation -
  * !Route: POST /api/auth/2fa/generate
@@ -51,6 +52,7 @@ export const verifyTwoFactorToken = asyncHandler(async (req, res) => {
       name: updatedUser.name,
       email: updatedUser.email,
       role: updatedUser.role,
+      roles: updatedUser.roles,
       twoFactor: updatedUser.twoFactor,
     });
   } else {
@@ -82,11 +84,13 @@ export const validateTwoFactorToken = asyncHandler(async (req, res) => {
     const accessToken = generateAccessToken(user._id);
     const refreshToken = generateRefreshToken(user._id);
     setTokenCookies(res, { accessToken, refreshToken });
+    const fullUser = await User.findById(user._id).populate('role').populate('roles');
     res.status(200).json({
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
+      _id: fullUser._id,
+      name: fullUser.name,
+      email: fullUser.email,
+      role: fullUser.role,
+      roles: fullUser.roles,
     });
   } else {
     res.status(400).json({ message: 'Invalid 2FA token' });
