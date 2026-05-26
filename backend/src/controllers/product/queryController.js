@@ -177,8 +177,7 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
         model: 'AttributeField'
       }
     })
-    .populate('license')
-    .lean();
+    .lean(); // license is now an embedded subdocument — no populate needed
 
   if (!product) {
     // Check if this is an old slug — if so, tell the frontend to redirect to the current one.

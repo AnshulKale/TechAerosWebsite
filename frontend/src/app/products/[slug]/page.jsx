@@ -333,14 +333,33 @@ export default function ProductPage() {
                       ))}
                     </div>
                   )}
-                  {product.license && (
+                  {product.license?.tier && (
                     <div className="border-t pt-3">
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">License</p>
-                      <a href={product.license.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline hover:text-primary">
-                        {product.license.name}
-                      </a>
-                      {product.license.description && (
-                        <p className="text-xs text-muted-foreground mt-0.5">{product.license.description}</p>
+                      {product.license.tier === 'custom' ? (
+                        <>
+                          <p className="text-sm font-medium">Custom License</p>
+                          {product.license.customText ? (
+                            <p className="text-xs text-muted-foreground mt-1 leading-relaxed line-clamp-4 whitespace-pre-wrap">
+                              {product.license.customText}
+                            </p>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          <a href="/license" target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:text-primary hover:underline">
+                            {{
+                              standard:   'Standard License',
+                              commercial: 'Commercial License',
+                              developer:  'Developer License',
+                            }[product.license.tier] ?? 'Standard License'}
+                          </a>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            <a href="/license" target="_blank" rel="noopener noreferrer" className="hover:underline">
+                              View full license terms →
+                            </a>
+                          </p>
+                        </>
                       )}
                     </div>
                   )}
