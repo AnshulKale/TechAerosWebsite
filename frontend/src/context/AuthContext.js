@@ -34,11 +34,13 @@ export const AuthProvider = ({ children }) => {
 
   // --- YOUR EXISTING FUNCTIONS ARE PRESERVED BELOW ---
 
-  // Called by the login page after it has already made the API call.
-  // Just sets user state — the login page handles the redirect itself.
-  const manualLogin = (userData) => {
+  // Called by the login/register pages after they've made the API call.
+  // Sets user state immediately (so the UI updates at once), then fetches
+  // the full profile so username, avatarUrl, etc. are populated without a refresh.
+  const manualLogin = useCallback((userData) => {
     setUser(userData);
-  };
+    fetchUser();
+  }, [fetchUser]);
 
   const register = async (name, username, email, password) => {
     try {

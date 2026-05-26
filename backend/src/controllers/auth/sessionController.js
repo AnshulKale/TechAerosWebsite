@@ -94,7 +94,7 @@ export const verifyEmail = asyncHandler(async (req, res) => {
     const accessToken = generateAccessToken(user._id);
     const refreshToken = generateRefreshToken(user._id);
     setTokenCookies(res, { accessToken, refreshToken });
-    return res.status(200).json({ _id: user._id, name: user.name, email: user.email, roles: user.roles });
+    return res.status(200).json({ _id: user._id, name: user.name, username: user.username, email: user.email, roles: user.roles });
   }
 
   if (!user.emailVerificationOtp || !user.emailVerificationOtpExpires) {
@@ -119,7 +119,7 @@ export const verifyEmail = asyncHandler(async (req, res) => {
   const accessToken = generateAccessToken(user._id);
   const refreshToken = generateRefreshToken(user._id);
   setTokenCookies(res, { accessToken, refreshToken });
-  res.status(200).json({ _id: user._id, name: user.name, email: user.email, roles: user.roles });
+  res.status(200).json({ _id: user._id, name: user.name, username: user.username, email: user.email, roles: user.roles });
 });
 
 /** 2 . Login User -
@@ -164,6 +164,7 @@ export const loginUser = asyncHandler(async (req, res) => {
       res.status(200).json({
         _id: user._id,
         name: user.name,
+        username: user.username,
         role: user.role,
         roles: user.roles,
       });
