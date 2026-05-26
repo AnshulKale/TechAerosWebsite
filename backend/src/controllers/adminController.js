@@ -204,35 +204,53 @@ export const migrateRoles = asyncHandler(async (req, res) => {
     roleMap[r.name] = role._id;
   }
 
-  // If an old 'user' role exists, map all its users to 'member' then delete it
   const oldUserRole = await Role.findOne({ name: 'user' });
-  if (oldUserRole) {
-    await User.updateMany(
-      { $or: [{ roles: oldUserRole._id }, { role: oldUserRole._id }] },
-      {
-        $set:  { 'roles.$[elem]': roleMap['member'] },
-        $pull: { roles: oldUserRole._id },
-      },
-      { arrayFilters: [{ elem: oldUserRole._id }] }
-    );
-    // Catch any that the above missed (e.g. stored in legacy `role` field)
-    await User.updateMany(
-      { role: oldUserRole._id, $or: [{ roles: { $exists: false } }, { roles: { $size: 0 } }] },
-      { $set: { roles: [roleMap['member']] } }
-    );
-    await Role.deleteOne({ _id: oldUserRole._id });
+  const oldUserRoleId = oldUserRole ? String(oldUserRole._id) : null;
+
+  // Process every user individually — avoids MongoDB conflicts from combining
+  // $set + $pull on the same array field in one updateMany call.
+  const allUsers = await User.find({}).select('role roles').lean();
+  let migratedCount = 0;
+
+  for (const u of allUsers) {
+    // Build the authoritative roles list for this user:
+    // Start from the existing roles[] array (if any), then fall back to the
+    // legacy single `role` field so no user is left without a role.
+    let existingIds = (u.roles ?? []).map(id => String(id));
+
+    // Replace any occurrence of the old 'user' role id with 'member'
+    if (oldUserRoleId) {
+      existingIds = existingIds.map(id =>
+        id === oldUserRoleId ? String(roleMap['member']) : id
+      );
+    }
+
+    // If the array is still empty, promote the legacy `role` field
+    if (existingIds.length === 0 && u.role) {
+      const legacyId = String(u.role);
+      existingIds = [legacyId === oldUserRoleId ? String(roleMap['member']) : legacyId];
+    }
+
+    // Last resort — assign member so no account ends up role-less
+    if (existingIds.length === 0) {
+      existingIds = [String(roleMap['member'])];
+    }
+
+    // Deduplicate
+    const newIds = [...new Set(existingIds)];
+
+    // Only write if something actually changed
+    const before = (u.roles ?? []).map(id => String(id)).sort().join(',');
+    const after  = [...newIds].sort().join(',');
+    if (before !== after) {
+      await User.findByIdAndUpdate(u._id, { roles: newIds });
+      migratedCount++;
+    }
   }
 
-  // Convert every user that still has only a legacy `role` field and empty `roles`
-  const legacyUsers = await User.find({
-    role: { $exists: true, $ne: null },
-    $or: [{ roles: { $exists: false } }, { roles: { $size: 0 } }],
-  });
-
-  let migratedCount = 0;
-  for (const u of legacyUsers) {
-    await User.findByIdAndUpdate(u._id, { roles: [u.role] });
-    migratedCount++;
+  // Remove the obsolete 'user' role document now that all users are migrated
+  if (oldUserRole) {
+    await Role.deleteOne({ _id: oldUserRole._id });
   }
 
   res.json({
