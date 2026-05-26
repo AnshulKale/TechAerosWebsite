@@ -1,9 +1,18 @@
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import asyncHandler from 'express-async-handler';
 import User from '../../models/userModel.js';
 import Role from '../../models/roleModel.js';
 import validator from 'validator';
 import { generateAccessToken, generateRefreshToken, setTokenCookies } from '../../utils/authUtils.js';
+import { sendEmailVerificationOtp } from '../../utils/emailUtils.js';
+
+// Generates a 6-digit numeric OTP, hashes it, returns both.
+const generateOtp = async () => {
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const hash = await bcrypt.hash(otp, 10);
+  return { otp, hash };
+};
 
 /** 1 . Register User -
   * !Route: POST /api/auth/register 
@@ -46,17 +55,71 @@ export const registerUser = asyncHandler(async (req,res) => {
     return res.status(500).json({ message: 'Default member role not found. Please run the role migration in the admin panel.' });
   }
 
-  const user = await User.create({ name, username, email, password, roles: [defaultRole._id] });
+  const { otp, hash: otpHash } = await generateOtp();
+  const otpExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+
+  await User.create({
+    name, username, email, password,
+    roles: [defaultRole._id],
+    emailVerified: false,
+    emailVerificationOtp: otpHash,
+    emailVerificationOtpExpires: otpExpires,
+  });
+
+  // Fire-and-forget — don't block the response on email delivery.
+  sendEmailVerificationOtp({ to: email, name, otp });
+
+  // Don't issue tokens yet — the user must verify their email first.
+  res.status(200).json({ otpRequired: true });
+});
+
+/** 1b. Verify Email OTP -
+ * !Route: POST /api/auth/verify-email
+ * Accepts { email, otp }. Validates the OTP, marks the account verified,
+ * then issues tokens so the user is immediately logged in.
+ */
+export const verifyEmail = asyncHandler(async (req, res) => {
+  const { email, otp } = req.body;
+  if (!email || !otp) {
+    return res.status(400).json({ message: 'Email and verification code are required.' });
+  }
+
+  const user = await User.findOne({ email: email.toLowerCase() }).populate('roles');
+  if (!user) {
+    return res.status(404).json({ message: 'Account not found.' });
+  }
+
+  if (user.emailVerified) {
+    // Already verified — just issue tokens (handles double-submit edge case).
+    const accessToken = generateAccessToken(user._id);
+    const refreshToken = generateRefreshToken(user._id);
+    setTokenCookies(res, { accessToken, refreshToken });
+    return res.status(200).json({ _id: user._id, name: user.name, email: user.email, roles: user.roles });
+  }
+
+  if (!user.emailVerificationOtp || !user.emailVerificationOtpExpires) {
+    return res.status(400).json({ message: 'No verification code on file. Please register again.' });
+  }
+
+  if (user.emailVerificationOtpExpires < new Date()) {
+    return res.status(400).json({ message: 'Verification code has expired. Please register again.' });
+  }
+
+  const isMatch = await bcrypt.compare(otp.trim(), user.emailVerificationOtp);
+  if (!isMatch) {
+    return res.status(400).json({ message: 'Incorrect verification code. Please try again.' });
+  }
+
+  // Mark verified and clear the OTP fields.
+  user.emailVerified = true;
+  user.emailVerificationOtp = undefined;
+  user.emailVerificationOtpExpires = undefined;
+  await user.save();
 
   const accessToken = generateAccessToken(user._id);
   const refreshToken = generateRefreshToken(user._id);
   setTokenCookies(res, { accessToken, refreshToken });
-  res.status(200).json({
-    _id: user._id,
-    name: user.name,
-    email: user.email,
-    roles: [defaultRole],
-  });
+  res.status(200).json({ _id: user._id, name: user.name, email: user.email, roles: user.roles });
 });
 
 /** 2 . Login User -
@@ -78,6 +141,16 @@ export const loginUser = asyncHandler(async (req, res) => {
   ).populate('role').populate('roles');
 
   if(user && (await user.matchPassword(password))) {
+    // Block login if email hasn't been verified yet — resend a fresh OTP.
+    if (!user.emailVerified) {
+      const { otp, hash: otpHash } = await generateOtp();
+      user.emailVerificationOtp = otpHash;
+      user.emailVerificationOtpExpires = new Date(Date.now() + 15 * 60 * 1000);
+      await user.save();
+      sendEmailVerificationOtp({ to: user.email, name: user.name, otp });
+      return res.status(200).json({ emailVerificationRequired: true, email: user.email });
+    }
+
     if(user.twoFactor && user.twoFactor.isVerified === true){
       res.status(200).json({
         message: 'Please enter your 2FA token.',

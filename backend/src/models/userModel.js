@@ -75,6 +75,11 @@ const userSchema = new mongoose.Schema({
     tempSecret: String,
     isVerified: { type: Boolean, default: false }
   },
+  // Email verification — OTP sent on register; cleared once verified.
+  emailVerified: { type: Boolean, default: false },
+  emailVerificationOtp: String,       // bcrypt-hashed 6-digit code
+  emailVerificationOtpExpires: Date,  // 15-minute window
+
   passwordResetToken: {
     type : String
   },

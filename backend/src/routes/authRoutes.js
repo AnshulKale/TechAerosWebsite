@@ -1,7 +1,7 @@
 import express from 'express';
 
 import { generateTwoFactorSecret, verifyTwoFactorToken, validateTwoFactorToken} from '../controllers/auth/twoFactorController.js';
-import { registerUser, loginUser, logoutUser, refreshAccessToken } from '../controllers/auth/sessionController.js';
+import { registerUser, loginUser, logoutUser, refreshAccessToken, verifyEmail } from '../controllers/auth/sessionController.js';
 import { getUserProfile, updateProfile, getPublicUserProfile } from '../controllers/auth/profileController.js';
 import { forgotPassword, resetPassword, changePassword } from '../controllers/auth/passwordController.js';
 
@@ -10,6 +10,7 @@ import { authMiddleware, protect } from '../middleware/authMiddleware.js';
 const router = express.Router();
 
 router.post('/register', registerUser);
+router.post('/verify-email', verifyEmail);
 router.post('/login', loginUser);
 router.post('/logout', logoutUser);
 router.post('/refresh', refreshAccessToken);

@@ -104,6 +104,24 @@ const orderConfirmationTemplate = ({ name, orderId, items, total }) => {
   `);
 };
 
+const emailVerificationTemplate = ({ name, otp }) => layout(`
+  <h1 style="margin:0 0 8px;font-size:24px;font-weight:700;color:#ffffff;">Verify your email</h1>
+  <p style="margin:0 0 28px;font-size:15px;color:#888;">
+    Hey ${name}! Enter the code below to confirm your email address.
+    It expires in <strong style="color:#ccc;">15 minutes</strong>.
+  </p>
+
+  <div style="background-color:#111;border:1px solid #2a2a2a;border-radius:10px;padding:28px;text-align:center;margin-bottom:28px;">
+    <span style="font-size:40px;font-weight:700;letter-spacing:12px;color:#6366f1;font-family:monospace;">
+      ${otp}
+    </span>
+  </div>
+
+  <p style="margin:0;font-size:13px;color:#555;line-height:1.6;">
+    If you didn't create a TechAeros account, you can safely ignore this email.
+  </p>
+`);
+
 const passwordResetTemplate = ({ name, resetUrl }) => layout(`
   <h1 style="margin:0 0 8px;font-size:24px;font-weight:700;color:#ffffff;">Reset your password</h1>
   <p style="margin:0 0 28px;font-size:15px;color:#888;">
@@ -150,4 +168,11 @@ export const sendPasswordResetEmail = ({ to, name, resetUrl }) =>
     to,
     subject: 'Reset your TechAeros password',
     html: passwordResetTemplate({ name, resetUrl }),
+  });
+
+export const sendEmailVerificationOtp = ({ to, name, otp }) =>
+  sendEmail({
+    to,
+    subject: 'Your TechAeros verification code',
+    html: emailVerificationTemplate({ name, otp }),
   });
