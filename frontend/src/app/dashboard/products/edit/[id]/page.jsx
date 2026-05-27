@@ -237,8 +237,48 @@ export default function EditProductPage() {
     setSaving(true);
     setError(null);
     try {
-      // Logic for uploading any *new* files to R2 would go here...
+      // 1. Get the storeId from the loaded product data
+      const storeId = typeof product.store === 'object' ? product.store._id : product.store;
 
+      // 2. Upload any NEW images and merge them with existing ones
+      const uploadedImagePaths = [...existingImages];
+      for (const img of imageFiles) {
+        const { data: urlData } = await api.post('/uploads/generate-url', {
+          contextId: productId,
+          storeId: storeId,
+          fileType: img.file.name.split('.').pop(),
+          fileCategory: 'media',
+          uploadContext: 'media',
+          contentType: img.file.type
+        });
+        await fetch(urlData.uploadUrl, { method: 'PUT', body: img.file, headers: { 'Content-Type': img.file.type } });
+        uploadedImagePaths.push(urlData.publicUrl);
+      }
+
+      // 3. Upload any NEW product files and merge them with existing ones
+      const uploadedProductFiles = [...existingProductFiles];
+      for (const pFile of productFiles) {
+        const { data: urlData } = await api.post('/uploads/generate-url', {
+          contextId: productId,
+          storeId: storeId,
+          fileType: pFile.extension,
+          fileCategory: 'files',
+          uploadContext: 'files',
+          contentType: pFile.fileObject.type
+        });
+        await fetch(urlData.uploadUrl, { method: 'PUT', body: pFile.fileObject, headers: { 'Content-Type': pFile.fileObject.type } });
+        uploadedProductFiles.push({
+          fileName: pFile.name,
+          filePath: urlData.publicUrl,
+          fileSize: pFile.fileObject.size,
+          version: pFile.version
+        });
+      }
+
+      // 4. Ensure we have a valid thumbnail URL (fallback to the first uploaded image if selectedThumbnailUrl is empty)
+      const finalThumbnailUrl = selectedThumbnailUrl || (uploadedImagePaths.length > 0 ? uploadedImagePaths[0] : undefined);
+
+      // 5. Submit the final payload including the updated files/images arrays
       const finalProductData = {
         name: productName,
         description,
@@ -248,9 +288,11 @@ export default function EditProductPage() {
         price: isFree ? 0 : price * 100,
         tags,
         license: { tier: selectedLicenseTier, customText: selectedLicenseTier === 'custom' ? customLicenseText : '' },
-        thumbnailUrl: selectedThumbnailUrl || undefined,
+        thumbnailUrl: finalThumbnailUrl,
         status,
         youtubeUrls,
+        images: uploadedImagePaths,          // <-- This adds the images to the update
+        productFiles: uploadedProductFiles,  // <-- This adds the files to the update
       };
 
       await api.patch(`/products/${productId}`, finalProductData);
