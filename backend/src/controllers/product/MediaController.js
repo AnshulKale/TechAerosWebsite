@@ -111,7 +111,7 @@ export const generateDownloadUrl = asyncHandler(async (req, res) => {
     }
   }
 
-  const formattedKey = filePath.replace(/^\/+/, '');
+  const formattedKey = filePath.replace(/^\/?cdn\//, '').replace(/^\/+/, '');
 
   const command = new GetObjectCommand({
     Bucket: process.env.R2_BUCKET_NAME,
@@ -157,7 +157,7 @@ export const downloadAllFiles = asyncHandler(async (req, res) => {
   const files = await Promise.all(
     product.productFiles.map(async (file) => {
 
-      const formattedKey = file.filePath.replace(/^\/+/, '');
+      const formattedKey = file.filePath.replace(/^\/?cdn\//, '').replace(/^\/+/, '');
 
       const command = new GetObjectCommand({
         Bucket: process.env.R2_BUCKET_NAME,
