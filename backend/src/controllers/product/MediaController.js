@@ -154,9 +154,12 @@ export const downloadAllFiles = asyncHandler(async (req, res) => {
 
   const files = await Promise.all(
     product.productFiles.map(async (file) => {
+
+      const formattedKey = file.filePath.replace(/^\/+/, '');
+
       const command = new GetObjectCommand({
         Bucket: process.env.R2_BUCKET_NAME,
-        Key: file.filePath,
+        Key: formattedKey,
         ResponseContentDisposition: `attachment; filename="${encodeURIComponent(file.fileName)}"`,
       });
       const downloadUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
