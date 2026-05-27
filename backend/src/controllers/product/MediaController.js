@@ -111,9 +111,11 @@ export const generateDownloadUrl = asyncHandler(async (req, res) => {
     }
   }
 
+  const formattedKey = filePath.replace(/^\/+/, '');
+
   const command = new GetObjectCommand({
     Bucket: process.env.R2_BUCKET_NAME,
-    Key: filePath,
+    Key: formattedKey,
   });
   const downloadUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
   res.json({ downloadUrl });
