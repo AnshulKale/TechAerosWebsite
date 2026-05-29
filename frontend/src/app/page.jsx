@@ -22,9 +22,7 @@ async function fetchProducts(){
 async function fetchCategories(){
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://localhost:5000/api';
   const res = await fetch(`${baseUrl}/categories`, {
-    next: {
-      revalidate: 60
-    },
+    cache: 'no-store'
   });
 
   if(!res.ok) throw new Error('Failed to fetch categories');
@@ -38,6 +36,10 @@ export default async function HomePage() {
     ]);
 
     const products = productsResponse.products ?? [];
+
+    console.log("--- NEXT.JS SSR DEBUG ---");
+    console.log(`Found ${products.length} published products.`);
+    console.log(`Found ${Array.isArray(categories) ? categories.length : 0} categories.`);
     const categories = categoriesResponse.data ?? [];
 
     const groupedProducts = {};
@@ -48,6 +50,9 @@ export default async function HomePage() {
         groupedProducts[category.name] = productsInCategory;
       }
     });
+
+    console.log(`Generated ${Object.keys(groupedProducts).length} category rows.`);
+    console.log("-------------------------");
 
     return (
     <>
