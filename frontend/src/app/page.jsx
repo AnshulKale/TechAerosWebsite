@@ -8,7 +8,7 @@ const AD_BANNER_URL = '/TechAerosSmallBanner.png' || '';
 
 
 async function fetchProducts(){
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://localhost:5000/api';
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api';
   const res = await fetch(`${baseUrl}/products`, {
     next: {
       revalidate: 60
@@ -20,7 +20,7 @@ async function fetchProducts(){
 }
 
 async function fetchCategories(){
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://localhost:5000/api';
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api';
   const res = await fetch(`${baseUrl}/categories`, {
     cache: 'no-store'
   });
@@ -39,8 +39,9 @@ export default async function HomePage() {
 
     console.log("--- NEXT.JS SSR DEBUG ---");
     console.log(`Found ${products.length} published products.`);
-    console.log(`Found ${Array.isArray(categories) ? categories.length : 0} categories.`);
+    
     const categories = categoriesResponse.data ?? [];
+    console.log(`Found ${Array.isArray(categories) ? categories.length : 0} categories.`);
 
     const groupedProducts = {};
     categories.forEach(category => {
