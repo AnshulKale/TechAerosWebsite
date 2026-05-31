@@ -36,12 +36,8 @@ export default async function HomePage() {
     ]);
 
     const products = productsResponse.products ?? [];
-
-    console.log("--- NEXT.JS SSR DEBUG ---");
-    console.log(`Found ${products.length} published products.`);
     
-    const categories = categoriesResponse.data ?? [];
-    console.log(`Found ${Array.isArray(categories) ? categories.length : 0} categories.`);
+    const categories = Array.isArray(categoriesResponse) ? categoriesResponse : [];
 
     const groupedProducts = {};
     categories.forEach(category => {
@@ -51,9 +47,6 @@ export default async function HomePage() {
         groupedProducts[category.name] = productsInCategory;
       }
     });
-
-    console.log(`Generated ${Object.keys(groupedProducts).length} category rows.`);
-    console.log("-------------------------");
 
     return (
     <>
