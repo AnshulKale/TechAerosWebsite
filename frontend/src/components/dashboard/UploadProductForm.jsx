@@ -151,12 +151,27 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
             const licensePayload = { tier: selectedLicenseTier, customText: selectedLicenseTier === 'custom' ? customLicenseText : '' };
             const draftResponse = await api.post('/products', { name: productName, category: selectedCategory, storeId: store._id, license: licensePayload });
             const product = draftResponse.data;
+
             const uploadedImagePaths = [];
+            const uploadedThumbPaths = [];
             for (const img of imageFiles) {
-                const { data: urlData } = await api.post('/uploads/generate-url', { contextId: product._id, storeId: store._id, fileType: img.file.name.split('.').pop(), fileCategory: 'media',uploadContext: 'media', contentType: img.file.type });
-                await fetch(urlData.uploadUrl, { method: 'PUT', body: img.file, headers: { 'Content-Type': img.file.type } });
-                uploadedImagePaths.push(urlData.publicUrl);
+                // NEW: Use FormData to send the file directly to our optimization route
+                const formData = new FormData();
+                formData.append('file', img.file);
+                formData.append('uploadType', 'product');
+                formData.append('storeId', store._id);
+                formData.append('contextId', product._id);
+
+                const { data } = await api.post('/uploads/optimize-image', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                });
+                
+                uploadedImagePaths.push(data.mainUrl);
+                uploadedThumbPaths.push(data.thumbnailUrl);
             }
+
+            
+
             const uploadedProductFiles = [];
             for (const pFile of productFiles) {
                 const { data: urlData } = await api.post('/uploads/generate-url', { contextId: product._id, storeId: store._id, fileType: pFile.extension, fileCategory: 'files',uploadContext: 'files', contentType: pFile.fileObject.type });
@@ -164,7 +179,7 @@ const UploadProductForm = ({ store, categories, onUploadSuccess, onCancel }) => 
                 uploadedProductFiles.push({ fileName: pFile.name, filePath: urlData.publicUrl, fileSize: pFile.fileObject.size, version: pFile.version });
             }
             const thumbnailIndex = imageFiles.findIndex(img => img.id === thumbnailId);
-            const resolvedThumbnailUrl = uploadedImagePaths[thumbnailIndex] ?? uploadedImagePaths[0] ?? null;
+            const resolvedThumbnailUrl = uploadedThumbPaths[thumbnailIndex] ?? uploadedThumbPaths[0] ?? null;
 
             const finalProductData = {
                 description, attributes, price: isFree ? 0 : price * 100, tags, license: licensePayload, images: uploadedImagePaths, productFiles: uploadedProductFiles, status: 'Published', subCategory: selectedSubCategory || null, thumbnailUrl: resolvedThumbnailUrl, youtubeUrls,

@@ -53,32 +53,26 @@ const StoreSettings = ({ store, onStoreUpdate }) => {
         const toastId = toast.loading('Saving store settings…');
         try {
             if (bannerFile) {
-                const { data: urlData } = await api.post('/uploads/generate-url', {
-                    fileType: bannerFile.name.split('.').pop(),
-                    uploadType: 'storeBranding',
-                    storeId: store._id,
-                    contentType: bannerFile.type,
+                const formData = new FormData();
+                formData.append('file', bannerFile);
+                formData.append('uploadType', 'storeBanner');
+                formData.append('storeId', store._id);
+
+                const { data } = await api.post('/uploads/optimize-image', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
                 });
-                await fetch(urlData.uploadUrl, {
-                    method: 'PUT',
-                    body: bannerFile,
-                    headers: { 'Content-Type': bannerFile.type },
-                });
-                bannerUrl = urlData.publicUrl;
+                bannerUrl = data.publicUrl;
             }
             if (avatarFile) {
-                const { data: urlData } = await api.post('/uploads/generate-url', {
-                    fileType: avatarFile.name.split('.').pop(),
-                    uploadType: 'storeBranding',
-                    storeId: store._id,
-                    contentType: avatarFile.type,
+                const formData = new FormData();
+                formData.append('file', bannerFile);
+                formData.append('uploadType', 'storeAvatar');
+                formData.append('storeId', store._id);
+
+                const { data } = await api.post('/uploads/optimize-image', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
                 });
-                await fetch(urlData.uploadUrl, {
-                    method: 'PUT',
-                    body: avatarFile,
-                    headers: { 'Content-Type': avatarFile.type },
-                });
-                avatarUrl = urlData.publicUrl;
+                bannerUrl = data.publicUrl;
             }
             const response = await api.patch(`/stores/${store._id}`, { name, description, bannerUrl, avatarUrl });
             onStoreUpdate(response.data);

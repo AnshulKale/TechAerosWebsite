@@ -160,17 +160,16 @@ function ProfilePageContent() {
       // If a new avatar file was selected, upload it first
       let avatarUrl = user.avatarUrl;
       if (avatarFile) {
-        const { data: urlData } = await api.post('/uploads/generate-url', {
-          fileType: avatarFile.name.split('.').pop(),
-          contentType: avatarFile.type,
-          uploadType: 'userAvatar',
+        const formData = new FormData();
+        formData.append('file', avatarFile);
+        formData.append('uploadType', 'userAvatar');
+
+        const { data } = await api.post('/uploads/optimize-image', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
         });
-        await fetch(urlData.uploadUrl, {
-          method: 'PUT',
-          body: avatarFile,
-          headers: { 'Content-Type': avatarFile.type },
-        });
-        avatarUrl = urlData.publicFileUrl;
+        
+        // Note: ensure this matches the key returned from the backend (publicUrl vs publicFileUrl)
+        avatarUrl = data.publicUrl; 
         setAvatarFile(null);
       }
 
@@ -211,46 +210,6 @@ function ProfilePageContent() {
   const handleChangePassword = async (e) => {
     e.preventDefault();
     // Implementation for password change
-  };
-
-  const handleAvatarUpload = async () => {
-    // 1. Handle edge case: no new file selected
-    if (!avatarFile) {
-      toast.info("No new image was selected.");
-      return;
-    }
-
-    const toastId = toast.loading("Uploading avatar...");
-
-    try {
-      // 2. Get a secure upload URL from the backend
-      const { data: urlData } = await api.post('/uploads/generate-url', {
-        fileType: avatarFile.name.split('.').pop(),
-        contentType: avatarFile.type,
-        uploadType: 'userAvatar' // This tells the backend how to structure the folder path
-      });
-
-      // 3. Upload the image file directly to Cloudflare R2
-      await fetch(urlData.uploadUrl, {
-        method: 'PUT',
-        body: avatarFile,
-        headers: {
-          'Content-Type': avatarFile.type,
-        },
-      });
-
-      await api.put('/auth/profile', { avatarUrl: urlData.publicFileUrl });
-
-      
-      await fetchUser(); 
-
-      setAvatarFile(null);
-      toast.success("Avatar updated successfully!", { id: toastId });
-
-    } catch (error) {
-      console.error("Avatar upload failed:", error);
-      toast.error("Failed to upload avatar. Please try again.", { id: toastId });
-    }
   };
 
   if (loading || !user) {

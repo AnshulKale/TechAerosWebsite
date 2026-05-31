@@ -1,6 +1,7 @@
 import { PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import asyncHandler from 'express-async-handler';
+import sharp from 'sharp';
 import { r2 } from '../config/r2.js';
 import crypto from 'crypto';
 import Store from '../models/storeModel.js';
@@ -9,7 +10,7 @@ import Asset from "../models/assetModel.js";
 
 const randomFileName = (bytes = 16) => crypto.randomBytes(bytes).toString('hex');
 
-/** 1. uploadUrlHelper —
+/** 1. uploadUrlHelper -
  * Internal helper function that generates a pre-signed URL for uploading to R2.
  * Takes the file path and content type, constructs a PutObjectCommand, and returns the signed URL.
  * @access Internal
@@ -20,7 +21,7 @@ const uploadUrlHelper = async (filePath, contentType) => {
   return uploadUrl;
 };
 
-/** 2. GenerateUploadUrl —
+/** 2. GenerateUploadUrl -
  * !Route: POST /api/upload/generate-url
  * Generates a short-lived pre-signed URL that allows the frontend to upload a file
  * directly to Cloudflare R2 without routing the file bytes through the server.
@@ -106,5 +107,94 @@ export const generateUploadUrl = asyncHandler(async (req, res) => {
       // Next.js rewrites /cdn/:path* → R2 server-side.
       publicUrl: `/cdn/${filePath}`
     });
+  }
+});
+
+
+/** 3. UploadOptimizedImage - 
+ * !Route: POST /api/uploads/optimize-image
+ * Universal image processing route for products, store branding, and user avatars.
+ */
+export const uploadOptimizedImage = asyncHandler(async (req, res) => {
+  if (!req.file) return res.status(400).json({ message: 'No image file provided' });
+
+  const { uploadType } = req.body;
+  const fileBuffer = req.file.buffer;
+  const uniqueId = randomFileName();
+
+  try {
+    // ---------------------------------------------------------
+    // 1. PRODUCT IMAGES (Requires Main + Thumbnail generation)
+    // ---------------------------------------------------------
+    if (uploadType === 'product') {
+      const { storeId, contextId } = req.body;
+      const userStore = await Store.findOne({ _id: storeId, owner: req.user._id });
+      if (!userStore) return res.status(403).json({ message: 'Not authorized.' });
+
+      const basePath = `stores/${userStore._id}/products/${contextId}/images`;
+      const mainPath = `${basePath}/${uniqueId}-main.webp`;
+      const thumbPath = `${basePath}/${uniqueId}-thumb.webp`;
+
+      // Optimize Main & Thumb
+      const mainBuf = await sharp(fileBuffer).resize({ width: 1920, withoutEnlargement: true }).webp({ quality: 85 }).toBuffer();
+      const thumbBuf = await sharp(fileBuffer).resize({ width: 600, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+
+      await r2.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: mainPath, Body: mainBuf, ContentType: 'image/webp' }));
+      await r2.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: thumbPath, Body: thumbBuf, ContentType: 'image/webp' }));
+
+      return res.status(200).json({ mainUrl: `/cdn/${mainPath}`, thumbnailUrl: `/cdn/${thumbPath}` });
+    }
+    
+    // ---------------------------------------------------------
+    // 2. STORE BRANDING (Banner or Avatar)
+    // ---------------------------------------------------------
+    else if (uploadType === 'storeBanner' || uploadType === 'storeAvatar') {
+      const { storeId } = req.body;
+      const userStore = await Store.findOne({ _id: storeId, owner: req.user._id });
+      if (!userStore) return res.status(403).json({ message: 'Not authorized.' });
+
+      const filePath = `stores/${userStore._id}/branding/${uniqueId}.webp`;
+      
+      let optimizedBuffer;
+      if (uploadType === 'storeBanner') {
+        optimizedBuffer = await sharp(fileBuffer).resize({ width: 1200, height: 300, fit: 'cover' }).webp({ quality: 85 }).toBuffer();
+      } else {
+        optimizedBuffer = await sharp(fileBuffer).resize({ width: 400, height: 400, fit: 'cover' }).webp({ quality: 85 }).toBuffer();
+      }
+
+      await r2.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: filePath, Body: optimizedBuffer, ContentType: 'image/webp' }));
+      
+      return res.status(200).json({ publicUrl: `/cdn/${filePath}` });
+    }
+
+    // ---------------------------------------------------------
+    // 3. USER AVATAR (Requires Asset Model updates)
+    // ---------------------------------------------------------
+    else if (uploadType === 'userAvatar') {
+      const filePath = `users/${req.user._id}/avatars/${uniqueId}.webp`;
+
+      // Clean up old avatar from R2 and Database
+      const oldAsset = await Asset.findOne({ owner: req.user._id, assetType: 'avatar' });
+      if (oldAsset) {
+        await r2.send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: oldAsset.internalPath }));
+        await Asset.findByIdAndDelete(oldAsset._id);
+      }
+
+      // Optimize strictly to a 400x400 square
+      const optimizedBuffer = await sharp(fileBuffer).resize({ width: 400, height: 400, fit: 'cover' }).webp({ quality: 85 }).toBuffer();
+      await r2.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: filePath, Body: optimizedBuffer, ContentType: 'image/webp' }));
+
+      // Create new Asset record
+      const newAsset = await Asset.create({ internalPath: filePath, owner: req.user._id, assetType: 'avatar', contentType: 'image/webp' });
+      await User.findByIdAndUpdate(req.user._id, { avatar: newAsset._id });
+
+      return res.status(200).json({ publicUrl: `/avatars/${newAsset.publicId}.webp` });
+    }
+
+    return res.status(400).json({ message: 'Invalid uploadType' });
+
+  } catch (error) {
+    console.error("Image optimization failed:", error);
+    res.status(500).json({ message: 'Failed to process image' });
   }
 });
