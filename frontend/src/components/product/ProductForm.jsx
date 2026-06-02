@@ -105,7 +105,7 @@ export default function ProductForm({ initialData = null, initialCategories = []
         }
     };
 
-    const handlesubCategoryChange = async (subCategoryId) => {
+    const handleSubCategoryChange = async (subCategoryId) => {
         setSelectedSubCategory(subCategoryId);
         const selectedSubCat = allCategories.find(c => c.id === subCategoryId);
         if(selectedSubCat) {
