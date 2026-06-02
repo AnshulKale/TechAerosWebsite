@@ -40,9 +40,9 @@ export default function ProductForm({ initialData = null, initialCategories = []
 
 
     //* Categories & Attributes
-    const [allCategories, setAllCategories] = useState([]);
-    const [mainCategories, setMainCategories] = useState([]);
-    const [subCategories, setSubCategories] = useState([]);
+    const [allCategories, setAllCategories] = useState(initialCategories);
+    const [mainCategories, setMainCategories] = useState(initialCategories.filter(cat => !cat.parent));
+    const [subCategories, setSubCategories] = useState(initialData?.category ? initialCategories.filter(cat => cat.parent === initialData.category) : []);
     const [selectedCategory, setSelectedCategory] = useState(initialData?.category || '');
     const [selectedSubCategory, setSelectedSubCategory] = useState(initialData?.subCategory || '');
     const [technicalFields, setTechnicalFields] = useState([]);
