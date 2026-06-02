@@ -1,64 +1,97 @@
-// In src/app/page.jsx (your homepage)
-
-'use client';
-
-import { useState, useEffect } from 'react';
-import api from '@/lib/api';
-import ProductCarousel from "@/components/ProductCarousel";
-import ProductGrid from "@/components/ProductGrid";
-import HomePageSkeleton from "@/components/skeletons/HomePageSkeleton";
+import Image from "next/image";
+import ProductCarousel from "@/components/product/ProductCarousel";
+import ProductGrid from "@/components/product/ProductGrid";
 
 
-export default function HomePage() {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+const HERO_IMAGE_URL = '/TechAeros Banner.png' || '';
+const AD_BANNER_URL = '/TechAerosSmallBanner.png' || '';
 
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setLoading(true);
-        // Fetch all products from your backend
-        const response = await api.get('/products');
-        setProducts(response.data.products);
-      } catch (error) {
-        console.error("Failed to fetch products:", error);
-      } finally {
-        setLoading(false);
+
+async function fetchProducts(){
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api';
+  const res = await fetch(`${baseUrl}/products`, {
+    next: {
+      revalidate: 60
+    },
+  });
+
+  if(!res.ok) throw new Error('Failed to fetch products');
+  return res.json();
+}
+
+async function fetchCategories(){
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api';
+  const res = await fetch(`${baseUrl}/categories`, {
+    cache: 'no-store'
+  });
+
+  if(!res.ok) throw new Error('Failed to fetch categories');
+  return res.json();
+}
+
+export default async function HomePage() {
+    const [productsResponse, categoriesResponse] = await Promise.all([
+            fetchProducts(),
+            fetchCategories(),
+    ]);
+
+    const products = productsResponse.products ?? [];
+    
+    const categories = Array.isArray(categoriesResponse) ? categoriesResponse : [];
+
+    const groupedProducts = {};
+    categories.forEach(category => {
+      const productsInCategory = products.filter(p => p.category?.name === category.name);
+      if (productsInCategory.length > 0) 
+      {
+        groupedProducts[category.name] = productsInCategory;
       }
-    };
-    fetchProducts();
-  }, []); // The empty array [] means this runs once when the page loads
+    });
 
-  if (loading) {
-    // You can replace this with a more sophisticated loading skeleton UI
-    return <HomePageSkeleton />;
-  }
-
-  return (
+    return (
     <>
-      <section className="w-full h-[50vh] bg-gray-200 flex items-center justify-center">
-        <h1 className="text-4xl font-bold">Showcase Top Products Here</h1>
+      {/* Hero banner — full image visible on all screen sizes */}
+      <section className="w-full bg-gray-900 overflow-hidden">
+        {HERO_IMAGE_URL ? (
+          <Image
+            src={HERO_IMAGE_URL}
+            alt="Hero Banner"
+            width={1920}
+            height={800}
+            className="w-full h-auto block object-contain sm:object-cover sm:h-[45vh]"
+          />
+        ) : (
+          <div className="h-48 sm:h-[45vh] bg-gradient-to-br from-gray-800 to-gray-900" />
+        )}
       </section>
 
       <main className="container mx-auto px-4">
-        {/* The ProductGrid now receives real product data */}
         <ProductGrid title="Featured Products" products={products} />
 
-        <section className="w-full h-24 my-12 bg-gray-300 flex items-center justify-center">
-          <p>Horizontal Ad Banner</p>
+        {/* Ad banner — shows full image on mobile, fixed height on desktop */}
+        <section className="w-full my-12 rounded-xl overflow-hidden bg-gray-800">
+          {AD_BANNER_URL ? (
+            <img
+              src={AD_BANNER_URL}
+              alt="Banner"
+              className="w-full h-auto block object-contain sm:object-cover sm:h-24"
+            />
+          ) : (
+            <p className="text-gray-500 text-sm py-8 text-center">Set NEXT_PUBLIC_AD_BANNER_URL in .env.local to show a banner here</p>
+          )}
         </section>
 
         {/* The ProductCarousels now receive real product data, filtered by category */}
-        {/* Note: Adjust the category names to match what's in your database */}
-        <ProductCarousel 
-          categoryName="3D Models" 
-          products={products.filter(p => p.category?.name === '3D Models')} 
-        />
-        <ProductCarousel 
-          categoryName="Scripts" 
-          products={products.filter(p => p.category?.name === 'Scripts')} 
-        />
+        {Object.entries(groupedProducts).map(([categoryName, categoryProducts]) => (
+          <ProductCarousel
+            key={categoryName}
+            categoryName={categoryName}
+            products={categoryProducts}
+          />
+        ))}
       </main>
     </>
-  );
+    );
 }
+
+  

@@ -3,9 +3,9 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import api from '@/lib/api';
-import ProductCard from '@/components/ProductCard';
-import FilterSidebar from '@/components/FilterSidebar';
-import AppliedFilters from '@/components/AppliedFilters';
+import ProductCard from '@/components/product/ProductCard';
+import FilterSidebar from '@/components/search/FilterSidebar';
+import AppliedFilters from '@/components/search/AppliedFilters';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -106,7 +106,7 @@ function ProductPageContent() {
             
             <AppliedFilters categoryTree={categoryTree} />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 min-h-[60vh]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 min-h-[60vh] items-start">
               {loading ? (
                 Array.from({ length: 9 }).map((_, i) => <ProductSkeleton key={i} />)
               ) : products.length > 0 ? (

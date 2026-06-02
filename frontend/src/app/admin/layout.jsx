@@ -11,11 +11,18 @@ export default function AdminLayout({ children }) {
     const { user, loading } = useAuth();
     const pathname = usePathname();
 
-    const isAdmin = user?.role?.name === 'admin';
+    // Check roles array (post-migration) with fallback to legacy single role field
+    const userRoleNames = [
+      ...(user?.roles?.map(r => r.name) ?? []),
+      ...(user?.role?.name ? [user.role.name] : []),
+    ];
+    const isAdmin     = userRoleNames.includes('admin');
+    const isModerator = userRoleNames.includes('moderator');
+    const hasAccess   = isAdmin || isModerator;
 
     const navLinks = [
         { href: '/admin/reports', label: 'Reports', icon: Flag, permission: true },
-        { href: '/admin/users', label: 'Users', icon: Users, permission: isAdmin }
+        { href: '/admin/users',   label: 'Users',   icon: Users, permission: isAdmin },
     ];
 
     if (loading) {
@@ -25,10 +32,8 @@ export default function AdminLayout({ children }) {
             </div>
         );
     }
-    
-    // This is a basic redirect if user is not authorized. 
-    // You should also protect your API routes on the backend.
-    if (!user || !user.role || (user.role.name !== 'admin' && user.role.name !== 'moderator')) {
+
+    if (!user || !hasAccess) {
          return (
             <div className="flex items-center justify-center min-h-screen">
                 <Card className="p-8">

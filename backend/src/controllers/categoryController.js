@@ -1,134 +1,105 @@
+import asyncHandler from 'express-async-handler';
 import Category from '../models/categoryModel.js';
-import AttributeField from '../models/attributeFieldModel.js';
-
-// @desc   Fetch all categories
-// @route  GET /api/categories
-// @access Public
-const getCategories = async (req, res) => {
-  try {
-    const categories = await Category.find({ parent: null }); // Fetch only top-level categories
-    // In a real app, you might want to populate sub-categories recursively
-    res.json(categories);
-  } catch (error) {
-    res.status(500).json({ message: 'Server Error' });
-  }
-};
-
-// @desc   Fetch filters for a specific category
-// @route  GET /api/categories/:slug/filters
-// @access Public
-const getCategoryFilters = async (req, res) => {
-  // --- DEBUGGING STEP 1 ---
-  // Let's see what parameters Express is actually giving us from the URL.
-  console.log('--- getCategoryFilters CONTROLLER HIT ---');
-  console.log('Received params:', req.params);
-
-  try {
-    const slug = req.params.slug;
-    if (!slug) {
-      console.log('Error: No slug parameter was provided in the URL.');
-      return res.status(400).json({ message: 'Category slug is required' });
-    }
-
-    console.log(`Searching for category with slug: '${slug}'`);
-    const category = await Category.findOne({ slug: slug });
-
-    // --- DEBUGGING STEP 2 ---
-    // Let's see what the database query returns.
-    if (!category) {
-      console.log('Database Result: Category not found.');
-      return res.status(404).json({ message: 'Category not found' });
-    }
-    console.log('Database Result: Found category:', category.name);
-
-    // Now, we populate
-    await category.populate('applicableAttributes');
-    
-    console.log('Sending filters:', category.applicableAttributes);
-    res.json(category.applicableAttributes);
-
-  } catch (error) {
-    console.error('--- CATCH BLOCK ERROR ---', error);
-    res.status(500).json({ message: 'Server Error' });
-  }
-};
-
-const createCategory = async (req, res) => {
-  try {
-    const { name, slug, parent, applicableAttributes } = req.body;
-
-    const categoryExists = await Category.findOne({ slug });
-    if (categoryExists) {
-      return res.status(400).json({ message: 'Category with that slug already exists' });
-    }
-
-    const category = new Category({
-      name,
-      slug,
-      parent: parent || null,
-      applicableAttributes,
-    });
-
-    const createdCategory = await category.save();
-    res.status(201).json(createdCategory);
-  } catch (error) {
-    res.status(500).json({ message: 'Server Error', error: error.message });
-  }
-};
 
 
 /**
- * @desc   Fetch all categories and sub-categories at once
- * @route  GET /api/categories/all
+ * 1. GetAllCategories —
+ * !Route: GET /api/categories
+ * @desc Returns every category document (top-level and subcategories), each
+ * populated with its applicableAttributes. Used by the frontend for filter
+ * dropdowns and admin panels.
  * @access Public
  */
-const getAllCategories = async (req, res) => {
-  try {
-    const categories = await Category.find({})
-    .populate('applicableAttributes'); // Find all documents
-    res.json(categories);
-  } catch (error) {
-    
-    // Log the error on the server for debugging purposes
-    console.error('Error fetching all categories:', error);
-    // Send a generic error response to the client
-    res.status(500).json({ message: 'Server Error' });
+export const getAllCategories = asyncHandler(async (req, res) => {
+  const categories = await Category.find({})
+  .populate('applicableAttributes');
+  res.json(categories);
+});
+
+
+/**
+ * 2. GetCategoryFilters —
+ * !Route: GET /api/categories/:slug/filters
+ * @desc Finds a category by slug and returns its applicableAttributes populated
+ * as full AttributeField documents. Used to render dynamic filter UI on the
+ * browse/search page for a specific category.
+ * @access Public
+ */
+export const getCategoryFilters = asyncHandler(async (req, res) => {
+  const slug = req.params.slug;
+  if (!slug) {
+    return res.status(400).json({ message: 'Category slug is required' });
   }
-};
+
+  const category = await Category.findOne({ slug: slug });
+
+  if (!category) {
+    return res.status(404).json({ message: 'Category not found' });
+  }
+  await category.populate('applicableAttributes');
+  
+  res.json(category.applicableAttributes);
+});
 
 
-export const getCategoryTree = async (req, res) => {
-  try {
-    const allCategories = await Category.find({});
-    
-    const categoryMap = new Map();
-    const categoryTree = [];
+/**
+ * 3. CreateCategory —
+ * !Route: POST /api/categories
+ * @desc Creates a new category. If parent is provided, it becomes a subcategory;
+ * if omitted, it is top-level. Checks for slug uniqueness before saving.
+ * @access Private — MANAGE_CATEGORIES permission required
+ */
+export const createCategory = asyncHandler(async (req, res) => {
+  const { name, slug, parent, applicableAttributes } = req.body;
 
-    // First pass: create a map of all categories by their ID
-    allCategories.forEach(category => {
-      categoryMap.set(category._id.toString(), { ...category.toObject(), subcategories: [] });
-    });
+  const categoryExists = await Category.findOne({ slug });
+  if (categoryExists) {
+    return res.status(400).json({ message: 'Category with that slug already exists' });
+  }
 
-    // Second pass: build the tree structure
-    allCategories.forEach(category => {
-      if (category.parent) {
-        const parent = categoryMap.get(category.parent.toString());
-        if (parent) {
-          parent.subcategories.push(categoryMap.get(category._id.toString()));
-        }
-      } else {
-        // This is a top-level category
-        categoryTree.push(categoryMap.get(category._id.toString()));
+  const category = new Category({
+    name,
+    slug,
+    parent: parent || null,
+    applicableAttributes,
+  });
+
+  const createdCategory = await category.save();
+  res.status(201).json(createdCategory);
+});
+
+
+/**
+ * 4. GetCategoryTree —
+ * !Route: GET /api/categories/tree
+ * @desc Builds and returns a nested tree of all categories in two passes:
+ * first maps every category by _id, then links children to their parent's
+ * subcategories array. Only one DB query — no recursion.
+ * @access Public
+ */
+export const getCategoryTree = asyncHandler(async (req, res) => {
+
+  const allCategories = await Category.find({});
+  
+  const categoryMap = new Map();
+  const categoryTree = [];
+
+  allCategories.forEach(category => {
+    categoryMap.set(category._id.toString(), { ...category.toObject(), subcategories: [] });
+  });
+
+  allCategories.forEach(category => {
+    if (category.parent) {
+      const parent = categoryMap.get(category.parent.toString());
+      if (parent) {
+        parent.subcategories.push(categoryMap.get(category._id.toString()));
       }
-    });
+    } else {
+      categoryTree.push(categoryMap.get(category._id.toString()));
+    }
+  });
 
-    res.json(categoryTree);
-  } catch (error) {
-    console.error("Error fetching category tree:", error);
-    res.status(500).json({ message: 'Server Error' });
-  }
-};
+  res.json(categoryTree);
+});
 
-
-export {getCategoryFilters, createCategory, getAllCategories };
 

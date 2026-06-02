@@ -9,21 +9,13 @@ import { Separator } from '@/components/ui/separator';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
-import ProductCarousel from '@/components/ProductCarousel';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"; // Import Pagination
-import PayPalButtonsWrapper from "@/components/PayPalButtonsWrapper";
+import PayPalButtonsWrapper from "@/components/payment/PayPalButtonsWrapper";
+import { assetUrl } from '@/lib/assetUrl';
 
 // A small component to handle fetching its own image
 const CartItemImage = ({ imagePath, alt }) => {
-    const [imageUrl, setImageUrl] = useState('/placeholder-image.svg');
-
-    useEffect(() => {
-        if (imagePath) {
-            const publicUrl = `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${imagePath}`;
-            setImageUrl(publicUrl);
-        }
-    }, [imagePath]);
-
+    const imageUrl = assetUrl(imagePath) || '/placeholder-image.svg';
     return <Image src={imageUrl} alt={alt} fill className="object-cover" />;
 };
 

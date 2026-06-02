@@ -17,11 +17,11 @@ export const AuthProvider = ({ children }) => {
   // This is the new, exportable function to refresh user data.
   const fetchUser = useCallback(async () => {
     try {
-      const response = await api.get('/auth/profile');
+      const response = await api.get('auth/profile');
       if (response.data) {
         setUser(response.data);
       }
-    } catch (error) {
+    } catch {
       setUser(null);
     } finally {
       setLoading(false);
@@ -35,38 +35,33 @@ export const AuthProvider = ({ children }) => {
 
   // --- YOUR EXISTING FUNCTIONS ARE PRESERVED BELOW ---
 
-  const manualLogin = async (email, password) => {
-    try {
-      const response = await api.post('/auth/login', { email, password });
-      setUser(response.data.user);
-      router.push('/dashboard');
-    } catch (error) {
-      console.error("Login failed:", error);
-      throw error;
-    }
-  };
+  // Called by the login/register pages after they've made the API call.
+  // Sets user state immediately (so the UI updates at once), then fetches
+  // the full profile so username, avatarUrl, etc. are populated without a refresh.
+  const manualLogin = useCallback((userData) => {
+    setUser(userData);
+    fetchUser();
+  }, [fetchUser]);
 
   const register = async (name, username, email, password) => {
     try {
-      const response = await api.post('/auth/register', { name, username, email, password });
+      const response = await api.post('auth/register', { name, username, email, password });
       setUser(response.data);
-      router.push('/dashboard');
+      router.push('/');
     } catch (error) {
       console.error("Registration failed:", error);
       throw error;
     }
   };
 
-  const logout = async () => {
-    try {
-      await api.post('/auth/logout');
-      setUser(null);
-      router.push('/login');
-    } catch (error) {
-      console.error("Logout failed:", error);
-      setUser(null);
-      router.push('/login');
-    }
+  const logout = () => {
+    // Clear local state and redirect immediately — don't wait for the API.
+    // The API call fires in the background to clear the server-side session/cookie.
+    setUser(null);
+    router.push('/login');
+    api.post('auth/logout').catch((err) => {
+      console.error('Logout API call failed (session may already be expired):', err);
+    });
   };
 
   const updateUserState = (newUserData) => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '@/context/AuthContext';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, Suspense  } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,19 +14,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import TwoFactorSetup from '@/components/TwoFactorSetup';
+import TwoFactorSetup from '@/components/auth/TwoFactorSetup';
+import PasswordStrengthIndicator from '@/components/auth/PasswordStrengthIndicator';
+import RobloxVerification from '@/components/auth/RobloxVerification';
 import api from '@/lib/api';
 import { toast } from 'sonner';
-import ConnectPayPalButton from '@/components/ConnectPayPalButton';
-import { 
-  User, 
-  CreditCard, 
-  Shield, 
-  Bell, 
-  Globe, 
-  Eye, 
-  Download, 
-  Store, 
+import {
+  User,
+  CreditCard,
+  Shield,
+  Bell,
+  Globe,
+  Eye,
+  Download,
+  Store,
   Mail,
   MapPin,
   Link as LinkIcon,
@@ -36,9 +37,11 @@ import {
   DollarSign,
   BarChart3,
   Settings,
+  Gamepad2,
 } from 'lucide-react';
+import PayPalConnect from '@/components/payment/PayPalConnect';
 
-export default function ProfilePage() {
+function ProfilePageContent() {
   const { user, setUser, isAuthenticated, loading, updateUserState, fetchUser} = useAuth();
   
   const router = useRouter();
@@ -75,35 +78,32 @@ export default function ProfilePage() {
 
   // PayPal finalization effect
   useEffect(() => {
-    const merchantId = searchParams.get('merchantIdInPayPal');
-
-    if (merchantId && !hasFinalized.current) {
+    const finalizeConnection = async (merchantId) => {
+      if (hasFinalized.current) return;
       hasFinalized.current = true;
-      
-      const finalizeConnection = async (id) => {
-        const toastId = toast.loading("Finalizing connection with PayPal...");
-        try {
-          const { data } = await api.post('/paypal/finalize-onboarding', { merchantId: id });
-          
-          if (setUser) {
-            setUser(prevUser => ({ 
-              ...prevUser, 
-              paypalMerchantId: data.paypalMerchantId,
-              paypalEmail: data.paypalEmail,
-            }));
-          }
-          
-          toast.success("PayPal account connected successfully!", { id: toastId });
-          router.replace('/account-settings', { scroll: false }); 
 
-        } catch (error) {
-          toast.error("Failed to connect PayPal account. Please try again.", { id: toastId });
-        }
-      };
+      const toastId = toast.loading("Finalizing PayPal connection...");
+      try {
+        await api.post('/paypal/finalize-onboarding', { merchantId });
+        await fetchUser();
+        toast.success("PayPal account connected successfully!", { id: toastId });
+        router.replace('/account-settings', { scroll: false });
+      } catch (error) {
+        toast.error("Failed to finalize PayPal connection.", { id: toastId });
+      }
+    };
 
+    let merchantId = searchParams.get('merchantIdInPayPal');
+    if (!merchantId && window.location.hash) {
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      merchantId = hashParams.get('merchantIdInPayPal');
+    }
+
+    if (merchantId) {
       finalizeConnection(merchantId);
     }
-  }, [searchParams, router, setUser]);
+  }, [searchParams, router, fetchUser]);
+
 
   // Initialize form data
   useEffect(() => {
@@ -154,21 +154,38 @@ export default function ProfilePage() {
   
   const handleProfileUpdate = async (e) => {
     e.preventDefault();
-    const toastId = toast.loading("Updating profile...");
-    
+    const toastId = toast.loading("Saving profile...");
+
     try {
+      // If a new avatar file was selected, upload it first
+      let avatarUrl = user.avatarUrl;
+      if (avatarFile) {
+        const formData = new FormData();
+        formData.append('file', avatarFile);
+        formData.append('uploadType', 'userAvatar');
+
+        const { data } = await api.post('/uploads/optimize-image', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        
+        // Note: ensure this matches the key returned from the backend (publicUrl vs publicFileUrl)
+        avatarUrl = data.publicUrl; 
+        setAvatarFile(null);
+      }
+
       const { data } = await api.put('/auth/profile', {
         name,
         username,
         bio,
         socialLinks,
         email,
+        ...(avatarUrl !== user.avatarUrl && { avatarUrl }),
       });
-      
-      updateUserState(data); 
-      toast.success("Profile updated successfully!", { id: toastId });
+
+      updateUserState(data);
+      toast.success("Profile saved!", { id: toastId });
     } catch (error) {
-      toast.error("Failed to update profile. Please try again.", { id: toastId });
+      toast.error("Failed to save profile. Please try again.", { id: toastId });
     }
   };
 
@@ -188,49 +205,11 @@ export default function ProfilePage() {
     }
   };
 
+  const [newPassword, setNewPassword] = useState('');
+
   const handleChangePassword = async (e) => {
     e.preventDefault();
     // Implementation for password change
-  };
-
-  const handleAvatarUpload = async () => {
-    // 1. Handle edge case: no new file selected
-    if (!avatarFile) {
-      toast.info("No new image was selected.");
-      return;
-    }
-
-    const toastId = toast.loading("Uploading avatar...");
-
-    try {
-      // 2. Get a secure upload URL from the backend
-      const { data: urlData } = await api.post('/uploads/generate-url', {
-        fileType: avatarFile.name.split('.').pop(),
-        contentType: avatarFile.type,
-        uploadType: 'userAvatar' // This tells the backend how to structure the folder path
-      });
-
-      // 3. Upload the image file directly to Cloudflare R2
-      await fetch(urlData.uploadUrl, {
-        method: 'PUT',
-        body: avatarFile,
-        headers: {
-          'Content-Type': avatarFile.type,
-        },
-      });
-
-      await api.put('/auth/profile', { avatarUrl: urlData.publicFileUrl });
-
-      
-      await fetchUser(); 
-
-      setAvatarFile(null);
-      toast.success("Avatar updated successfully!", { id: toastId });
-
-    } catch (error) {
-      console.error("Avatar upload failed:", error);
-      toast.error("Failed to upload avatar. Please try again.", { id: toastId });
-    }
   };
 
   if (loading || !user) {
@@ -271,28 +250,30 @@ export default function ProfilePage() {
         </div>
 
         <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="grid w-full grid-cols-1 lg:grid-cols-5 h-auto p-1 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm border shadow-sm">
-            <TabsTrigger value="profile" className="flex items-center gap-2 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
-              <User className="h-4 w-4" />
-              <span className="hidden sm:inline">Profile</span>
-            </TabsTrigger>
-            <TabsTrigger value="payouts" className="flex items-center gap-2 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
-              <CreditCard className="h-4 w-4" />
-              <span className="hidden sm:inline">Payouts</span>
-            </TabsTrigger>
-            <TabsTrigger value="security" className="flex items-center gap-2 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
-              <Shield className="h-4 w-4" />
-              <span className="hidden sm:inline">Security</span>
-            </TabsTrigger>
-            <TabsTrigger value="notifications" className="flex items-center gap-2 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
-              <Bell className="h-4 w-4" />
-              <span className="hidden sm:inline">Notifications</span>
-            </TabsTrigger>
-            <TabsTrigger value="privacy" className="flex items-center gap-2 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-700">
-              <Eye className="h-4 w-4" />
-              <span className="hidden sm:inline">Privacy</span>
-            </TabsTrigger>
-          </TabsList>
+          <div className="overflow-x-auto -mx-4 px-4 pb-1 lg:mx-0 lg:px-0 lg:pb-0">
+            <TabsList className="flex justify-start w-max min-w-full lg:grid lg:grid-cols-5 h-auto p-1 bg-muted dark:bg-slate-800/50 border shadow-sm gap-1 lg:gap-0">
+              <TabsTrigger value="profile" className="flex items-center gap-2 whitespace-nowrap data-[state=active]:bg-background dark:data-[state=active]:bg-slate-700 data-[state=active]:shadow-sm">
+                <User className="h-4 w-4" />
+                <span>Profile</span>
+              </TabsTrigger>
+              <TabsTrigger value="payouts" className="flex items-center gap-2 whitespace-nowrap data-[state=active]:bg-background dark:data-[state=active]:bg-slate-700 data-[state=active]:shadow-sm">
+                <CreditCard className="h-4 w-4" />
+                <span>Payouts</span>
+              </TabsTrigger>
+              <TabsTrigger value="security" className="flex items-center gap-2 whitespace-nowrap data-[state=active]:bg-background dark:data-[state=active]:bg-slate-700 data-[state=active]:shadow-sm">
+                <Shield className="h-4 w-4" />
+                <span>Security</span>
+              </TabsTrigger>
+              <TabsTrigger value="notifications" className="flex items-center gap-2 whitespace-nowrap data-[state=active]:bg-background dark:data-[state=active]:bg-slate-700 data-[state=active]:shadow-sm">
+                <Bell className="h-4 w-4" />
+                <span>Notifications</span>
+              </TabsTrigger>
+              <TabsTrigger value="roblox" className="flex items-center gap-2 whitespace-nowrap data-[state=active]:bg-background dark:data-[state=active]:bg-slate-700 data-[state=active]:shadow-sm">
+                <Gamepad2 className="h-4 w-4" />
+                <span>Roblox</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* Profile Tab */}
           <TabsContent value="profile" className="space-y-6 mt-6">
@@ -327,10 +308,9 @@ export default function ProfilePage() {
                         </div>
                       </button>
                       
-                      {/* --- UPLOAD BUTTON --- */}
-                      <Button type="button" variant="outline" size="sm" onClick={handleAvatarUpload}>
-                        Save Avatar
-                      </Button>
+                      {avatarFile && (
+                        <p className="text-xs text-muted-foreground">New avatar selected — will save with profile</p>
+                      )}
                     </div>
                     
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -395,61 +375,19 @@ export default function ProfilePage() {
           </TabsContent>
           
           {/* Payouts Tab */}
-          <TabsContent value="payouts" className="space-y-6 mt-6">
-            <Card className="shadow-sm border-0 bg-white/70 dark:bg-slate-800/70 backdrop-blur-sm">
+          <TabsContent value="payouts">
+          <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CreditCard className="h-5 w-5" />
-                  Payout Method
-                </CardTitle>
-                <CardDescription>
-                  Connect your PayPal account to receive payments for your sales.
-                </CardDescription>
+                  <CardTitle>Payout Method</CardTitle>
+                  <CardDescription>
+                      Connect your PayPal account to receive payments for your sales.
+                  </CardDescription>
               </CardHeader>
               <CardContent>
-                {isPayPalConnected ? (
-                  <div className="space-y-4">
-                    <div className="p-6 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-lg border border-green-200 dark:border-green-800">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-semibold text-green-800 dark:text-green-300 flex items-center gap-2">
-                            <DollarSign className="h-5 w-5" />
-                            PayPal Account Connected
-                          </p>
-                          <p className="text-sm text-green-600 dark:text-green-400 mt-1">
-                            Your PayPal Merchant ID is securely saved and verified.
-                          </p>
-                          {user.paypalEmail && (
-                            <p className="text-sm text-muted-foreground mt-2">
-                              Connected to: {user.paypalEmail}
-                            </p>
-                          )}
-                        </div>
-                        <Badge variant="secondary" className="bg-green-100 text-green-800">
-                          Active
-                        </Badge>
-                      </div>
-                    </div>
-                    
-                    <Button variant="outline" className="w-full">
-                      <ExternalLink className="h-4 w-4 mr-2" />
-                      Manage PayPal Settings
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <div className="mb-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
-                      <p className="text-yellow-800 dark:text-yellow-300 font-medium">No Payout Method Connected</p>
-                      <p className="text-yellow-600 dark:text-yellow-400 text-sm mt-1">
-                        Connect PayPal to start receiving payments from your sales
-                      </p>
-                    </div>
-                    <ConnectPayPalButton />
-                  </div>
-                )}
+                  <PayPalConnect/>
               </CardContent>
-            </Card>
-          </TabsContent>
+          </Card>
+      </TabsContent>
 
           {/* Security Tab */}
           <TabsContent value="security" className="space-y-6 mt-6">
@@ -471,7 +409,8 @@ export default function ProfilePage() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="new-password">New Password</Label>
-                      <Input id="new-password" type="password" required />
+                      <Input id="new-password" type="password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                      <PasswordStrengthIndicator password={newPassword} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="confirm-password">Confirm New Password</Label>
@@ -554,34 +493,39 @@ export default function ProfilePage() {
             </Card>
           </TabsContent>
 
-          {/* Privacy Tab */}
-          <TabsContent value="privacy" className="space-y-6 mt-6">
-
-            {/* Data & Privacy */}
+          {/* Roblox Tab */}
+          <TabsContent value="roblox" className="mt-6">
             <Card className="shadow-sm border-0 bg-white/70 dark:bg-slate-800/70 backdrop-blur-sm">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Download className="h-5 w-5" />
-                  Data & Privacy
+                  <Gamepad2 className="h-5 w-5" />
+                  Roblox Verification
                 </CardTitle>
-                <CardDescription>Manage your personal data and privacy preferences</CardDescription>
+                <CardDescription>
+                  Link your Roblox account to get a verified badge on your public profile.
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Button variant="outline" className="h-auto p-4 flex-col items-start">
-                    <div className="font-medium">Download Your Data</div>
-                    <div className="text-sm text-muted-foreground mt-1">Get a copy of all your account data</div>
-                  </Button>
-                  <Button variant="outline" className="h-auto p-4 flex-col items-start">
-                    <div className="font-medium">Privacy Policy</div>
-                    <div className="text-sm text-muted-foreground mt-1">Review our privacy practices</div>
-                  </Button>
-                </div>
+                <RobloxVerification user={user} fetchUser={fetchUser} />
               </CardContent>
             </Card>
           </TabsContent>
+
         </Tabs>
       </div>
     </div>
+  );
+}
+
+
+export default function ProfilePage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    }>
+      <ProfilePageContent />
+    </Suspense>
   );
 }

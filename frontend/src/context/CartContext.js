@@ -20,7 +20,7 @@ export const CartProvider = ({ children }) => {
       if (user) {
         setLoading(true);
         try {
-          const { data } = await api.get('/cart');
+          const { data } = await api.get('cart');
           setCartItems(data);
         } catch (error) {
           console.error('Failed to fetch cart:', error);
@@ -44,7 +44,7 @@ export const CartProvider = ({ children }) => {
     }
     
     try {
-      await api.post('/cart/add', { productId: item._id });
+      await api.post('cart/add', { productId: item._id });
       setCartItems(prevItems => [...prevItems, item]);
 
       // 2. Show a success toast after adding the item
@@ -59,7 +59,7 @@ export const CartProvider = ({ children }) => {
 
   const removeFromCart = async (itemId) => {
     try {
-      await api.delete(`/cart/remove/${itemId}`);
+      await api.delete(`cart/remove/${itemId}`);
       setCartItems(prevItems => prevItems.filter(item => item._id !== itemId));
     } catch (error) {
       console.error('Failed to remove from cart:', error);
@@ -68,7 +68,7 @@ export const CartProvider = ({ children }) => {
 
   const clearCart = async () => {
     try {
-        await api.delete('/cart/clear');
+        await api.delete('cart/clear');
         setCartItems([]);
     } catch (error) {
         console.error('Failed to clear cart:', error);
