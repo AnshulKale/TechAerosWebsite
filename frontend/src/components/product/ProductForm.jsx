@@ -122,7 +122,7 @@ export default function ProductForm({ initialData = null, initialCategories = []
         setAttributes(prev => ({...prev, [fieldName] : value}));
     };
 
-    const handleAddYoutube = () => {
+    const handleAddYouTube = () => {
         const url = youtubeInput.trim();
         if(!url) return;
         if(!getYoutubeId(url)) {
