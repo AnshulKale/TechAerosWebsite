@@ -32,13 +32,13 @@ export default function UploadProductForm({ store, categories, onUploadSuccess, 
       // 1. Create the base product
       const initialPayload = {
         ...formData,
-        store: store._id,
+        storeId: store._id,
         images: [],
         productFiles: [],
       };
       
       const createResponse = await api.post('/products', initialPayload);
-      const newProductId = createResponse.data.product._id;
+      const newProductId = createResponse.data._id;
 
       toast.loading("Uploading media...", { id: toastId });
 

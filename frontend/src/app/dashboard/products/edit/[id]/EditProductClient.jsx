@@ -15,7 +15,16 @@ export default function EditProductClient({ initialData, initialCategories }) {
     setSaving(true);
     const storeId = typeof initialData.store === 'object' ? initialData.store._id : initialData.store;
 
+    if (!storeId) {
+      toast.error('Store not found. Cannot save changes.');
+      setSaving(false);
+      return;
+    }
+
+    const toastId = toast.loading('Saving changes...');
+
     try {
+      // 1. Upload any new images
       const uploadedImagePaths = [...mediaData.existingImages];
       const newThumbPaths = [];
 
@@ -33,17 +42,23 @@ export default function EditProductClient({ initialData, initialCategories }) {
         newThumbPaths.push(data.thumbnailUrl);
       }
 
+      // 2. Upload any new product files
       const uploadedProductFiles = [...mediaData.existingProductFiles];
       for (const pFile of mediaData.productFiles) {
         const { data: urlData } = await api.post('/uploads/generate-url', {
           contextId: initialData.id,
-          storeId: storeId,
+          storeId,
           fileType: pFile.extension,
           fileCategory: 'files',
           uploadContext: 'files',
           contentType: pFile.fileObject.type
         });
-        await fetch(urlData.uploadUrl, { method: 'PUT', body: pFile.fileObject, headers: { 'Content-Type': pFile.fileObject.type } });
+        const uploadRes = await fetch(urlData.uploadUrl, {
+          method: 'PUT',
+          body: pFile.fileObject,
+          headers: { 'Content-Type': pFile.fileObject.type }
+        });
+        if (!uploadRes.ok) throw new Error(`File upload failed for ${pFile.name}`);
         uploadedProductFiles.push({
           fileName: pFile.name,
           filePath: urlData.publicUrl,
@@ -52,7 +67,8 @@ export default function EditProductClient({ initialData, initialCategories }) {
         });
       }
 
-      const finalThumbnailUrl = mediaData.selectedThumbnailUrl || 
+      // 3. Patch the product with all updated data
+      const finalThumbnailUrl = mediaData.selectedThumbnailUrl ||
         (newThumbPaths.length > 0 ? newThumbPaths[0] : (uploadedImagePaths.length > 0 ? uploadedImagePaths[0] : null));
 
       const finalPayload = {
@@ -63,11 +79,11 @@ export default function EditProductClient({ initialData, initialCategories }) {
       };
 
       await api.patch(`/products/${initialData.id}`, finalPayload);
-      toast.success("Product updated successfully!");
+      toast.success('Product updated successfully!', { id: toastId });
       router.push('/dashboard/products');
     } catch (err) {
-      console.error(err);
-      toast.error("Failed to update product.");
+      console.error('[EditProductClient] Update failed:', err);
+      toast.error(err.response?.data?.message || err.message || 'Failed to update product.', { id: toastId });
     } finally {
       setSaving(false);
     }

@@ -50,7 +50,7 @@ export default function ProductForm({ initialData = null, initialCategories = []
 
     //* Pricing & Discovery
     const [isFree, setIsFree] = useState(initialData ? initialData.price === 0 : true);
-    const [price, setPrice] = useState(initialData?.price > 0 ? initialData.price : '');
+    const [price, setPrice] = useState(initialData?.price > 0 ? initialData.price / 100 : '');
     const [tagInput, setTagInput] = useState('');
     const [tags, setTags] = useState(initialData?.tags || []);
     const [selectedLicenseTier, setSelectedLicenseTier] = useState(initialData?.license?.tier || 'standard');
