@@ -125,7 +125,7 @@ export default function ProductForm({ initialData = null, initialCategories = []
     const handleAddYouTube = () => {
         const url = youtubeInput.trim();
         if(!url) return;
-        if(!getYoutubeId(url)) {
+        if(!getYouTubeId(url)) {
             alert('Please enter a valid Youtube URL'); //!Use a sonner toast
             return;
         }

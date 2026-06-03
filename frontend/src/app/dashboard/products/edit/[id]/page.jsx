@@ -1,9 +1,17 @@
 import { notFound } from 'next/navigation';
+import { cookies } from 'next/headers';
 import EditProductClient from './EditProductClient'; // The wrapper living in the same folder
 
 async function getSecureProductData(productId) {
+  const cookieStore = await cookies();
+  const cookieHeader = cookieStore.toString();
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api';
-  const res = await fetch(`${baseUrl}/products/${productId}/edit`, { cache: 'no-store' });
+  const res = await fetch(`${baseUrl}/products/${productId}/edit`, 
+    { cache: 'no-store',
+      headers: {
+        Cookie: cookieHeader,
+      },
+    });
   if (!res.ok) return null;
   const rawProduct = await res.json();
 
@@ -40,8 +48,9 @@ async function getSecureCategories() {
 }
 
 export default async function EditProductPage({ params }) {
+  const { id } = await params.id;
   const [secureProduct, secureCategories] = await Promise.all([
-    getSecureProductData(params.id),
+    getSecureProductData(id),
     getSecureCategories()
   ]);
 
