@@ -34,7 +34,9 @@ const RadioGroupItem = React.forwardRef<
       {...props}
     >
       <RadioGroupPrimitive.Indicator className="flex items-center justify-center">
-        <Circle className="h-3.5 w-3.5 fill-primary" />
+        <svg className="h-2.5 w-2.5 fill-primary" viewBox="0 0 8 8">
+          <circle cx="4" cy="4" r="4" />
+        </svg>
       </RadioGroupPrimitive.Indicator>
     </RadioGroupPrimitive.Item>
   )

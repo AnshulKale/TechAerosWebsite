@@ -210,13 +210,16 @@ export default function ProductForm({ initialData = null, initialCategories = []
       <section className="space-y-4">
         <h3 className="text-lg font-semibold border-b pb-2">Basic Information</h3>
         <div className="grid gap-2">
-          <Label htmlFor="product-name">Product Name</Label>
-          <Input id="product-name" value={productName} onChange={(e) => setProductName(e.target.value)} required />
+          <Label className="flex items-center gap-1">
+            Product Name 
+            <Asterisk className="w-3 h-3 text-red-500" strokeWidth={2} />
+          </Label>
+          <Input required id="product-name" value={productName} onChange={(e) => setProductName(e.target.value)} required />
         </div>
         <div className="grid gap-2">
-          <Label classname="flex items-center gap-1">
+          <Label className="flex items-center gap-1">
             Description 
-            <Asterisk className="w-4 h-4 text-red-500" strokeWidth={3} />
+            <Asterisk className="w-3 h-3 text-red-500" strokeWidth={2} />
           </Label>
           <RichTextEditor required value={description} onChange={setDescription} placeholder="Describe your product..." />
         </div>
@@ -293,7 +296,10 @@ export default function ProductForm({ initialData = null, initialCategories = []
         <h3 className="text-lg font-semibold border-b pb-2">Details & Category</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="grid gap-2">
-            <Label>Main Category</Label>
+            <Label className="flex items-center gap-1">
+              Main Category 
+              <Asterisk className="w-3 h-3 text-red-500" strokeWidth={2} />
+            </Label>
             <Select onValueChange={handleCategoryChange} required value={selectedCategory}>
               <SelectTrigger><SelectValue placeholder="Select a main category..." /></SelectTrigger>
               <SelectContent>
@@ -362,10 +368,19 @@ export default function ProductForm({ initialData = null, initialCategories = []
           </div>
           <div className="grid gap-6 sm:grid-cols-2 items-start">
             <div>
-              <Label>Price</Label>
-              <RadioGroup value={isFree ? 'free' : 'paid'} className="mt-2" onValueChange={val => setIsFree(val === 'free')}>
-                <div className="flex items-center space-x-2"><RadioGroupItem value="paid" id="paid" /><Label htmlFor="paid">Paid</Label></div>
-                <div className="flex items-center space-x-2"><RadioGroupItem value="free" id="free" /><Label htmlFor="free">Free</Label></div>
+              <Label className="flex items-center gap-1">
+                Price 
+                <Asterisk className="w-3 h-3 text-red-500" strokeWidth={2} />
+              </Label>
+              <RadioGroup value={isFree ? 'free' : 'paid'} className="mt-2 w-fit" onValueChange={val => setIsFree(val === 'free')}>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="paid" id="paid" className=""/>
+                  <Label htmlFor="paid">Paid</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="free" id="free" />
+                  <Label htmlFor="free">Free</Label>
+                </div>
               </RadioGroup>
             </div>
             {!isFree && (
@@ -377,7 +392,10 @@ export default function ProductForm({ initialData = null, initialCategories = []
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label>License</Label>
+              <Label className="flex items-center gap-1">
+                License 
+                <Asterisk className="w-3 h-3 text-red-500" strokeWidth={2} />
+              </Label>
               <a href="/license" target="_blank" className="text-xs text-primary hover:underline">View license details →</a>
             </div>
             <Select value={selectedLicenseTier} onValueChange={setSelectedLicenseTier}>
