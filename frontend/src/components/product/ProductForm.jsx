@@ -14,7 +14,7 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import RichTextEditor from '@/components/shared/RichTextEditor';
 import ImageUpload from '@/components/shared/ImageUpload';
 import FileUpload from '@/components/shared/FileUpload';
-import { Trash2, Youtube, X } from 'lucide-react';
+import { Trash2, Youtube, X, Asterisk  } from 'lucide-react';
 import { assetUrl } from '@/lib/assetUrl';
 
 const getYouTubeId = (url) => {
@@ -214,8 +214,11 @@ export default function ProductForm({ initialData = null, initialCategories = []
           <Input id="product-name" value={productName} onChange={(e) => setProductName(e.target.value)} required />
         </div>
         <div className="grid gap-2">
-          <Label>Description</Label>
-          <RichTextEditor value={description} onChange={setDescription} placeholder="Describe your product..." />
+          <Label classname="flex items-center gap-1">
+            Description 
+            <Asterisk className="w-4 h-4 text-red-500" strokeWidth={3} />
+          </Label>
+          <RichTextEditor required value={description} onChange={setDescription} placeholder="Describe your product..." />
         </div>
       </section>
       
