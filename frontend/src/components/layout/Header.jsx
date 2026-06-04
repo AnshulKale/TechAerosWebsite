@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Search, ShoppingCart, Upload, LayoutDashboard, Code2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import api from '@/lib/api'; 
-import NotificationBell from '../shared/NotificationBell'; // Import the new functional component
+import NotificationBell from '../shared/NotificationBell'; 
 import { Shield } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -113,7 +114,7 @@ export default function Header() {
       <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex gap-6 md:gap-10">
           <Link href="/" className="flex items-center space-x-2">
-            <img className='w-10 rounded-lg' src='/TechAerosLogo.webp'></img>
+            <Image width={40} height={40} className='rounded-lg' src='/TechAerosLogo.webp' alt='TechAeros logo'></Image>
             <span className="hidden sm:inline-block font-bold text-white">TechAeros</span>
           </Link>
         </div>
@@ -172,7 +173,7 @@ export default function Header() {
                 Obfuscator
               </Link>
 
-              <Button variant="ghost" size="icon" asChild>
+              <Button variant="ghost" size="icon" asChild aria-label="Go to dashboard">
                 <Link href="/dashboard/">
                   <LayoutDashboard  className="h-5 w-5" />
                 </Link>
@@ -181,7 +182,7 @@ export default function Header() {
               {/* Replace the static Popover with our new functional component */}
               <NotificationBell />
 
-              <Button variant="ghost" size="icon" className="relative" asChild>
+              <Button variant="ghost" size="icon" className="relative" asChild aria-label="View cart">
                 <Link href="/cart">
                   <ShoppingCart className="h-5 w-5" />
                   {itemCount > 0 && (

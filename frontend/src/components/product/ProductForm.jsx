@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import api from '@/lib/api';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ import ImageUpload from '@/components/shared/ImageUpload';
 import FileUpload from '@/components/shared/FileUpload';
 import { Trash2, Youtube, X, Asterisk  } from 'lucide-react';
 import { assetUrl } from '@/lib/assetUrl';
+import { toast } from 'sonner';
 
 const getYouTubeId = (url) => {
     if(!url) return null;
@@ -126,7 +128,7 @@ export default function ProductForm({ initialData = null, initialCategories = []
         const url = youtubeInput.trim();
         if(!url) return;
         if(!getYouTubeId(url)) {
-            alert('Please enter a valid Youtube URL'); //!Use a sonner toast
+            toast.error('Please enter a valid YouTube URL.');
             return;
         }
         if(!youtubeUrls.includes(url)) 
@@ -160,7 +162,7 @@ export default function ProductForm({ initialData = null, initialCategories = []
                 setSelectedThumbnailUrl(remaining[0] || '');
             }
         } catch (error) {
-            alert("Error: Could not delete image."); //!Use a sonner toast
+            toast.error(error.response?.data?.message || 'Could not delete image.');
         }
     };
 
@@ -170,7 +172,7 @@ export default function ProductForm({ initialData = null, initialCategories = []
             const res = await api.delete(`/products/${productId}/files`, {data: {filePath: filePathToRemove}});
             setExistingProductFiles(res.data.updatedFiles);
         } catch (error) {
-            alert("Error: Could not delete file."); //!Use a sonner toast
+            toast.error(error.response?.data?.message || 'Could not delete file.');
         }
     };
 
@@ -240,7 +242,7 @@ export default function ProductForm({ initialData = null, initialCategories = []
                     selectedThumbnailUrl === imgPath ? 'border-primary ring-2 ring-primary ring-offset-1' : 'border-border'
                   }`}
                 >
-                  <img src={assetUrl(imgPath)} alt="Product" className="w-full aspect-video object-cover" />
+                  <Image src={assetUrl(imgPath)} alt="Product" className="object-cover" />
                   {selectedThumbnailUrl === imgPath && (
                     <div className="absolute bottom-1 left-1 bg-primary text-primary-foreground text-xs px-1.5 py-0.5 rounded font-medium">Cover</div>
                   )}

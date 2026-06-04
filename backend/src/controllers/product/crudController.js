@@ -1,6 +1,7 @@
 import asyncHandler from "express-async-handler";
 import Product from "../../models/productModel.js";
-import { verifyStoreOwnership, verifyProductOwnership, deleteFromR2 } from "../../utils/productUtils.js";
+import { verifyStoreOwnership, verifyProductOwnership, deleteFromR2, toThumbPath } from "../../utils/productUtils.js";
+import pool from "../../config/db_sql.js";
 
 /** 1. Create Draft Product -
  * !Route: POST /api/products/
@@ -109,25 +110,39 @@ export const deleteProduct = asyncHandler(async (req, res) => {
     return res.status(404).json({ message: 'Product not found' });
   }
 
-  // Verify the user owns the store this product belongs to
   if (!await verifyProductOwnership(product, req.user._id)) {
     return res.status(401).json({ message: 'Not authorized to delete this product' });
   }
 
+  // Block deletion entirely if the product has completed sales.
+  // Buyers need both the product record (for order history) and the R2 files (for downloads).
+  const { rows } = await pool.query(
+    `SELECT 1 FROM order_items oi
+     JOIN orders o ON oi.order_id = o.id
+     WHERE oi.mongo_product_id = $1
+       AND o.order_status = 'completed'
+     LIMIT 1`,
+    [product._id.toString()]
+  );
+
+  if (rows.length > 0) {
+    return res.status(409).json({
+      message: 'This product has existing sales and cannot be deleted. You can unpublish it instead to hide it from the store.',
+    });
+  }
+
+  // No sales — safe to delete from MongoDB and R2
   await product.deleteOne();
 
   const deletePromises = [
-    ...product.productFiles.map(productFile => {
-      return deleteFromR2(productFile.filePath);
-    }),
-
-    ...product.images.map(imagePath => {
-      return deleteFromR2(imagePath);
-    })
+    ...product.productFiles.map(pf => deleteFromR2(pf.filePath)),
+    ...product.images.flatMap(imgPath => [
+      deleteFromR2(imgPath),
+      deleteFromR2(toThumbPath(imgPath)),
+    ]),
   ];
+  await Promise.allSettled(deletePromises);
 
-  await Promise.allSettled( deletePromises);
-  
   res.json({ message: 'Product removed successfully' });
 });
 

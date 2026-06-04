@@ -1,6 +1,7 @@
 import { Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import Image from 'next/image';
 
 const DiscordIcon = ({ className }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -15,7 +16,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
           <div className="col-span-1 md:col-span-2">
             <div className='flex flex-row items-center mb-2'>
-              <img className='w-10 rounded-lg mr-3' src='/TechAerosLogo.webp'></img>
+              <Image width={40} height={40} className='rounded-lg mr-3' src='/TechAerosLogo.webp' alt='TechAeros logo'></Image>
               <h3 className="text-xl font-bold text-white">TechAeros</h3>
             </div>
             <p className="text-gray-400 mb-4">The marketplace for game dev assets — 3D models, audio, GFX, VFX, animations and more. Built for Roblox creators and beyond.</p>

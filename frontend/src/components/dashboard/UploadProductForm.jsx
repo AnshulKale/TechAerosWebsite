@@ -103,7 +103,7 @@ export default function UploadProductForm({ store, categories, onUploadSuccess, 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={onCancel}>
+        <Button variant="ghost" size="icon" onClick={onCancel} aria-label="Go back">
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>

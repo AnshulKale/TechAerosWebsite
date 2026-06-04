@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import api from '@/lib/api';
 import { assetUrl } from '@/lib/assetUrl';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -43,10 +44,12 @@ function ProductCard({ product }) {
       <div className="rounded-xl overflow-hidden border border-border bg-card hover:border-cyan-500/50 transition-all duration-200 hover:shadow-lg hover:shadow-cyan-500/5">
         <div className="aspect-square bg-muted overflow-hidden">
           {product.thumbnailUrl ? (
-            <img
+            <Image
               src={assetUrl(product.thumbnailUrl)}
               alt={product.name}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              width={300}
+              height={300}
+              className="w-full h-full object-cover"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-700 to-slate-800">
@@ -81,10 +84,12 @@ function StoreCard({ store }) {
       {/* Banner */}
       <div className="h-28 relative bg-gradient-to-br from-slate-700 via-slate-800 to-cyan-900/40">
         {store.bannerUrl && (
-          <img
+          <Image
             src={assetUrl(store.bannerUrl)}
             alt={`${store.name} banner`}
             className="absolute inset-0 w-full h-full object-cover opacity-80"
+            width={300}
+            height={112}
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
@@ -94,7 +99,7 @@ function StoreCard({ store }) {
       <div className="px-4 -mt-6 relative z-10">
         <div className="w-12 h-12 rounded-xl overflow-hidden border-2 border-card bg-muted shadow-lg">
           {store.avatarUrl ? (
-            <img src={assetUrl(store.avatarUrl)} alt={store.name} className="w-full h-full object-cover" />
+            <Image src={assetUrl(store.avatarUrl)} alt={store.name} className="w-full h-full object-cover" width={48} height={48} />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-cyan-700 to-slate-700">
               <Store className="h-5 w-5 text-white" />
@@ -274,10 +279,12 @@ export default function PublicProfilePage() {
             {profile.roblox?.isVerified && profile.roblox.username && (
               <div className="flex items-center gap-2 mb-3">
                 {profile.roblox.avatarUrl && (
-                  <img
+                  <Image
                     src={profile.roblox.avatarUrl}
                     alt="Roblox avatar"
-                    className="w-5 h-5 rounded object-cover"
+                    className="w-10 h-10 rounded object-cover"
+                    width={20}
+                    height={20}
                   />
                 )}
                 <a

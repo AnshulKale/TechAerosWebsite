@@ -66,7 +66,7 @@ export default function FileUpload({ productFiles, onFilesChange, existingFiles 
               <span className="truncate font-medium">{file.fileName}</span>
               <Input placeholder="Version" defaultValue={file.version} className="h-8" />
               <span className="text-sm text-muted-foreground uppercase justify-self-center">{file.fileName.split('.').pop()}</span>
-              <Button type="button" variant="ghost" size="icon" onClick={() => onRemoveExisting(file.filePath)}>
+              <Button type="button" variant="ghost" size="icon" onClick={() => onRemoveExisting(file.filePath)} aria-label={`Remove ${file.fileName}`}>
                 <X className="h-4 w-4" />
               </Button>
             </div>
@@ -86,7 +86,7 @@ export default function FileUpload({ productFiles, onFilesChange, existingFiles 
               className="h-8" 
             />
             <span className="text-sm text-muted-foreground uppercase justify-self-center">{file.extension}</span>
-            <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveFile(file.id)}>
+            <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveFile(file.id)} aria-label={`Remove ${file.name}`}>
               <X className="h-4 w-4" />
             </Button>
           </div>

@@ -95,7 +95,7 @@ export default function NotificationBell() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs text-white animate-pulse">
@@ -156,10 +156,10 @@ export default function NotificationBell() {
                     </p>
                 </div>
                 {!notification.isRead && (
-                    <Button 
-                        title="Mark as read"
-                        variant="ghost" 
-                        size="icon" 
+                    <Button
+                        aria-label="Mark as read"
+                        variant="ghost"
+                        size="icon"
                         className="h-7 w-7 hover:bg-green-100 hover:text-green-600"
                         onClick={() => handleMarkAsRead(notification._id)}>
                       <Check className="h-4 w-4" />

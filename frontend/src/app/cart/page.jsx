@@ -35,7 +35,7 @@ const CartItem = ({ item, onRemove }) => {
       </div>
       <div className="flex items-center gap-4 w-full sm:w-auto">
         <p className="font-semibold w-20 text-left sm:text-right">${(item.price / 100).toFixed(2)}</p>
-        <Button variant="ghost" size="icon" onClick={() => onRemove(item._id)} className="text-muted-foreground hover:text-destructive">
+        <Button variant="ghost" size="icon" onClick={() => onRemove(item._id)} className="text-muted-foreground hover:text-destructive" aria-label={`Remove ${item.name} from cart`}>
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>

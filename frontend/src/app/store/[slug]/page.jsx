@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 
@@ -68,14 +69,14 @@ export default async function StorePage({ params }) {
   return (
     <div className="w-full">
       {/* --- Full-Width Banner --- */}
-      <div className="w-full h-52 md:h-64 bg-muted">
+      <div className="relative w-full h-52 md:h-64 bg-muted">
         {bannerUrl && (
-          <img src={bannerUrl} alt={`${store.name} banner`} className="h-full w-full object-cover" />
+          <Image src={bannerUrl} alt={`${store.name} banner`} className="object-cover" />
         )}
       </div>
 
       {/* --- Main Content Container --- */}
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">  
         
         {/* --- Branding Section --- */}
         <div className="flex flex-col items-center text-center md:flex-row md:items-end md:text-left -mt-16">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -189,7 +190,7 @@ const ReportDetailPage = () => {
             <CardContent>
                 {targetType === 'Product' && target ? (
                     <Link href={`/products/${target.slug}`} className="flex items-center space-x-3 group">
-                        <img src={target.images?.[0] || '/placeholder-image.svg'} alt={target.name} className="w-16 h-16 rounded-md object-cover"/>
+                        <Image src={target.images?.[0] || '/placeholder-image.svg'} alt={target.name} className="rounded-md object-cover" width={64} height={64} />
                         <div>
                             <p className="font-semibold group-hover:underline">{target.name}</p>
                             <p className="text-sm text-gray-500">by {target.store?.name}</p>

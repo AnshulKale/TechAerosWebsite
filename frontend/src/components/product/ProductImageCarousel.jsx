@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Carousel,
@@ -8,6 +10,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
+
 
 export default function ProductImageCarousel({ images }) {
   if (!images || images.length === 0) {
@@ -28,10 +31,11 @@ export default function ProductImageCarousel({ images }) {
             <div className="p-1">
               <Card>
                 <CardContent className="flex aspect-video items-center justify-center p-0">
-                  <img 
+                  <Image 
                     src={imgSrc} 
                     alt={`Product image ${index + 1}`}
-                    className="w-full h-full object-cover rounded-lg" 
+                    fill
+                    className="object-cover rounded-lg" 
                   />
                 </CardContent>
               </Card>

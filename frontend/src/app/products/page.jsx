@@ -85,7 +85,7 @@ function ProductPageContent() {
               <div className="flex items-center gap-4 mt-4 sm:mt-0">
                 <Sheet>
                   <SheetTrigger asChild className="lg:hidden">
-                    <Button variant="outline" size="icon"><Filter className="h-4 w-4" /></Button>
+                    <Button variant="outline" size="icon" aria-label="Open filters"><Filter className="h-4 w-4" /></Button>
                   </SheetTrigger>
                   <SheetContent side="left" className="w-80 p-0">
                     <FilterSidebar />
