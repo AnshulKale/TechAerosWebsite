@@ -99,7 +99,7 @@ function StoreCard({ store }) {
       <div className="px-4 -mt-6 relative z-10">
         <div className="w-12 h-12 rounded-xl overflow-hidden border-2 border-card bg-muted shadow-lg">
           {store.avatarUrl ? (
-            <Image src={assetUrl(store.avatarUrl)} alt={store.name} className="w-full h-full object-cover" width={48} height={48} />
+            <Image src={assetUrl(store.avatarUrl)} alt={store.name} className="object-cover" width={48} height={48} />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-cyan-700 to-slate-700">
               <Store className="h-5 w-5 text-white" />
