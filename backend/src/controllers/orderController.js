@@ -3,7 +3,6 @@ import pool from '../config/db_sql.js';
 import Cart from '../models/cartModel.js';
 import axios from 'axios';
 import Store from '../models/storeModel.js';
-import Product from '../models/productModel.js';
 import { getPayPalAccessToken } from '../utils/paypalUtils.js';
 import User from '../models/userModel.js';
 import { sendOrderConfirmation } from '../utils/emailUtils.js';
@@ -258,23 +257,6 @@ export const captureOrder = asyncHandler(async (req, res) => {
         );
         await Cart.findOneAndUpdate({ user: req.user._id }, { $set: { items: [] } });
 
-        // ── Increment stats.sales on each purchased product ──
-        try {
-            const { rows: soldItems } = await pool.query(
-                'SELECT mongo_product_id FROM order_items WHERE order_id = $1',
-                [pgOrderId]
-            );
-            const productIds = soldItems.map(r => r.mongo_product_id);
-            if (productIds.length > 0) {
-                await Product.updateMany(
-                    { _id: { $in: productIds } },
-                    { $inc: { 'stats.sales': 1 } }
-                );
-            }
-        } catch (statsErr) {
-            console.error('[ORDER] Failed to increment stats.sales:', statsErr.message);
-        }
-
         // ── Send order confirmation email (fire-and-forget) ──
         // We look up the buyer's email and the order items from the DB so the
         // email reflects exactly what was stored — not the client's cart state.
@@ -447,17 +429,6 @@ export const createFreeOrder = asyncHandler(async (req, res) => {
 
         // Clear the buyer's cart in MongoDB now that the order is recorded.
         await Cart.findOneAndUpdate({ user: req.user._id }, { $set: { items: [] } });
-
-        // ── Increment stats.sales on each free product ──
-        try {
-            const productIds = validItems.map(i => i.product._id);
-            await Product.updateMany(
-                { _id: { $in: productIds } },
-                { $inc: { 'stats.sales': 1 } }
-            );
-        } catch (statsErr) {
-            console.error('[ORDER] Failed to increment stats.sales (free):', statsErr.message);
-        }
 
         // ── Send order confirmation email (fire-and-forget) ──
         try {
