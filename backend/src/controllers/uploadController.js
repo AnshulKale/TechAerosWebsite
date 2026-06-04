@@ -133,16 +133,14 @@ export const uploadOptimizedImage = asyncHandler(async (req, res) => {
 
       const basePath = `stores/${userStore._id}/products/${contextId}/images`;
       const mainPath = `${basePath}/${uniqueId}-main.webp`;
-      const thumbPath = `${basePath}/${uniqueId}-thumb.webp`;
 
-      // Optimize Main & Thumb
+      // Single optimized WebP — Next.js Image handles resizing at display time
       const mainBuf = await sharp(fileBuffer).resize({ width: 1920, withoutEnlargement: true }).webp({ quality: 85 }).toBuffer();
-      const thumbBuf = await sharp(fileBuffer).resize({ width: 600, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
 
       await r2.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: mainPath, Body: mainBuf, ContentType: 'image/webp' }));
-      await r2.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: thumbPath, Body: thumbBuf, ContentType: 'image/webp' }));
 
-      return res.status(200).json({ mainUrl: `/cdn/${mainPath}`, thumbnailUrl: `/cdn/${thumbPath}` });
+      // thumbnailUrl points to the same file — Next.js <Image> resizes it as needed
+      return res.status(200).json({ mainUrl: `/cdn/${mainPath}`, thumbnailUrl: `/cdn/${mainPath}` });
     }
     
     // ---------------------------------------------------------

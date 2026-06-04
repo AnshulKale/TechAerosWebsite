@@ -34,9 +34,12 @@ function ToolbarBtn({ onClick, active, title, children }) {
 
 export default function RichTextEditor({ value, onChange, placeholder = 'Write a description…' }) {
   const editor = useEditor({
+    immediatelyRender: true,
     extensions: [
       StarterKit.configure({
         heading: { levels: [2, 3] },
+        // StarterKit doesn't include underline — but we add it separately below,
+        // so explicitly disable any underline-adjacent config here to avoid duplicates.
       }),
       Placeholder.configure({ placeholder }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),

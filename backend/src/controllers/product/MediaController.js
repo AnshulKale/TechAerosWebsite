@@ -3,7 +3,7 @@ import Product from "../../models/productModel.js";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2 } from "../../config/r2.js";
-import { verifyProductOwnership, deleteFromR2, toThumbPath } from "../../utils/productUtils.js";
+import { verifyProductOwnership, deleteFromR2 } from "../../utils/productUtils.js";
 import pool from "../../config/db_sql.js";
 
 // Returns true if the product has at least one completed sale in PostgreSQL.
@@ -38,26 +38,15 @@ export const deleteProductImage = asyncHandler(async (req, res) => {
     return res.status(401).json({ message: 'Not authorized' });
   }
 
-  // If this product has sales, block deletion entirely — buyers need the images.
-  const hasSales = await productHasSales(product._id);
-  if (hasSales) {
-    return res.status(409).json({
-      message: 'This product has existing sales. Images cannot be deleted to protect buyer access.',
-    });
-  }
-
-  // No sales — safe to remove from MongoDB and R2
+  // Images are display/marketing assets — always safe to delete regardless of sales.
+  // Buyers purchased the downloadable files, not the images.
   product.images = product.images.filter(img => img !== imagePath);
   if (product.thumbnailUrl === imagePath) {
     product.thumbnailUrl = product.images[0] || '';
   }
   await product.save();
 
-  // Delete both the main image and its generated thumbnail from R2
-  await Promise.allSettled([
-    deleteFromR2(imagePath),
-    deleteFromR2(toThumbPath(imagePath)),
-  ]);
+  await deleteFromR2(imagePath);
 
   res.status(200).json({ message: 'Image deleted successfully' });
 });

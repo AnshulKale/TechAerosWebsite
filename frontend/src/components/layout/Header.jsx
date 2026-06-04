@@ -167,7 +167,7 @@ export default function Header() {
             <>
               <Link
                 href="/obfuscator"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold tracking-wide bg-gradient-to-r from-violet-500/20 to-cyan-500/20 border border-violet-500/40 text-violet-300 hover:text-white hover:border-violet-400/70 hover:from-violet-500/30 hover:to-cyan-500/30 transition-all duration-200 shadow-sm shadow-violet-900/40"
+                className="hidden sm:inline-flex items-center mr-3 gap-2 rounded-full px-3 py-1 text-xs font-bold tracking-wide bg-gradient-to-r from-violet-500/20 to-cyan-500/20 border border-violet-500/40 text-violet-300 hover:text-white hover:border-violet-400/70 hover:from-violet-500/30 hover:to-cyan-500/30 transition-all duration-200 shadow-sm shadow-violet-900/40"
               >
                 <Code2 className="h-3.5 w-3.5 shrink-0" />
                 Obfuscator

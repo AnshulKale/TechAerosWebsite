@@ -1,6 +1,6 @@
 import asyncHandler from "express-async-handler";
 import Product from "../../models/productModel.js";
-import { verifyStoreOwnership, verifyProductOwnership, deleteFromR2, toThumbPath } from "../../utils/productUtils.js";
+import { verifyStoreOwnership, verifyProductOwnership, deleteFromR2 } from "../../utils/productUtils.js";
 import pool from "../../config/db_sql.js";
 
 /** 1. Create Draft Product -
@@ -136,10 +136,7 @@ export const deleteProduct = asyncHandler(async (req, res) => {
 
   const deletePromises = [
     ...product.productFiles.map(pf => deleteFromR2(pf.filePath)),
-    ...product.images.flatMap(imgPath => [
-      deleteFromR2(imgPath),
-      deleteFromR2(toThumbPath(imgPath)),
-    ]),
+    ...product.images.map(imgPath => deleteFromR2(imgPath)),
   ];
   await Promise.allSettled(deletePromises);
 

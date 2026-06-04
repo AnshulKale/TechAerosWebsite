@@ -31,6 +31,3 @@ export const deleteFromR2 = async (path) => {
     return r2.send(deleteCommand);
 };
 
-// Given a main image path, derive and return the corresponding thumbnail path.
-// e.g. /cdn/.../xxx-main.webp  →  /cdn/.../xxx-thumb.webp
-export const toThumbPath = (mainPath) => mainPath.replace(/-main\.webp$/, '-thumb.webp');

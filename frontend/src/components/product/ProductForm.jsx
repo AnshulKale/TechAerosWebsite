@@ -238,11 +238,11 @@ export default function ProductForm({ initialData = null, initialCategories = []
                 <div
                   key={imgPath}
                   onClick={() => setSelectedThumbnailUrl(imgPath)}
-                  className={`relative group cursor-pointer rounded-md overflow-hidden border-2 transition-all ${
+                  className={`relative aspect-video group cursor-pointer rounded-md overflow-hidden border-2 transition-all ${
                     selectedThumbnailUrl === imgPath ? 'border-primary ring-2 ring-primary ring-offset-1' : 'border-border'
                   }`}
                 >
-                  <Image src={assetUrl(imgPath)} alt="Product" className="object-cover" />
+                  <Image src={assetUrl(imgPath)} alt="Product" fill sizes="33vw" className="object-cover" />
                   {selectedThumbnailUrl === imgPath && (
                     <div className="absolute bottom-1 left-1 bg-primary text-primary-foreground text-xs px-1.5 py-0.5 rounded font-medium">Cover</div>
                   )}

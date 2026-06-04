@@ -57,11 +57,18 @@ import obfuscatorRoutes from './routes/obfuscatorRoutes.js';
 console.log(`[CORS] Allowed Origins: ${allowedOrigins.join(', ')}`);
 
 // ─── Rate Limiters ────────────────────────────────────────────────────────────
+// Skip rate limiting entirely for localhost — makes local development frictionless.
+const isLocalhost = (req) => {
+  const ip = req.ip || req.connection.remoteAddress || '';
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+};
+
 // Auth limiter: 10 attempts per 15 min per IP.
 // Prevents brute-force on login/register/password-reset.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
+  skip: isLocalhost,
   message: { message: 'Too many attempts. Please try again in 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -72,6 +79,7 @@ const authLimiter = rateLimit({
 const orderLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 20,
+  skip: isLocalhost,
   message: { message: 'Too many checkout attempts. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -82,6 +90,7 @@ const orderLimiter = rateLimit({
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 200,
+  skip: isLocalhost,
   message: { message: 'Too many requests. Please slow down.' },
   standardHeaders: true,
   legacyHeaders: false,

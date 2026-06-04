@@ -69,7 +69,7 @@ export default async function StorePage({ params }) {
   return (
     <div className="w-full">
       {/* --- Full-Width Banner --- */}
-      <div className="relative w-full h-32 md:h-44 bg-muted">
+      <div className="relative w-full h-54 md:h-60 bg-muted">
         {bannerUrl && (
           <Image src={bannerUrl} alt={`${store.name} banner`} fill className="object-cover" />
         )}
