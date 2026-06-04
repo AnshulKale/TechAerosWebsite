@@ -179,8 +179,11 @@ export const getMyStoreProducts = asyncHandler(async (req, res) => {
     return res.status(401).json({ message: 'Not authorized to view these products.' });
   }
 
-  // If they own the store, fetch all products for that store
-  const products = await Product.find({ store: storeId }).sort({ createdAt: -1 });
-  
+  // If they own the store, fetch only the fields the dashboard list needs
+  const products = await Product.find({ store: storeId })
+    .select('_id name slug price status thumbnailUrl createdAt')
+    .sort({ createdAt: -1 })
+    .lean();
+
   res.json(products);
 });

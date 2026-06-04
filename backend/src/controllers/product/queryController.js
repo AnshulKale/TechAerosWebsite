@@ -106,7 +106,9 @@ export const getProducts = asyncHandler(async (req, res) => {
         { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
         { $unwind: { path: "$category", preserveNullAndEmptyArrays: true } },
         { $lookup: { from: "stores", localField: "store", foreignField: "_id", as: "store" } },
-        { $unwind: { path: "$store", preserveNullAndEmptyArrays: true } }
+        { $unwind: { path: "$store", preserveNullAndEmptyArrays: true } },
+        // Strip sensitive store fields before sending to frontend
+        { $project: { 'store.paypalEmail': 0, 'store.owner': 0 } }
       ],
       pagination: [{ $count: "total" }]
     }

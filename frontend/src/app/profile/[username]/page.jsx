@@ -1,10 +1,6 @@
-'use client';
-
-import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import api from '@/lib/api';
 import { assetUrl } from '@/lib/assetUrl';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -15,16 +11,10 @@ import {
   ExternalLink, CheckCircle2
 } from 'lucide-react';
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const formatPrice = (cents) => {
-  if (cents === 0) return 'Free';
-  return `$${(cents / 100).toFixed(2)}`;
-};
-
-const formatJoined = (date) => {
-  return new Date(date).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-};
+const formatPrice = (cents) => cents === 0 ? 'Free' : `$${(cents / 100).toFixed(2)}`;
+const formatJoined = (date) => new Date(date).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
 const SOCIAL_CONFIG = {
   twitter:    { icon: <Twitter className="h-4 w-4" />,    label: 'Twitter' },
@@ -36,20 +26,67 @@ const SOCIAL_CONFIG = {
   website:    { icon: <Globe className="h-4 w-4" />,      label: 'Website' },
 };
 
-// ─── Sub-components ──────────────────────────────────────────────────────────
+// ─── SEO metadata ─────────────────────────────────────────────────────────────
+
+export async function generateMetadata({ params }) {
+  const { username } = await params;
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/auth/profile/${username}`, { cache: 'no-store' });
+    if (!res.ok) return {};
+    const profile = await res.json();
+    return {
+      title: `${profile.name} (@${profile.username}) — TechAeros`,
+      description: profile.bio || `View ${profile.name}'s store and products on TechAeros.`,
+    };
+  } catch {
+    return {};
+  }
+}
+
+// ─── Data fetching ────────────────────────────────────────────────────────────
+
+async function getProfile(username) {
+  try {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_BASE_URL}/auth/profile/${username}`,
+      { cache: 'no-store' }
+    );
+    if (res.status === 404) return null;
+    if (!res.ok) return null;
+    return res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function getStoreProducts(storeSlug) {
+  try {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_BASE_URL}/products?store=${storeSlug}&limit=4`,
+      { cache: 'no-store' }
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.products || [];
+  } catch {
+    return [];
+  }
+}
+
+// ─── Sub-components ───────────────────────────────────────────────────────────
 
 function ProductCard({ product }) {
   return (
     <Link href={`/products/${product.slug}`} className="group block">
       <div className="rounded-xl overflow-hidden border border-border bg-card hover:border-cyan-500/50 transition-all duration-200 hover:shadow-lg hover:shadow-cyan-500/5">
-        <div className="aspect-square bg-muted overflow-hidden">
+        <div className="relative aspect-square bg-muted overflow-hidden">
           {product.thumbnailUrl ? (
             <Image
               src={assetUrl(product.thumbnailUrl)}
               alt={product.name}
-              width={300}
-              height={300}
-              className="w-full h-full object-cover"
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="object-cover"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-700 to-slate-800">
@@ -62,9 +99,7 @@ function ProductCard({ product }) {
             {product.name}
           </p>
           <div className="flex items-center justify-between mt-1.5">
-            <span className="text-sm font-bold text-cyan-500">
-              {formatPrice(product.price)}
-            </span>
+            <span className="text-sm font-bold text-cyan-500">{formatPrice(product.price)}</span>
             {product.stats?.rating > 0 && (
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
@@ -81,25 +116,22 @@ function ProductCard({ product }) {
 function StoreCard({ store }) {
   return (
     <div className="rounded-xl overflow-hidden border border-border bg-card hover:border-cyan-500/30 transition-all duration-200 hover:shadow-lg group">
-      {/* Banner */}
       <div className="h-28 relative bg-gradient-to-br from-slate-700 via-slate-800 to-cyan-900/40">
         {store.bannerUrl && (
           <Image
             src={assetUrl(store.bannerUrl)}
             alt={`${store.name} banner`}
-            className="absolute inset-0 w-full h-full object-cover opacity-80"
-            width={300}
-            height={112}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover opacity-80"
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
       </div>
-
-      {/* Avatar floating between banner and content */}
       <div className="px-4 -mt-6 relative z-10">
         <div className="w-12 h-12 rounded-xl overflow-hidden border-2 border-card bg-muted shadow-lg">
           {store.avatarUrl ? (
-            <Image src={assetUrl(store.avatarUrl)} alt={store.name} className="object-cover" width={48} height={48} />
+            <Image src={assetUrl(store.avatarUrl)} alt={store.name} width={48} height={48} className="object-cover" />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-cyan-700 to-slate-700">
               <Store className="h-5 w-5 text-white" />
@@ -107,8 +139,6 @@ function StoreCard({ store }) {
           )}
         </div>
       </div>
-
-      {/* Store info */}
       <div className="pt-2 pb-4 px-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -116,9 +146,7 @@ function StoreCard({ store }) {
               {store.name}
             </h3>
             {store.description && (
-              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                {store.description}
-              </p>
+              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{store.description}</p>
             )}
           </div>
         </div>
@@ -133,101 +161,24 @@ function StoreCard({ store }) {
   );
 }
 
-function SkeletonPulse({ className }) {
-  return <div className={`animate-pulse rounded-lg bg-muted ${className}`} />;
-}
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
-function ProfileSkeleton() {
-  return (
-    <div className="min-h-screen bg-background">
-      <div className="h-52 bg-gradient-to-br from-slate-800 to-slate-900 relative">
-        <div className="absolute -bottom-14 left-8">
-          <SkeletonPulse className="w-28 h-28 rounded-full" />
-        </div>
-      </div>
-      <div className="max-w-5xl mx-auto px-4 pt-20 pb-8">
-        <SkeletonPulse className="h-7 w-48 mb-2" />
-        <SkeletonPulse className="h-4 w-32 mb-4" />
-        <SkeletonPulse className="h-4 w-full max-w-md mb-1" />
-        <SkeletonPulse className="h-4 w-3/4 max-w-sm" />
-        <div className="grid grid-cols-3 gap-4 mt-8 mb-8">
-          {[0,1,2].map(i => <SkeletonPulse key={i} className="h-20 rounded-xl" />)}
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          {[0,1,2,3,4,5].map(i => <SkeletonPulse key={i} className="h-40 rounded-xl" />)}
-        </div>
-      </div>
-    </div>
-  );
-}
+export default async function PublicProfilePage({ params }) {
+  const { username } = await params;
 
-function NotFoundPage({ username }) {
-  return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-center px-4">
-      <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mb-2">
-        <span className="text-4xl">👤</span>
-      </div>
-      <h1 className="text-2xl font-bold">User not found</h1>
-      <p className="text-muted-foreground max-w-sm">
-        No account exists with the username <span className="font-mono text-foreground">@{username}</span>.
-        It may have been renamed or deleted.
-      </p>
-      <Link href="/">
-        <Button variant="outline" className="mt-2">Go Home</Button>
-      </Link>
-    </div>
-  );
-}
+  const profile = await getProfile(username);
+  if (!profile) return notFound();
 
-// ─── Main Page ───────────────────────────────────────────────────────────────
-
-export default function PublicProfilePage() {
-  const { username } = useParams();
-  const [profile, setProfile] = useState(null);
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-
-  useEffect(() => {
-    if (!username) return;
-
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const { data } = await api.get(`/auth/profile/${username}`);
-        setProfile(data);
-
-        // Fetch latest published products across all stores (up to 4 per store, max 8 total)
-        if (data.stores && data.stores.length > 0) {
-          const productFetches = data.stores.map(store =>
-            api.get(`/products?store=${store.slug}&limit=4`).then(r => r.data.products).catch(() => [])
-          );
-          const results = await Promise.all(productFetches);
-          const seen = new Set();
-          const allProducts = results.flat().filter(p => {
-            if (seen.has(p._id)) return false;
-            seen.add(p._id);
-            return true;
-          }).slice(0, 8);
-          setProducts(allProducts);
-        }
-      } catch (error) {
-        if (error.response?.status === 404) {
-          setNotFound(true);
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [username]);
-
-  if (loading) return <ProfileSkeleton />;
-  if (notFound) return <NotFoundPage username={username} />;
-  if (!profile) return null;
-
+  // Fetch products for all stores in parallel (up to 4 per store, deduplicated, max 8 total)
   const allStores = profile.stores || [];
+  const productArrays = await Promise.all(allStores.map(s => getStoreProducts(s.slug)));
+  const seen = new Set();
+  const products = productArrays.flat().filter(p => {
+    if (seen.has(p._id)) return false;
+    seen.add(p._id);
+    return true;
+  }).slice(0, 8);
+
   const socialEntries = profile.socialLinks
     ? Object.entries(profile.socialLinks).filter(([, url]) => url)
     : [];
@@ -235,9 +186,8 @@ export default function PublicProfilePage() {
   return (
     <div className="min-h-screen bg-background">
 
-      {/* ── Hero Banner ─────────────────────────────────────────────────── */}
+      {/* ── Hero Banner ── */}
       <div className="relative h-52 bg-gradient-to-br from-slate-900 via-slate-800 to-cyan-950 overflow-hidden">
-        {/* Decorative grid */}
         <div
           className="absolute inset-0 opacity-10"
           style={{
@@ -249,7 +199,7 @@ export default function PublicProfilePage() {
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl -translate-y-1/2" />
       </div>
 
-      {/* ── Profile Content ──────────────────────────────────────────────── */}
+      {/* ── Profile Content ── */}
       <div className="max-w-5xl mx-auto px-4">
 
         {/* Avatar — overlaps banner */}
@@ -264,7 +214,6 @@ export default function PublicProfilePage() {
 
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
           <div className="flex-1 min-w-0">
-            {/* Name + badges */}
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <h1 className="text-2xl font-bold text-foreground">{profile.name}</h1>
               {profile.roblox?.isVerified && (
@@ -274,17 +223,20 @@ export default function PublicProfilePage() {
                 </Badge>
               )}
             </div>
-            <p className={`text-muted-foreground ${profile.roblox?.isVerified ? 'mb-1' : 'mb-3'}`}>@{profile.username}</p>
-            {/* Roblox username + mini avatar */}
+            <p className={`text-muted-foreground ${profile.roblox?.isVerified ? 'mb-1' : 'mb-3'}`}>
+              @{profile.username}
+            </p>
+
+            {/* Roblox badge */}
             {profile.roblox?.isVerified && profile.roblox.username && (
               <div className="flex items-center gap-2 mb-3">
                 {profile.roblox.avatarUrl && (
                   <Image
                     src={profile.roblox.avatarUrl}
                     alt="Roblox avatar"
-                    className="w-10 h-10 rounded object-cover"
-                    width={20}
-                    height={20}
+                    width={40}
+                    height={40}
+                    className="rounded object-cover"
                   />
                 )}
                 <a
@@ -299,25 +251,17 @@ export default function PublicProfilePage() {
               </div>
             )}
 
-            {/* Bio */}
             {profile.bio && (
-              <p className="text-sm text-foreground/80 max-w-xl leading-relaxed mb-4">
-                {profile.bio}
-              </p>
+              <p className="text-sm text-foreground/80 max-w-xl leading-relaxed mb-4">{profile.bio}</p>
             )}
 
-            {/* Social links */}
             {socialEntries.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {socialEntries.map(([platform, url]) => {
                   const config = SOCIAL_CONFIG[platform];
                   return (
                     <a key={platform} href={url} target="_blank" rel="noopener noreferrer">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-1.5 text-xs hover:border-cyan-500 hover:text-cyan-400 transition-colors"
-                      >
+                      <Button variant="outline" size="sm" className="gap-1.5 text-xs hover:border-cyan-500 hover:text-cyan-400 transition-colors">
                         {config?.icon || <Globe className="h-3.5 w-3.5" />}
                         {config?.label || platform}
                       </Button>
@@ -328,7 +272,6 @@ export default function PublicProfilePage() {
             )}
           </div>
 
-          {/* Member since */}
           {profile.createdAt && (
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground shrink-0 pt-1">
               <Calendar className="h-3.5 w-3.5" />
@@ -337,24 +280,12 @@ export default function PublicProfilePage() {
           )}
         </div>
 
-        {/* ── Stats Row ─────────────────────────────────────────────────── */}
+        {/* ── Stats Row ── */}
         <div className="grid grid-cols-3 gap-3 mb-10">
           {[
-            {
-              icon: <Store className="h-5 w-5 text-cyan-500" />,
-              value: allStores.length,
-              label: allStores.length === 1 ? 'Store' : 'Stores',
-            },
-            {
-              icon: <Package className="h-5 w-5 text-violet-400" />,
-              value: products.length,
-              label: products.length === 1 ? 'Published Product' : 'Published Products',
-            },
-            {
-              icon: <Calendar className="h-5 w-5 text-amber-400" />,
-              value: profile.createdAt ? new Date(profile.createdAt).getFullYear() : '—',
-              label: 'Joined',
-            },
+            { icon: <Store className="h-5 w-5 text-cyan-500" />,   value: allStores.length,  label: allStores.length === 1 ? 'Store' : 'Stores' },
+            { icon: <Package className="h-5 w-5 text-violet-400" />, value: products.length, label: products.length === 1 ? 'Published Product' : 'Published Products' },
+            { icon: <Calendar className="h-5 w-5 text-amber-400" />, value: profile.createdAt ? new Date(profile.createdAt).getFullYear() : '—', label: 'Joined' },
           ].map((stat, i) => (
             <div key={i} className="rounded-xl border border-border bg-card p-4 text-center">
               <div className="flex justify-center mb-2">{stat.icon}</div>
@@ -364,7 +295,7 @@ export default function PublicProfilePage() {
           ))}
         </div>
 
-        {/* ── Stores ────────────────────────────────────────────────────── */}
+        {/* ── Stores ── */}
         {allStores.length > 0 && (
           <section className="mb-10">
             <div className="flex items-center gap-2 mb-4">
@@ -373,14 +304,12 @@ export default function PublicProfilePage() {
               <span className="text-sm text-muted-foreground">({allStores.length})</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {allStores.map(store => (
-                <StoreCard key={store._id} store={store} />
-              ))}
+              {allStores.map(store => <StoreCard key={store._id} store={store} />)}
             </div>
           </section>
         )}
 
-        {/* ── Latest Products ───────────────────────────────────────────── */}
+        {/* ── Latest Products ── */}
         {products.length > 0 && (
           <section className="mb-10">
             <div className="flex items-center justify-between mb-4">
@@ -391,21 +320,17 @@ export default function PublicProfilePage() {
               {allStores.length > 0 && (
                 <Link href={`/store/${allStores[0].slug}`}>
                   <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-cyan-400 gap-1">
-                    Browse all
-                    <ExternalLink className="h-3 w-3" />
+                    Browse all <ExternalLink className="h-3 w-3" />
                   </Button>
                 </Link>
               )}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {products.map(product => (
-                <ProductCard key={product._id} product={product} />
-              ))}
+              {products.map(product => <ProductCard key={product._id} product={product} />)}
             </div>
           </section>
         )}
 
-        {/* Empty state */}
         {allStores.length === 0 && products.length === 0 && (
           <div className="text-center py-16 text-muted-foreground">
             <Package className="h-12 w-12 mx-auto mb-3 opacity-30" />

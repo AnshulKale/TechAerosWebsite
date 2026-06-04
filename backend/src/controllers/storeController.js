@@ -71,8 +71,9 @@ export const updateMyStore = asyncHandler(async (req, res) => {
  */
 export const getStoreBySlug = asyncHandler(async (req, res) => {
   const store = await Store.findOne({ slug: req.params.slug })
-  .populate('owner', 'name');
-    
+    .select('-paypalEmail')        // never expose seller's PayPal email publicly
+    .populate('owner', 'name');
+
   if (!store) {
     return res.status(404).json({ message: 'Store not found.' });
   }
