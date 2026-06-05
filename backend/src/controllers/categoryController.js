@@ -12,7 +12,18 @@ import Category from '../models/categoryModel.js';
  */
 export const getAllCategories = asyncHandler(async (req, res) => {
   const categories = await Category.find({})
-  .populate('applicableAttributes');
+    .populate('applicableAttributes')
+    .lean();
+
+  // Sort in JS so documents missing sortOrder go to the end (MongoDB sorts
+  // null/missing fields first in ascending order, which is the opposite of what we want).
+  categories.sort((a, b) => {
+    const aOrder = a.sortOrder ?? 9999;
+    const bOrder = b.sortOrder ?? 9999;
+    if (aOrder !== bOrder) return aOrder - bOrder;
+    return new Date(a.createdAt) - new Date(b.createdAt);
+  });
+
   res.json(categories);
 });
 
@@ -79,8 +90,13 @@ export const createCategory = asyncHandler(async (req, res) => {
  */
 export const getCategoryTree = asyncHandler(async (req, res) => {
 
-  const allCategories = await Category.find({});
-  
+  const raw = await Category.find({}).lean();
+  const allCategories = raw.sort((a, b) => {
+    const aO = a.sortOrder ?? 9999;
+    const bO = b.sortOrder ?? 9999;
+    return aO !== bO ? aO - bO : new Date(a.createdAt) - new Date(b.createdAt);
+  });
+
   const categoryMap = new Map();
   const categoryTree = [];
 

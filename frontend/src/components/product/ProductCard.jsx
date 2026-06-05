@@ -3,10 +3,7 @@
 import { useImpressionTracker } from '@/hooks/useImpressionTracker';
 import { useCart } from '@/context/CartContext';
 import Link from 'next/link';
-import ImageWithLoader from '@/components/shared/ImageWithLoader'; // Import the new component
-
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import ImageWithLoader from '@/components/shared/ImageWithLoader';
 import { assetUrl } from '@/lib/assetUrl';
 import { Star, ShoppingCart } from 'lucide-react';
 
@@ -22,57 +19,69 @@ export default function ProductCard({ product }) {
     addToCart(product);
   };
 
-  if (!product || !product.store) {
-    return null;
-  }
+  if (!product || !product.store) return null;
 
   return (
-    <Card ref={impressionRef} className="w-full overflow-hidden h-full flex flex-col group">
-      <CardHeader className="p-0">
-        <Link href={`/products/${product.slug}`} passHref>
-          <div className="aspect-video w-full bg-muted relative">
-            {/* Replace the Image component with ImageWithLoader */}
-            <ImageWithLoader
-              src={thumbnailUrl}
-              alt={product.name}
-              className="group-hover:scale-105 transition-transform duration-300"
-            />
-          </div>
-        </Link>
-      </CardHeader>
+    <div
+      ref={impressionRef}
+      className="group rounded-md border border-border bg-card overflow-hidden hover:border-primary/40 transition-colors duration-200"
+    >
+      {/* Thumbnail */}
+      <Link href={`/products/${product.slug}`}>
+        <div className="aspect-[4/3] overflow-hidden bg-muted">
+          <ImageWithLoader
+            src={thumbnailUrl}
+            alt={product.name}
+            className="group-hover:scale-105 transition-transform duration-500 ease-out"
+          />
+        </div>
+      </Link>
 
-      <CardContent className="p-4 flex-grow">
-        <Link href={`/products/${product.slug}`} passHref>
-          <CardTitle className="text-lg font-semibold hover:underline truncate">
+      {/* Info */}
+      <div className="p-3">
+        <Link href={`/products/${product.slug}`}>
+          <h3 className="text-sm font-semibold leading-snug truncate hover:text-primary transition-colors">
             {product.name}
-          </CardTitle>
+          </h3>
         </Link>
-        <Link href={`/store/${product.store.slug}`} passHref>
-            <p className="text-sm text-muted-foreground hover:underline">{product.store.name}</p>
+
+        <Link href={`/store/${product.store.slug}`}>
+          <p className="text-xs text-muted-foreground mt-0.5 truncate hover:underline">
+            {product.store.name}
+          </p>
         </Link>
+
         {product.stats?.reviews > 0 && (
-          <div className="flex items-center gap-1 mt-2">
-            {[1,2,3,4,5].map(i => (
+          <div className="flex items-center gap-0.5 mt-1.5">
+            {[1, 2, 3, 4, 5].map(i => (
               <Star
                 key={i}
-                className={`w-3.5 h-3.5 ${i <= Math.round(product.stats.rating) ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`}
+                className={`w-3 h-3 ${
+                  i <= Math.round(product.stats.rating)
+                    ? 'fill-amber-400 text-amber-400'
+                    : 'text-muted-foreground/20'
+                }`}
               />
             ))}
-            <span className="text-xs text-muted-foreground ml-1">
-              {product.stats.rating.toFixed(1)} ({product.stats.reviews})
+            <span className="text-[10px] text-muted-foreground ml-1">
+              ({product.stats.reviews})
             </span>
           </div>
         )}
-      </CardContent>
 
-      <CardFooter className="flex justify-between items-center p-3 pt-0 gap-2">
-        <p className="text-base font-bold truncate">
-          {product.price === 0 ? 'Free' : `$${(product.price / 100).toFixed(2)}`}
-        </p>
-        <Button size="icon" className="shrink-0 h-8 w-8" onClick={handleAddToCart} title="Add to Cart">
-          <ShoppingCart className="h-4 w-4" />
-        </Button>
-      </CardFooter>
-    </Card>
+        <div className="flex items-center justify-between mt-2.5">
+          <span className="text-sm font-bold">
+            {product.price === 0 ? 'Free' : `$${(product.price / 100).toFixed(2)}`}
+          </span>
+          <button
+            onClick={handleAddToCart}
+            title="Add to cart"
+            className="h-7 w-7 flex items-center justify-center rounded text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+          >
+            <ShoppingCart className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

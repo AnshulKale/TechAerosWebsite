@@ -92,16 +92,16 @@ export default async function StorePage({ params }) {
 
         <Separator className="my-8" />
 
-        {/* --- Main layout grid: Sidebar on the left, content on the right --- */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
-          
+        {/* --- Main layout: sidebar hugs left, content fills right --- */}
+        <div className="flex items-start -mx-4 sm:-mx-6 lg:-mx-8">
+
           {/* --- SIDEBAR (Filters) --- */}
-          <aside className="hidden md:block md:col-span-1">
+          <aside className="hidden md:block w-60 xl:w-64 shrink-0 sticky top-16 self-start max-h-[calc(100vh-4rem)] overflow-y-auto p-3">
             <FilterSidebar storeSlug={resolvedParams.slug} />
           </aside>
 
           {/* --- MAIN CONTENT (Search, Sort, Filters, Products) --- */}
-          <main className="md:col-span-4">
+          <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8">
             {/* --- Search and Sort Controls --- */}
             <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-4">
               <div className="flex items-center gap-2 w-full md:w-auto">

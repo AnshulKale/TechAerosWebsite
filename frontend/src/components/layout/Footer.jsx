@@ -11,21 +11,21 @@ const DiscordIcon = ({ className }) => (
 
 export default function Footer() {
   return (
-    <footer className="bg-gray-900 text-gray-300 border-t border-gray-700 mt-16">
+    <footer className="bg-muted text-foreground border-t border-border mt-16">
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
           <div className="col-span-1 md:col-span-2">
             <div className='flex flex-row items-center mb-2'>
               <Image width={40} height={40} className='rounded-lg mr-3' src='/TechAerosLogo.webp' alt='TechAeros logo'></Image>
-              <h3 className="text-xl font-bold text-white">TechAeros</h3>
+              <h3 className="text-xl font-bold text-foreground">TechAeros</h3>
             </div>
-            <p className="text-gray-400 mb-4">The marketplace for game dev assets — 3D models, audio, GFX, VFX, animations and more. Built for Roblox creators and beyond.</p>
+            <p className="text-muted-foreground mb-4">The marketplace for game dev assets — 3D models, audio, GFX, VFX, animations and more. Built for Roblox creators and beyond.</p>
             <Button asChild><Link href="/dashboard">Start Selling</Link></Button>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 col-span-1 md:col-span-3 gap-8">
             <div>
-              <h4 className="font-semibold mb-2 text-white">Marketplace</h4>
+              <h4 className="font-semibold mb-2 text-foreground">Marketplace</h4>
               <ul className="space-y-2">
                 <li><Link href="/products" className="text-muted-foreground hover:text-primary">Browse All</Link></li>
                 <li><Link href="/products?category=3d-models" className="text-muted-foreground hover:text-primary">3D Models</Link></li>
@@ -34,7 +34,7 @@ export default function Footer() {
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold mb-2 text-white">Creators</h4>
+              <h4 className="font-semibold mb-2 text-foreground">Creators</h4>
                <ul className="space-y-2">
                 <li><Link href="/dashboard" className="text-muted-foreground hover:text-primary">Dashboard</Link></li>
                 <li><Link href="/dashboard/products" className="text-muted-foreground hover:text-primary">My Products</Link></li>
@@ -43,7 +43,7 @@ export default function Footer() {
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold mb-2 text-white">Community</h4>
+              <h4 className="font-semibold mb-2 text-foreground">Community</h4>
               <div className="flex space-x-4">
                 <Link href="https://discord.gg/3uY3RgFMJ7" target="_blank" rel="noopener noreferrer">
                   <DiscordIcon className="h-6 w-6 text-muted-foreground hover:text-primary" />
@@ -58,13 +58,13 @@ export default function Footer() {
       </div>
 
       {/* Sub-Footer */}
-      <div className="border-t border-gray-700">
-        <div className="container mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center text-sm text-gray-400">
+      <div className="border-t border-border">
+        <div className="container mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center text-sm text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} TechAeros. All rights reserved.</p>
           <div className="flex space-x-4 mt-2 sm:mt-0">
-            <Link href="/terms" className="hover:text-white">Terms & Conditions</Link>
-            <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
-            <Link href="/license" className="hover:text-white">License</Link>
+            <Link href="/terms" className="hover:text-foreground">Terms & Conditions</Link>
+            <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
+            <Link href="/license" className="hover:text-foreground">License</Link>
           </div>
         </div>
       </div>

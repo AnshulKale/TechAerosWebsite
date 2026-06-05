@@ -78,7 +78,7 @@ async function getStoreProducts(storeSlug) {
 function ProductCard({ product }) {
   return (
     <Link href={`/products/${product.slug}`} className="group block">
-      <div className="rounded-xl overflow-hidden border border-border bg-card hover:border-cyan-500/50 transition-all duration-200 hover:shadow-lg hover:shadow-cyan-500/5">
+      <div className="rounded-xl overflow-hidden border border-border bg-card hover:border-primary/50 transition-all duration-200 hover:shadow-lg hover:shadow-primary/5">
         <div className="relative aspect-square bg-muted overflow-hidden">
           {product.thumbnailUrl ? (
             <Image
@@ -95,11 +95,11 @@ function ProductCard({ product }) {
           )}
         </div>
         <div className="p-3">
-          <p className="text-sm font-medium truncate text-foreground group-hover:text-cyan-400 transition-colors">
+          <p className="text-sm font-medium truncate text-foreground group-hover:text-primary transition-colors">
             {product.name}
           </p>
           <div className="flex items-center justify-between mt-1.5">
-            <span className="text-sm font-bold text-cyan-500">{formatPrice(product.price)}</span>
+            <span className="text-sm font-bold text-primary">{formatPrice(product.price)}</span>
             {product.stats?.rating > 0 && (
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
@@ -115,8 +115,8 @@ function ProductCard({ product }) {
 
 function StoreCard({ store }) {
   return (
-    <div className="rounded-xl overflow-hidden border border-border bg-card hover:border-cyan-500/30 transition-all duration-200 hover:shadow-lg group">
-      <div className="h-28 relative bg-gradient-to-br from-slate-700 via-slate-800 to-cyan-900/40">
+    <div className="rounded-xl overflow-hidden border border-border bg-card hover:border-primary/30 transition-all duration-200 hover:shadow-lg group">
+      <div className="h-28 relative bg-gradient-to-br from-slate-700 via-slate-800 to-blue-900/40">
         {store.bannerUrl && (
           <Image
             src={assetUrl(store.bannerUrl)}
@@ -133,7 +133,7 @@ function StoreCard({ store }) {
           {store.avatarUrl ? (
             <Image src={assetUrl(store.avatarUrl)} alt={store.name} width={48} height={48} className="object-cover" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-cyan-700 to-slate-700">
+            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-700 to-slate-700">
               <Store className="h-5 w-5 text-white" />
             </div>
           )}
@@ -142,7 +142,7 @@ function StoreCard({ store }) {
       <div className="pt-2 pb-4 px-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="font-semibold text-foreground truncate group-hover:text-cyan-400 transition-colors">
+            <h3 className="font-semibold text-foreground truncate group-hover:text-primary transition-colors">
               {store.name}
             </h3>
             {store.description && (
@@ -151,7 +151,7 @@ function StoreCard({ store }) {
           </div>
         </div>
         <Link href={`/store/${store.slug}`} className="mt-3 block">
-          <Button size="sm" variant="outline" className="w-full text-xs gap-1.5 hover:border-cyan-500 hover:text-cyan-400">
+          <Button size="sm" variant="outline" className="w-full text-xs gap-1.5 hover:border-primary hover:text-primary">
             <ExternalLink className="h-3 w-3" />
             Visit Store
           </Button>
@@ -187,7 +187,7 @@ export default async function PublicProfilePage({ params }) {
     <div className="min-h-screen bg-background">
 
       {/* ── Hero Banner ── */}
-      <div className="relative h-52 bg-gradient-to-br from-slate-900 via-slate-800 to-cyan-950 overflow-hidden">
+      <div className="relative h-52 bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 overflow-hidden">
         <div
           className="absolute inset-0 opacity-10"
           style={{
@@ -196,7 +196,7 @@ export default async function PublicProfilePage({ params }) {
             backgroundSize: '40px 40px',
           }}
         />
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl -translate-y-1/2" />
+        <div className="absolute top-0 right-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl -translate-y-1/2" />
       </div>
 
       {/* ── Profile Content ── */}
@@ -206,7 +206,7 @@ export default async function PublicProfilePage({ params }) {
         <div className="relative -mt-16 mb-4">
           <Avatar className="w-28 h-28 border-4 border-background shadow-xl text-3xl">
             <AvatarImage src={profile.avatarUrl} alt={profile.name} />
-            <AvatarFallback className="bg-gradient-to-br from-cyan-700 to-slate-700 text-white text-3xl font-bold">
+            <AvatarFallback className="bg-gradient-to-br from-blue-700 to-slate-700 text-white text-3xl font-bold">
               {profile.name?.charAt(0)?.toUpperCase()}
             </AvatarFallback>
           </Avatar>
@@ -217,7 +217,7 @@ export default async function PublicProfilePage({ params }) {
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <h1 className="text-2xl font-bold text-foreground">{profile.name}</h1>
               {profile.roblox?.isVerified && (
-                <Badge variant="outline" className="text-xs border-cyan-500/40 text-cyan-400 gap-1">
+                <Badge variant="outline" className="text-xs border-primary/40 text-primary gap-1">
                   <CheckCircle2 className="h-3 w-3" />
                   Roblox Verified
                 </Badge>
@@ -243,7 +243,7 @@ export default async function PublicProfilePage({ params }) {
                   href={`https://www.roblox.com/users/profile?username=${profile.roblox.username}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm text-cyan-400 hover:underline flex items-center gap-1"
+                  className="text-sm text-primary hover:underline flex items-center gap-1"
                 >
                   @{profile.roblox.username} on Roblox
                   <ExternalLink className="h-3 w-3" />
@@ -261,7 +261,7 @@ export default async function PublicProfilePage({ params }) {
                   const config = SOCIAL_CONFIG[platform];
                   return (
                     <a key={platform} href={url} target="_blank" rel="noopener noreferrer">
-                      <Button variant="outline" size="sm" className="gap-1.5 text-xs hover:border-cyan-500 hover:text-cyan-400 transition-colors">
+                      <Button variant="outline" size="sm" className="gap-1.5 text-xs hover:border-primary hover:text-primary transition-colors">
                         {config?.icon || <Globe className="h-3.5 w-3.5" />}
                         {config?.label || platform}
                       </Button>
@@ -283,8 +283,8 @@ export default async function PublicProfilePage({ params }) {
         {/* ── Stats Row ── */}
         <div className="grid grid-cols-3 gap-3 mb-10">
           {[
-            { icon: <Store className="h-5 w-5 text-cyan-500" />,   value: allStores.length,  label: allStores.length === 1 ? 'Store' : 'Stores' },
-            { icon: <Package className="h-5 w-5 text-violet-400" />, value: products.length, label: products.length === 1 ? 'Published Product' : 'Published Products' },
+            { icon: <Store className="h-5 w-5 text-primary" />,   value: allStores.length,  label: allStores.length === 1 ? 'Store' : 'Stores' },
+            { icon: <Package className="h-5 w-5 text-primary" />, value: products.length, label: products.length === 1 ? 'Published Product' : 'Published Products' },
             { icon: <Calendar className="h-5 w-5 text-amber-400" />, value: profile.createdAt ? new Date(profile.createdAt).getFullYear() : '—', label: 'Joined' },
           ].map((stat, i) => (
             <div key={i} className="rounded-xl border border-border bg-card p-4 text-center">
@@ -299,7 +299,7 @@ export default async function PublicProfilePage({ params }) {
         {allStores.length > 0 && (
           <section className="mb-10">
             <div className="flex items-center gap-2 mb-4">
-              <Store className="h-4 w-4 text-cyan-500" />
+              <Store className="h-4 w-4 text-primary" />
               <h2 className="text-lg font-semibold text-foreground">Stores</h2>
               <span className="text-sm text-muted-foreground">({allStores.length})</span>
             </div>
@@ -314,12 +314,12 @@ export default async function PublicProfilePage({ params }) {
           <section className="mb-10">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <Package className="h-4 w-4 text-violet-400" />
+                <Package className="h-4 w-4 text-primary" />
                 <h2 className="text-lg font-semibold text-foreground">Latest Products</h2>
               </div>
               {allStores.length > 0 && (
                 <Link href={`/store/${allStores[0].slug}`}>
-                  <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-cyan-400 gap-1">
+                  <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-primary gap-1">
                     Browse all <ExternalLink className="h-3 w-3" />
                   </Button>
                 </Link>

@@ -12,6 +12,13 @@ import api from '@/lib/api';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"; // Import Pagination
 import PayPalButtonsWrapper from "@/components/payment/PayPalButtonsWrapper";
 import { assetUrl } from '@/lib/assetUrl';
+import { PayPalScriptProvider } from '@paypal/react-paypal-js';
+
+const PAYPAL_OPTIONS = {
+  "client-id": process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID,
+  currency: "USD",
+  intent: "capture",
+};
 
 // A small component to handle fetching its own image
 const CartItemImage = ({ imagePath, alt }) => {
@@ -43,7 +50,7 @@ const CartItem = ({ item, onRemove }) => {
   );
 };
 
-export default function CartPage() {
+function CartPageInner() {
   const { cartItems, removeFromCart, itemCount, cartTotal, clearCart } = useCart();
   const [suggestedProducts, setSuggestedProducts] = useState([]);
   
@@ -187,8 +194,16 @@ export default function CartPage() {
             </Card>
           </div>
         </div>
-        
+
       </div>
     </div>
+  );
+}
+
+export default function CartPage() {
+  return (
+    <PayPalScriptProvider options={PAYPAL_OPTIONS}>
+      <CartPageInner />
+    </PayPalScriptProvider>
   );
 }

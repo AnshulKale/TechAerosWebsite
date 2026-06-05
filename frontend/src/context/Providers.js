@@ -2,22 +2,15 @@
 
 import { AuthProvider } from './AuthContext';
 import { CartProvider } from './CartContext';
-import { PayPalScriptProvider } from '@paypal/react-paypal-js';
 
+// PayPalScriptProvider has been moved to the cart page so the heavy PayPal SDK
+// only loads when the user actually visits the cart — not on every page of the site.
 export function Providers({ children }) {
-  const initialOptions = {
-    "client-id": process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID,
-    currency: "USD",
-    intent: "capture",
-  };
-
   return (
-    <PayPalScriptProvider options={initialOptions}>
-      <AuthProvider>
-        <CartProvider>
-          {children}
-        </CartProvider>
-      </AuthProvider>
-    </PayPalScriptProvider>
+    <AuthProvider>
+      <CartProvider>
+        {children}
+      </CartProvider>
+    </AuthProvider>
   );
 }

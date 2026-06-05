@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 const categorySchema = new mongoose.Schema({
   name: { type: String, required: true, unique: true },
   slug: { type: String, required: true, unique: true },
+  sortOrder: { type: Number, default: 0 }, // controls display order — lower = first
   parent: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Category',

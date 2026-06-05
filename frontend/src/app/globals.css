@@ -50,68 +50,68 @@ div.nextjs-toploader-bar {
 
 
 @layer base {
-  /* ✨ New Slate & Blue Light Theme (Default) */
+  /* ✨ Light Theme — Sky Blue (#219dfb) */
   :root {
-    --background: 210 40% 98%; /* Light Slate */
-    --foreground: 215 28% 17%; /* Dark Slate */
- 
-    --card: 210 40% 100%; /* White */
-    --card-foreground: 215 28% 17%;
- 
-    --popover: 210 40% 100%;
-    --popover-foreground: 215 28% 17%;
- 
-    --primary: 217 91% 60%; /* Vibrant Blue */
-    --primary-foreground: 210 40% 98%;
- 
-    --secondary: 210 40% 96%; /* Lighter Slate */
-    --secondary-foreground: 215 28% 17%;
- 
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 20% 45%;
- 
-    --accent: 210 40% 96%;
-    --accent-foreground: 215 28% 17%;
- 
+    --background: 206 100% 97%;  /* Very faint sky-blue page tint */
+    --foreground: 214 60% 10%;   /* Deep navy text */
+
+    --card: 0 0% 100%;           /* Pure white cards */
+    --card-foreground: 214 60% 10%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 214 60% 10%;
+
+    --primary: 206 96% 56%;      /* #219dfb — sky blue */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 206 40% 93%;
+    --secondary-foreground: 214 60% 10%;
+
+    --muted: 206 30% 93%;
+    --muted-foreground: 214 15% 46%;
+
+    --accent: 206 100% 93%;      /* Light sky-blue hover tint */
+    --accent-foreground: 206 80% 28%;
+
     --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
- 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 217 91% 60%;
- 
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 206 55% 86%;       /* Sky-blue tinted border */
+    --input: 206 55% 86%;
+    --ring: 206 96% 56%;
+
     --radius: 0.5rem;
   }
  
-  /* ✨ New Complementary Dark Theme */
+  /* ✨ Dark Theme — Navy/Slate with Brand Blue */
   .dark {
-    --background: 222 47% 11%; /* Dark Blue/Slate */
-    --foreground: 210 40% 98%;
- 
-    --card: 217 33% 17%;
-    --card-foreground: 210 40% 98%;
- 
-    --popover: 222 47% 11%;
-    --popover-foreground: 210 40% 98%;
- 
-    --primary: 217 91% 60%;
-    --primary-foreground: 210 40% 98%;
- 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
- 
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
- 
-    --accent: 217 33% 17%;
-    --accent-foreground: 210 40% 98%;
- 
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
- 
-    --border: 217 33% 17%;
-    --input: 217 33% 17%;
-    --ring: 217 91% 60%;
+    --background: 222 47% 9%;  /* Deep navy — page base */
+    --foreground: 210 40% 96%;
+
+    --card: 220 38% 14%;        /* Slightly elevated — cards, sidebars */
+    --card-foreground: 210 40% 96%;
+
+    --popover: 220 38% 14%;
+    --popover-foreground: 210 40% 96%;
+
+    --primary: 208 94% 57%;    /* TechAeros brand blue — #2899f9 */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 38% 18%;
+    --secondary-foreground: 210 40% 96%;
+
+    --muted: 220 38% 18%;
+    --muted-foreground: 215 20% 60%;
+
+    --accent: 220 38% 20%;
+    --accent-foreground: 210 40% 96%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 30% 22%;     /* Visible border — lighter than card */
+    --input: 220 38% 16%;      /* Input bg — sits between bg and card */
+    --ring: 241 100% 68%;
   }
 }
 

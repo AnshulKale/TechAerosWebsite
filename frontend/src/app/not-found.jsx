@@ -15,7 +15,7 @@ export default function NotFound() {
           <span className="text-[9rem] sm:text-[11rem] font-black text-muted-foreground/10 block leading-none">
             404
           </span>
-          <span className="absolute inset-0 flex items-center justify-center text-[9rem] sm:text-[11rem] font-black leading-none bg-gradient-to-br from-indigo-400 via-violet-400 to-cyan-400 bg-clip-text text-transparent">
+          <span className="absolute inset-0 flex items-center justify-center text-[9rem] sm:text-[11rem] font-black leading-none bg-gradient-to-br from-blue-400 via-primary to-blue-300 bg-clip-text text-transparent">
             404
           </span>
         </div>

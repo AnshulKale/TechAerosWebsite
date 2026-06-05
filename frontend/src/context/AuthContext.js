@@ -46,6 +46,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await api.post('auth/register', { name, username, email, password });
       setUser(response.data);
+      fetchUser(); // Fetch full profile (avatarUrl, username, etc.) — mirrors manualLogin
       router.push('/');
     } catch (error) {
       console.error("Registration failed:", error);

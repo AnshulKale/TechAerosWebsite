@@ -57,11 +57,11 @@ const licenses = [
   {
     name: 'Developer License',
     tag: 'Available on select products',
-    tagColor: 'bg-violet-500/10 text-violet-400 border border-violet-500/20',
+    tagColor: 'bg-primary/10 text-primary border border-primary/20',
     price: '~8–10× base price',
     priceNote: 'Exact price set by the seller',
-    accentColor: 'border-violet-500/30',
-    headerColor: 'from-violet-500/10 to-transparent',
+    accentColor: 'border-primary/30',
+    headerColor: 'from-primary/10 to-transparent',
     description:
       'The widest scope available. Includes everything in the Commercial License, plus the ability to incorporate the asset into game templates, starter kits, or engine packs that you sell to other developers.',
     concept: 'Buyers of your pack receive Standard License rights for that incorporated asset. The raw file itself must never be exposed or sold standalone.',
@@ -183,7 +183,7 @@ export default function LicensePage() {
                 <th className="text-left px-4 py-3 font-medium text-muted-foreground">Use Case</th>
                 <th className="text-center px-4 py-3 font-medium text-sky-400">Standard</th>
                 <th className="text-center px-4 py-3 font-medium text-amber-400">Commercial</th>
-                <th className="text-center px-4 py-3 font-medium text-violet-400">Developer</th>
+                <th className="text-center px-4 py-3 font-medium text-primary">Developer</th>
               </tr>
             </thead>
             <tbody className="divide-y">

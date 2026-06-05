@@ -37,7 +37,7 @@ function StatusBadge({ status }) {
 const LICENSE_META = {
   standard:   { label: 'Standard',   className: 'bg-sky-500/10 text-sky-400 border border-sky-500/20' },
   commercial: { label: 'Commercial', className: 'bg-amber-500/10 text-amber-400 border border-amber-500/20' },
-  developer:  { label: 'Developer',  className: 'bg-violet-500/10 text-violet-400 border border-violet-500/20' },
+  developer:  { label: 'Developer',  className: 'bg-primary/10 text-primary border border-primary/20' },
   custom:     { label: 'Custom',     className: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' },
 };
 
