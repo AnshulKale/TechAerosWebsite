@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import api from '@/lib/api';
 import { toast } from 'sonner';
+import { revalidatePages } from '@/lib/revalidate';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -28,6 +29,7 @@ const ProductList = ({ store, products = [], loading, onProductDelete, onAddNewP
             await api.delete(`/products/${productToDelete._id}`);
             onProductDelete(productToDelete._id);
             toast.success(`"${productToDelete.name}" has been deleted.`);
+            revalidatePages(['/']); // purge home-page ISR cache immediately
         } catch (error) {
             const msg = error.response?.data?.message;
             // 409 = has sales — show the backend's specific message

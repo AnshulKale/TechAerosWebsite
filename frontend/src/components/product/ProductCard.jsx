@@ -28,7 +28,7 @@ export default function ProductCard({ product }) {
     >
       {/* Thumbnail */}
       <Link href={`/products/${product.slug}`}>
-        <div className="aspect-[4/3] overflow-hidden bg-muted">
+        <div className="aspect-[16/9] overflow-hidden bg-black">
           <ImageWithLoader
             src={thumbnailUrl}
             alt={product.name}

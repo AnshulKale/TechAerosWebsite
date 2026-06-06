@@ -16,7 +16,7 @@ export const metadata = {
 async function fetchProducts() {
   try {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/products?limit=12`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 30 }, // safety net — on-demand revalidation fires first on any mutation
     });
     if (!res.ok) return { products: [] };
     return res.json();

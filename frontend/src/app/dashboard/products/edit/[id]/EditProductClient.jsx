@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { toast } from 'sonner';
+import { revalidatePages } from '@/lib/revalidate';
 import { Card, CardContent } from "@/components/ui/card";
 import ProductForm from '@/components/product/ProductForm';
 
@@ -80,6 +81,7 @@ export default function EditProductClient({ initialData, initialCategories }) {
 
       await api.patch(`/products/${initialData.id}`, finalPayload);
       toast.success('Product updated successfully!', { id: toastId });
+      revalidatePages(['/']); // purge home-page ISR cache (covers publish/unpublish too)
       router.push('/dashboard/products');
     } catch (err) {
       console.error('[EditProductClient] Update failed:', err);
