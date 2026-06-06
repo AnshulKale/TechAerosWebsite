@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TechAeros — System Architecture</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #0d0f1a;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 40px 24px 60px;
+  }
+
+  /* ── HEADER ─────────────────────────────────────────────────────── */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .header .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .header .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .header h1 {
+    font-size: 28px; font-weight: 800;
+    background: linear-gradient(90deg, #a5b4fc, #e879f9);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .header p {
+    font-size: 13px; color: #64748b; margin-top: 6px;
+    letter-spacing: .04em; text-transform: uppercase;
+  }
+
+  /* ── LAYOUT ─────────────────────────────────────────────────────── */
+  .diagram {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* ── LAYER ──────────────────────────────────────────────────────── */
+  .layer {
+    position: relative;
+  }
+  .layer-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-left: 2px;
+  }
+  .layer-badge {
+    font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em;
+    padding: 3px 9px; border-radius: 20px;
+    white-space: nowrap;
+  }
+  .layer-line {
+    flex: 1; height: 1px; background: rgba(255,255,255,.06);
+  }
+  .layer-tech {
+    font-size: 10.5px; color: #475569; white-space: nowrap;
+  }
+
+  /* ── LAYER PANELS ───────────────────────────────────────────────── */
+  .layer-panel {
+    border-radius: 14px;
+    padding: 18px;
+    border: 1px solid;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* color schemes */
+  .client-panel    { background: #0f172a; border-color: #1e293b; }
+  .frontend-panel  { background: #0f1c2e; border-color: #1e3a5f; }
+  .backend-panel   { background: #0f1f15; border-color: #1a3d24; }
+  .data-panel      { background: #1a0f2e; border-color: #3a1d5f; }
+  .services-panel  { background: #1f1200; border-color: #4a2e00; }
+
+  /* ── CARD ───────────────────────────────────────────────────────── */
+  .card {
+    border-radius: 10px;
+    padding: 13px 14px;
+    border: 1px solid;
+    flex: 1;
+    min-width: 150px;
+    position: relative;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  .card-icon {
+    font-size: 20px; margin-bottom: 6px; display: block;
+  }
+  .card-title {
+    font-size: 12.5px; font-weight: 700; margin-bottom: 3px;
+    color: #f1f5f9;
+  }
+  .card-sub {
+    font-size: 10.5px; color: #64748b; margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .card-items {
+    list-style: none;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .card-items li {
+    font-size: 10px; color: #94a3b8;
+    padding-left: 8px;
+    position: relative;
+  }
+  .card-items li::before {
+    content: '›';
+    position: absolute; left: 0;
+    color: #475569;
+  }
+
+  /* card colors */
+  .card-blue   { background: #0d1f3c; border-color: #1d4ed8; }
+  .card-blue .card-icon-bg   { color: #60a5fa; }
+
+  .card-indigo { background: #12103a; border-color: #4338ca; }
+  .card-green  { background: #0a2116; border-color: #166534; }
+  .card-emerald{ background: #062015; border-color: #065f46; }
+  .card-teal   { background: #051f1f; border-color: #0f766e; }
+  .card-purple { background: #1a0a2e; border-color: #7c3aed; }
+  .card-violet { background: #160d2e; border-color: #6d28d9; }
+  .card-orange { background: #1a0f00; border-color: #c2410c; }
+  .card-amber  { background: #1a1200; border-color: #b45309; }
+  .card-pink   { background: #1f0a1a; border-color: #be185d; }
+  .card-rose   { background: #200a10; border-color: #be123c; }
+  .card-cyan   { background: #051f26; border-color: #0e7490; }
+  .card-sky    { background: #061b2e; border-color: #0369a1; }
+  .card-slate  { background: #0f172a; border-color: #334155; }
+
+  /* ── ARROW ───────────────────────────────────────────────────────── */
+  .arrow-zone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px 0;
+    position: relative;
+  }
+  .arrow-line {
+    height: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .arrow-shaft {
+    width: 1.5px;
+    flex: 1;
+    background: linear-gradient(to bottom, #334155, #475569);
+  }
+  .arrow-head-down {
+    width: 0; height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 7px solid #475569;
+  }
+  .arrow-head-up {
+    width: 0; height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-bottom: 7px solid #475569;
+  }
+  .arrow-label {
+    font-size: 10px; color: #475569;
+    background: #0d0f1a;
+    padding: 2px 10px;
+    border-radius: 20px;
+    border: 1px solid #1e293b;
+    white-space: nowrap;
+  }
+  .bidirectional {
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── FLOW SECTION ───────────────────────────────────────────────── */
+  .flows {
+    margin-top: 32px;
+    max-width: 1080px;
+    margin-left: auto; margin-right: auto;
+  }
+  .flows-title {
+    font-size: 11px; font-weight: 700; color: #475569;
+    text-transform: uppercase; letter-spacing: .1em;
+    margin-bottom: 12px;
+  }
+  .flows-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+  }
+  .flow-card {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 13px 14px;
+  }
+  .flow-card-title {
+    font-size: 11.5px; font-weight: 700;
+    margin-bottom: 7px; color: #e2e8f0;
+  }
+  .flow-steps {
+    list-style: none; display: flex; flex-direction: column; gap: 3px;
+  }
+  .flow-steps li {
+    font-size: 10px; color: #64748b;
+    display: flex; align-items: baseline; gap: 5px;
+  }
+  .step-num {
+    font-size: 9px; font-weight: 700;
+    background: #1e293b;
+    color: #94a3b8;
+    border-radius: 3px;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+
+  /* ── LEGEND ─────────────────────────────────────────────────────── */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 16px;
+    justify-content: center;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid #1e293b;
+    max-width: 1080px; margin-left: auto; margin-right: auto;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 10.5px; color: #64748b;
+  }
+  .legend-dot {
+    width: 10px; height: 10px; border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  /* badge colors */
+  .badge-browser   { background: #1e3a5f; color: #60a5fa; }
+  .badge-frontend  { background: #1e3a5f; color: #38bdf8; }
+  .badge-backend   { background: #14532d; color: #4ade80; }
+  .badge-data      { background: #3b0764; color: #c084fc; }
+  .badge-services  { background: #431407; color: #fb923c; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🚀</div>
+    <h1>TechAeros</h1>
+  </div>
+  <p>End-to-End System Architecture</p>
+</div>
+
+<div class="diagram">
+
+  <!-- ════════════════════════════════════════════════════════════════
+       LAYER 1 — BROWSER / CLIENT
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="layer">
+    <div class="layer-header">
+      <span class="layer-badge badge-browser">🌐 Browser</span>
+      <div class="layer-line"></div>
+      <span class="layer-tech">User's device</span>
+    </div>
+    <div class="layer-panel client-panel">
+
+      <div class="card card-slate" style="max-width:220px">
+        <span class="card-icon">👤</span>
+        <div class="card-title">End User</div>
+        <div class="card-sub">Buyer · Seller · Admin</div>
+        <ul class="card-items">
+          <li>Browses &amp; buys assets</li>
+          <li>Manages store &amp; products</li>
+          <li>Views analytics dashboard</li>
+          <li>Uses Lua obfuscator tool</li>
+        </ul>
+      </div>
+
+      <div class="card card-blue">
+        <span class="card-icon">🗂️</span>
+        <div class="card-title">Browser State</div>
+        <div class="card-sub">Client-side storage</div>
+        <ul class="card-items">
+          <li>httpOnly cookies (JWT tokens)</li>
+          <li>localStorage (visitorId)</li>
+          <li>React in-memory state</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="arrow-zone">
+    <div class="arrow-line">
+      <div class="arrow-head-up"></div>
+      <div class="arrow-shaft"></div>
+      <div class="arrow-head-down"></div>
+    </div>
+    <div class="arrow-label">HTTPS · REST · httpOnly cookies</div>
+    <div class="arrow-line">
+      <div class="arrow-head-up"></div>
+      <div class="arrow-shaft"></div>
+      <div class="arrow-head-down"></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════
+       LAYER 2 — FRONTEND
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="layer">
+    <div class="layer-header">
+      <span class="layer-badge badge-frontend">⚛️ Frontend</span>
+      <div class="layer-line"></div>
+      <span class="layer-tech">Next.js 15 · React 19 · Tailwind CSS · TypeScript</span>
+    </div>
+    <div class="layer-panel frontend-panel">
+
+      <div class="card card-sky">
+        <span class="card-icon">📄</span>
+        <div class="card-title">Pages (App Router)</div>
+        <div class="card-sub">File-based routing</div>
+        <ul class="card-items">
+          <li>/ — Home</li>
+          <li>/products · /products/[slug]</li>
+          <li>/store/[slug]</li>
+          <li>/cart · /purchases</li>
+          <li>/profile/[username]</li>
+          <li>/dashboard/* (seller)</li>
+          <li>/admin/* (admin panel)</li>
+          <li>/obfuscator</li>
+          <li>/notifications</li>
+          <li>(auth)/* — login/register/reset</li>
+        </ul>
+      </div>
+
+      <div class="card card-indigo">
+        <span class="card-icon">🧠</span>
+        <div class="card-title">Context / State</div>
+        <div class="card-sub">React Context API</div>
+        <ul class="card-items">
+          <li>AuthContext — user session</li>
+          <li>CartContext — cart items</li>
+          <li>DashboardContext — seller data</li>
+        </ul>
+      </div>
+
+      <div class="card card-blue">
+        <span class="card-icon">🧩</span>
+        <div class="card-title">Components</div>
+        <div class="card-sub">shadcn/ui · Radix UI</div>
+        <ul class="card-items">
+          <li>Layout: Header, Footer</li>
+          <li>Product: Card, Gallery, Reviews</li>
+          <li>Dashboard: Upload, Analytics</li>
+          <li>Search: Filters, Sidebar</li>
+          <li>Payment: PayPal buttons</li>
+          <li>Auth: 2FA setup, Roblox verify</li>
+          <li>Shared: RichTextEditor, FileUpload</li>
+          <li>Skeletons (loading states)</li>
+        </ul>
+      </div>
+
+      <div class="card card-cyan">
+        <span class="card-icon">🔌</span>
+        <div class="card-title">API Client</div>
+        <div class="card-sub">axios · lib/api.js</div>
+        <ul class="card-items">
+          <li>baseURL from env var</li>
+          <li>withCredentials: true</li>
+          <li>401 interceptor → 1 auto-retry</li>
+          <li>assetUrl.js (R2 URL builder)</li>
+          <li>visitorId.js (anon tracking)</li>
+        </ul>
+      </div>
+
+      <div class="card card-violet">
+        <span class="card-icon">📦</span>
+        <div class="card-title">Key Libraries</div>
+        <div class="card-sub">Client-side</div>
+        <ul class="card-items">
+          <li>@paypal/react-paypal-js</li>
+          <li>Tiptap (rich text editor)</li>
+          <li>Recharts (analytics charts)</li>
+          <li>Embla Carousel</li>
+          <li>dnd-kit (drag &amp; drop)</li>
+          <li>yet-another-react-lightbox</li>
+          <li>next-themes (dark mode)</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="arrow-zone">
+    <div class="arrow-line">
+      <div class="arrow-head-up"></div>
+      <div class="arrow-shaft"></div>
+      <div class="arrow-head-down"></div>
+    </div>
+    <div class="arrow-label">JSON REST API · multipart/form-data uploads</div>
+    <div class="arrow-line">
+      <div class="arrow-head-up"></div>
+      <div class="arrow-shaft"></div>
+      <div class="arrow-head-down"></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════
+       LAYER 3 — BACKEND
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="layer">
+    <div class="layer-header">
+      <span class="layer-badge badge-backend">⚙️ Backend</span>
+      <div class="layer-line"></div>
+      <span class="layer-tech">Express.js · Node.js (ESM modules)</span>
+    </div>
+    <div class="layer-panel backend-panel">
+
+      <div class="card card-emerald">
+        <span class="card-icon">🛡️</span>
+        <div class="card-title">Middleware Stack</div>
+        <div class="card-sub">Applied globally on all requests</div>
+        <ul class="card-items">
+          <li>CORS (origin allowlist)</li>
+          <li>cookieParser</li>
+          <li>authMiddleware — silently refreshes JWT</li>
+          <li>permissionMiddleware — role checks</li>
+          <li>Rate limit: auth 10/15min</li>
+          <li>Rate limit: orders 20/hr</li>
+          <li>Rate limit: general 200/15min</li>
+        </ul>
+      </div>
+
+      <div class="card card-green">
+        <span class="card-icon">🗺️</span>
+        <div class="card-title">API Routes</div>
+        <div class="card-sub">/api/* namespacing</div>
+        <ul class="card-items">
+          <li>/auth — login, register, OAuth, 2FA</li>
+          <li>/products — browse, search, CRUD</li>
+          <li>/stores — store management</li>
+          <li>/cart — add/remove/clear</li>
+          <li>/orders — checkout &amp; history</li>
+          <li>/paypal — checkout + webhook</li>
+          <li>/payouts — seller withdrawals</li>
+          <li>/analytics — impressions + stats</li>
+          <li>/reviews · /reports</li>
+          <li>/notifications</li>
+          <li>/admin — user mgmt, reports</li>
+          <li>/licenses · /assets</li>
+          <li>/roblox — account verify</li>
+          <li>/obfuscator — Lua jobs</li>
+          <li>/uploads — file handling</li>
+          <li>/categories · /attributes</li>
+        </ul>
+      </div>
+
+      <div class="card card-teal">
+        <span class="card-icon">🔐</span>
+        <div class="card-title">Auth System</div>
+        <div class="card-sub">JWT dual-token flow</div>
+        <ul class="card-items">
+          <li>accessToken — 15min, httpOnly cookie</li>
+          <li>refreshToken — 7 days, httpOnly cookie</li>
+          <li>Auto-refresh on every request</li>
+          <li>bcryptjs password hashing</li>
+          <li>speakeasy TOTP for 2FA</li>
+          <li>Google OAuth via Passport.js</li>
+          <li>Password reset via email</li>
+        </ul>
+      </div>
+
+      <div class="card card-green">
+        <span class="card-icon">🗄️</span>
+        <div class="card-title">Data Models</div>
+        <div class="card-sub">Mongoose ODM · 18 models</div>
+        <ul class="card-items">
+          <li>User, Role, Store</li>
+          <li>Product, Category, AttributeField</li>
+          <li>Order, Cart</li>
+          <li>Review, Report, Notification</li>
+          <li>License, Asset</li>
+          <li>ObfuscationJob, ObfuscationCredit</li>
+          <li>RawAnalyticsEvent, DailyProductStats</li>
+          <li>RobloxLinkHistory</li>
+        </ul>
+      </div>
+
+      <div class="card card-emerald">
+        <span class="card-icon">📁</span>
+        <div class="card-title">File Handling</div>
+        <div class="card-sub">multer → sharp → R2</div>
+        <ul class="card-items">
+          <li>multer parses multipart uploads</li>
+          <li>sharp resizes/compresses images</li>
+          <li>AWS SDK v3 S3Client</li>
+          <li>Uploads to Cloudflare R2</li>
+          <li>Presigned URLs for downloads</li>
+          <li>Asset model tracks all files</li>
+        </ul>
+      </div>
+
+      <div class="card card-teal">
+        <span class="card-icon">⏱️</span>
+        <div class="card-title">Background Jobs</div>
+        <div class="card-sub">node-cron scheduler</div>
+        <ul class="card-items">
+          <li>Daily analytics aggregation</li>
+          <li>RawAnalyticsEvent → DailyProductStats</li>
+          <li>Runs automatically at midnight</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="arrow-zone">
+    <div class="arrow-line">
+      <div class="arrow-head-up"></div>
+      <div class="arrow-shaft"></div>
+      <div class="arrow-head-down"></div>
+    </div>
+    <div class="arrow-label">DB connections · SDK calls · HTTP webhooks</div>
+    <div class="arrow-line">
+      <div class="arrow-head-up"></div>
+      <div class="arrow-shaft"></div>
+      <div class="arrow-head-down"></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════
+       LAYER 4 — DATA STORES
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="layer">
+    <div class="layer-header">
+      <span class="layer-badge badge-data">🗃️ Databases</span>
+      <div class="layer-line"></div>
+      <span class="layer-tech">Persistent storage</span>
+    </div>
+    <div class="layer-panel data-panel">
+
+      <div class="card card-purple">
+        <span class="card-icon">🍃</span>
+        <div class="card-title">MongoDB</div>
+        <div class="card-sub">Primary datastore · Mongoose</div>
+        <ul class="card-items">
+          <li>All users, products, stores</li>
+          <li>Orders, cart, reviews</li>
+          <li>Analytics events &amp; stats</li>
+          <li>Notifications, reports</li>
+          <li>Licenses, assets, obfuscation jobs</li>
+        </ul>
+      </div>
+
+      <div class="card card-violet">
+        <span class="card-icon">🐘</span>
+        <div class="card-title">PostgreSQL</div>
+        <div class="card-sub">pg Pool · auto-migrations on boot</div>
+        <ul class="card-items">
+          <li>order_items table</li>
+          <li>license_type column</li>
+          <li>license_custom_text column</li>
+          <li>Idempotent ALTER TABLE on startup</li>
+        </ul>
+      </div>
+
+      <div class="card card-orange">
+        <span class="card-icon">☁️</span>
+        <div class="card-title">Cloudflare R2</div>
+        <div class="card-sub">S3-compatible object storage</div>
+        <ul class="card-items">
+          <li>Product images &amp; thumbnails</li>
+          <li>User avatars</li>
+          <li>Downloadable files (3D, audio, GFX…)</li>
+          <li>Served via presigned URLs</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="arrow-zone">
+    <div class="arrow-line">
+      <div class="arrow-head-up"></div>
+      <div class="arrow-shaft"></div>
+      <div class="arrow-head-down"></div>
+    </div>
+    <div class="arrow-label">API calls · OAuth flows · webhooks</div>
+    <div class="arrow-line">
+      <div class="arrow-head-up"></div>
+      <div class="arrow-shaft"></div>
+      <div class="arrow-head-down"></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════
+       LAYER 5 — EXTERNAL SERVICES
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="layer">
+    <div class="layer-header">
+      <span class="layer-badge badge-services">🌍 External Services</span>
+      <div class="layer-line"></div>
+      <span class="layer-tech">Third-party integrations</span>
+    </div>
+    <div class="layer-panel services-panel">
+
+      <div class="card card-amber">
+        <span class="card-icon">💳</span>
+        <div class="card-title">PayPal</div>
+        <div class="card-sub">paypal-server-sdk</div>
+        <ul class="card-items">
+          <li>Buyer checkout orders</li>
+          <li>Seller onboarding (OAuth)</li>
+          <li>Platform → seller payouts</li>
+          <li>Webhook: POST /api/paypal/webhook</li>
+        </ul>
+      </div>
+
+      <div class="card card-rose">
+        <span class="card-icon">🎮</span>
+        <div class="card-title">Roblox API</div>
+        <div class="card-sub">Account verification</div>
+        <ul class="card-items">
+          <li>Username → robloxId lookup</li>
+          <li>Profile description check</li>
+          <li>Verification code matching</li>
+          <li>RobloxLinkHistory saved</li>
+        </ul>
+      </div>
+
+      <div class="card card-orange">
+        <span class="card-icon">✉️</span>
+        <div class="card-title">Email</div>
+        <div class="card-sub">Resend · Nodemailer</div>
+        <ul class="card-items">
+          <li>Password reset links</li>
+          <li>Order confirmations</li>
+          <li>Account notifications</li>
+        </ul>
+      </div>
+
+      <div class="card card-amber">
+        <span class="card-icon">🔑</span>
+        <div class="card-title">Google OAuth</div>
+        <div class="card-sub">passport-google-oauth20</div>
+        <ul class="card-items">
+          <li>Social sign-in / sign-up</li>
+          <li>Account linking</li>
+          <li>Callback: /auth/google/callback</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     KEY FLOWS
+═══════════════════════════════════════════════════════════════════ -->
+<div class="flows">
+  <div class="flows-title">⚡ Key Data Flows</div>
+  <div class="flows-grid">
+
+    <div class="flow-card">
+      <div class="flow-card-title">🔐 Auth Flow</div>
+      <ul class="flow-steps">
+        <li><span class="step-num">1</span> User submits login form</li>
+        <li><span class="step-num">2</span> POST /auth/login → backend verifies password</li>
+        <li><span class="step-num">3</span> Backend issues accessToken (15min) + refreshToken (7d) as httpOnly cookies</li>
+        <li><span class="step-num">4</span> Every subsequent request carries cookies automatically</li>
+        <li><span class="step-num">5</span> Expired accessToken? Middleware silently refreshes both tokens</li>
+        <li><span class="step-num">6</span> Client axios retries failed 401 once, then resolves</li>
+      </ul>
+    </div>
+
+    <div class="flow-card">
+      <div class="flow-card-title">🛒 Purchase Flow</div>
+      <ul class="flow-steps">
+        <li><span class="step-num">1</span> Buyer adds item to cart (CartContext)</li>
+        <li><span class="step-num">2</span> PayPal button creates order via /api/paypal</li>
+        <li><span class="step-num">3</span> Buyer approves in PayPal popup</li>
+        <li><span class="step-num">4</span> PayPal fires webhook → /api/paypal/webhook</li>
+        <li><span class="step-num">5</span> Backend creates Order in MongoDB + order_items in PostgreSQL</li>
+        <li><span class="step-num">6</span> Buyer receives presigned R2 download URL</li>
+        <li><span class="step-num">7</span> Seller receives PayPal payout</li>
+      </ul>
+    </div>
+
+    <div class="flow-card">
+      <div class="flow-card-title">📦 Product Upload Flow</div>
+      <ul class="flow-steps">
+        <li><span class="step-num">1</span> Seller fills UploadProductForm on dashboard</li>
+        <li><span class="step-num">2</span> multipart POST → /api/uploads</li>
+        <li><span class="step-num">3</span> multer parses the file from the request</li>
+        <li><span class="step-num">4</span> sharp resizes / compresses images</li>
+        <li><span class="step-num">5</span> AWS SDK v3 uploads file to Cloudflare R2</li>
+        <li><span class="step-num">6</span> Asset document created in MongoDB</li>
+        <li><span class="step-num">7</span> Product document linked to Asset + store</li>
+      </ul>
+    </div>
+
+    <div class="flow-card">
+      <div class="flow-card-title">📊 Analytics Flow</div>
+      <ul class="flow-steps">
+        <li><span class="step-num">1</span> useImpressionTracker hook fires on product view</li>
+        <li><span class="step-num">2</span> visitorId from localStorage identifies anonymous user</li>
+        <li><span class="step-num">3</span> POST /api/analytics → RawAnalyticsEvent stored</li>
+        <li><span class="step-num">4</span> node-cron job runs nightly aggregation</li>
+        <li><span class="step-num">5</span> Aggregated into DailyProductStats per product</li>
+        <li><span class="step-num">6</span> Seller dashboard charts read DailyProductStats</li>
+      </ul>
+    </div>
+
+    <div class="flow-card">
+      <div class="flow-card-title">🎮 Roblox Verification</div>
+      <ul class="flow-steps">
+        <li><span class="step-num">1</span> User enters their Roblox username</li>
+        <li><span class="step-num">2</span> Backend calls Roblox API to get robloxId</li>
+        <li><span class="step-num">3</span> Backend generates a unique verification code</li>
+        <li><span class="step-num">4</span> User adds code to their Roblox profile bio</li>
+        <li><span class="step-num">5</span> Backend re-fetches Roblox profile and checks bio</li>
+        <li><span class="step-num">6</span> On match: robloxId saved to User model</li>
+      </ul>
+    </div>
+
+    <div class="flow-card">
+      <div class="flow-card-title">🎭 Obfuscator Flow</div>
+      <ul class="flow-steps">
+        <li><span class="step-num">1</span> Logged-in user pastes Lua script</li>
+        <li><span class="step-num">2</span> POST /api/obfuscator — credit checked</li>
+        <li><span class="step-num">3</span> ObfuscationCredit decremented</li>
+        <li><span class="step-num">4</span> ObfuscationJob document created</li>
+        <li><span class="step-num">5</span> Obfuscated output returned to client</li>
+        <li><span class="step-num">6</span> History page shows all past jobs</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#1d4ed8"></div>
+    Browser / Client
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#0369a1"></div>
+    Frontend (Next.js)
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#166534"></div>
+    Backend (Express)
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#7c3aed"></div>
+    Databases
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#c2410c"></div>
+    Cloud Storage
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#b45309"></div>
+    External Services
+  </div>
+  <div style="font-size:10px; color:#334155; margin-left: auto;">
+    TechAeros · architecture-diagram.html
+  </div>
+</div>
+
+</body>
+</html>

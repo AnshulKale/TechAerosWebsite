@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { PayPalButtons } from '@paypal/react-paypal-js';
+
 import api from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
@@ -13,6 +13,12 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
+const PAYPAL_OPTIONS = {
+  "client-id": process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID,
+  currency: "USD",
+  intent: "capture",
+};
 // ─── Drop zone ────────────────────────────────────────────────────────────────
 function DropZone({ onFile, file, fileError }) {
   const [isDragging, setIsDragging] = useState(false);
@@ -172,6 +178,7 @@ export default function ObfuscatorPage() {
   };
 
   return (
+    <PayPalScriptProvider options={PAYPAL_OPTIONS}>
     <div className="container mx-auto px-4 py-12 max-w-4xl">
 
       {/* Header */}
@@ -340,5 +347,6 @@ export default function ObfuscatorPage() {
       </div>
 
     </div>
+    </PayPalScriptProvider>
   );
 }

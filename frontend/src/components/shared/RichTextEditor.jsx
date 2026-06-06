@@ -99,4 +99,12 @@ export default function RichTextEditor({ value, onChange, placeholder = 'Write a
 
         <Separator orientation="vertical" className="h-5 mx-1" />
 
-        {btn(() => editor.chain().focus().undo().run(), 'Undo', <Undo className="w-4 h-4" />, false)
+        {btn(() => editor.chain().focus().undo().run(), 'Undo', <Undo className="w-4 h-4" />, false)}
+        {btn(() => editor.chain().focus().redo().run(), 'Redo', <Redo className="w-4 h-4" />, false)}
+      </div>
+
+      {/* Editor */}
+      <EditorContent editor={editor} />
+    </div>
+  );
+}

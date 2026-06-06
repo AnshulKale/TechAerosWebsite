@@ -4,7 +4,6 @@ import speakeasy from 'speakeasy';
 import { generateAccessToken, generateRefreshToken, setTokenCookies } from '../../utils/authUtils.js';
 
 import User from '../../models/userModel.js';
-import Role from '../../models/roleModel.js';
 
 /** 1. Two-Factor Authentication (2FA) Secret Generation -
  * !Route: POST /api/auth/2fa/generate
