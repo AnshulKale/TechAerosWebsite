@@ -12,67 +12,66 @@ import Product from '../models/productModel.js';
  */
 export const getCart = asyncHandler(async (req, res) => {
   const cart = await Cart.findOne({ user: req.user._id }).populate({
-  path: 'items.product',
-  model: 'Product',
-  // We use an array to handle multiple lookups inside the product
-  populate: [
-    { path: 'store', model: 'Store', populate: { path: 'owner', model: 'User' } }, // Your existing line for the store
-    { path: 'category', model: 'Category' }                                        // The NEW line for the category
-  ]
-});
+    path: 'items.product',
+    model: 'Product',
+    // slug is the stable public identifier — no _id exposed to the client
+    select: '-_id name slug price thumbnailUrl images store category',
+    populate: [
+      { path: 'store',     model: 'Store',    select: 'name slug -_id' },
+      { path: 'category',  model: 'Category', select: 'name slug -_id' },
+    ],
+  });
 
   if (cart) {
-    res.json(cart.items.map(i => i.product)); // Return just the populated product details
+    res.json(cart.items.map(i => i.product));
   } else {
-    res.json([]); // No cart found, return empty array
+    res.json([]);
   }
 });
 
 /** 2. AddToCart —
  * !Route: POST /api/cart/add
- * Add a product to the authenticated user's cart. First verifies the product exists.
- * If the user has no cart yet, one is created. If the item is already in the cart,
- * the request is silently ignored — no duplicates, no error.
+ * Accepts productSlug (not _id) so no internal MongoDB IDs are sent over the wire.
+ * Looks up the product internally to get its _id for the cart items array.
  * @access Private
  */
 export const addToCart = asyncHandler(async (req, res) => {
-  const { productId } = req.body;
-  const productExists = await Product.exists({ _id: productId });
-  if(!productExists) {
+  const { productSlug } = req.body;
+  const product = await Product.findOne({ slug: productSlug }, '_id');
+  if (!product) {
     return res.status(404).json({ message: 'Product does not exist' });
   }
   const cart = await Cart.findOne({ user: req.user._id });
 
   if (cart) {
-    // Cart exists, check if item is already there
-    const itemExists = cart.items.find(i => i.product.toString() === productId);
+    const itemExists = cart.items.find(i => i.product.toString() === product._id.toString());
     if (!itemExists) {
-      cart.items.push({ product: productId });
+      cart.items.push({ product: product._id });
       await cart.save();
     }
   } else {
-    // No cart for user, create one
     await Cart.create({
       user: req.user._id,
-      items: [{ product: productId }],
+      items: [{ product: product._id }],
     });
   }
   res.status(201).json({ message: 'Item added to cart' });
 });
 
 /** 3. RemoveFromCart —
- * !Route: DELETE /api/cart/remove/:productId
- * Remove a specific product from the authenticated user's cart using its ID.
- * Uses .filter() to rebuild the items array without the target product.
- * If the cart doesn't exist or the item isn't in it, responds silently with no error.
+ * !Route: DELETE /api/cart/remove/:slug
+ * Accepts the product slug (not _id). Looks up the product internally to get its
+ * _id for the cart filter — no MongoDB IDs exposed in the URL.
+ * Responds silently with no error if the cart or item doesn't exist.
  * @access Private
  */
 export const removeFromCart = asyncHandler(async (req, res) => {
-  const { productId } = req.params;
+  const { slug } = req.params;
+  const product = await Product.findOne({ slug }, '_id');
   const cart = await Cart.findOne({ user: req.user._id });
 
-  if (cart) {
-    cart.items = cart.items.filter(i => i.product.toString() !== productId);
+  if (cart && product) {
+    cart.items = cart.items.filter(i => i.product.toString() !== product._id.toString());
     await cart.save();
   }
   res.json({ message: 'Item removed from cart' });

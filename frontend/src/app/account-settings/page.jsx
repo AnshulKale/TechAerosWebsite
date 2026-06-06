@@ -43,7 +43,12 @@ import PayPalConnect from '@/components/payment/PayPalConnect';
 
 function ProfilePageContent() {
   const { user, setUser, isAuthenticated, loading, updateUserState, fetchUser} = useAuth();
-  
+  // Sensitive settings (bio, socialLinks, twoFactor, roblox) are NOT in the global
+  // AuthContext anymore. Fetch them directly here so they only hit the browser on
+  // this page, not on purchases / products / every other page.
+  const [settings, setSettings] = useState(null);
+  const [settingsLoading, setSettingsLoading] = useState(true);
+
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -105,6 +110,22 @@ function ProfilePageContent() {
   }, [searchParams, router, fetchUser]);
 
 
+  // Fetch sensitive settings once the user session is confirmed
+  useEffect(() => {
+    if (!isAuthenticated || loading) return;
+    const fetchSettings = async () => {
+      try {
+        const { data } = await api.get('/auth/settings');
+        setSettings(data);
+      } catch {
+        toast.error('Failed to load account settings.');
+      } finally {
+        setSettingsLoading(false);
+      }
+    };
+    fetchSettings();
+  }, [isAuthenticated, loading]);
+
   // Initialize form data
   useEffect(() => {
     if (!loading && !isAuthenticated) {
@@ -113,29 +134,30 @@ function ProfilePageContent() {
     if (user) {
       setName(user.name || '');
       setUsername(user.username || '');
-      setBio(user.bio || '');
       setEmail(user.email || '');
-      
-      // Initialize with user data or defaults
-      setSocialLinks(user.socialLinks || {
-        twitter: '',
-        instagram: '',
-        youtube: '',
-        artstation: '',
-        behance: ''
-      });
-      
-      setEmailNotifications(user.emailNotifications || {
-        newFollowers: true,
-        productUpdates: true,
-        salesNotifications: true,
-        marketing: false,
-        weeklyDigest: true
-      });
-
       setAvatarPreview(user.avatarUrl || null);
     }
   }, [user, isAuthenticated, loading, router]);
+
+  // Populate settings-sourced form fields once settings load
+  useEffect(() => {
+    if (!settings) return;
+    setBio(settings.bio || '');
+    setSocialLinks(settings.socialLinks || {
+      twitter: '',
+      instagram: '',
+      youtube: '',
+      artstation: '',
+      behance: '',
+    });
+    setEmailNotifications(settings.emailNotifications || {
+      newFollowers: true,
+      productUpdates: true,
+      salesNotifications: true,
+      marketing: false,
+      weeklyDigest: true,
+    });
+  }, [settings]);
   
   const handleAvatarClick = () => {
     // Programmatically click the hidden file input
@@ -429,7 +451,7 @@ function ProfilePageContent() {
                   <CardDescription>Add an extra layer of security to your account</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <TwoFactorSetup isTwoFactorEnabled={user.twoFactor?.isVerified} />
+                  <TwoFactorSetup isTwoFactorEnabled={settings?.twoFactor?.isVerified} />
                 </CardContent>
               </Card>
             </div>
@@ -506,7 +528,7 @@ function ProfilePageContent() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <RobloxVerification user={user} fetchUser={fetchUser} />
+                <RobloxVerification user={settings} fetchUser={fetchUser} />
               </CardContent>
             </Card>
           </TabsContent>

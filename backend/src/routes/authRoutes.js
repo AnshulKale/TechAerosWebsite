@@ -2,7 +2,7 @@ import express from 'express';
 
 import { generateTwoFactorSecret, verifyTwoFactorToken, validateTwoFactorToken} from '../controllers/auth/twoFactorController.js';
 import { registerUser, loginUser, logoutUser, refreshAccessToken, verifyEmail } from '../controllers/auth/sessionController.js';
-import { getUserProfile, updateProfile, getPublicUserProfile } from '../controllers/auth/profileController.js';
+import { getUserProfile, getAccountSettings, updateProfile, getPublicUserProfile } from '../controllers/auth/profileController.js';
 import { forgotPassword, resetPassword, changePassword } from '../controllers/auth/passwordController.js';
 
 import { authMiddleware, protect } from '../middleware/authMiddleware.js';
@@ -17,6 +17,7 @@ router.post('/refresh', refreshAccessToken);
 // The authMiddleware runs globally, but 'protect' ensures a user is attached for this route
 router.get('/profile/:username', getPublicUserProfile);
 router.get('/profile', authMiddleware, protect, getUserProfile);
+router.get('/settings', authMiddleware, protect, getAccountSettings);
 router.post('/2fa/generate', authMiddleware, protect, generateTwoFactorSecret);
 router.post('/2fa/verify', authMiddleware, protect, verifyTwoFactorToken);
 router.post('/2fa/validate', validateTwoFactorToken);

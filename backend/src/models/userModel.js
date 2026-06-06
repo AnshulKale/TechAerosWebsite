@@ -19,9 +19,10 @@ const userSchema = new mongoose.Schema({
     unique: true, 
     lowercase: true 
   },
-  password: { 
-    type: String, 
-    required: true 
+  password: {
+    type: String,
+    required: true,
+    select: false, // never returned in queries unless explicitly asked for with .select('+password')
   },
   // Legacy single-role field — kept for backward compat during migration.
   // After running POST /api/admin/migrate-roles this becomes unused.

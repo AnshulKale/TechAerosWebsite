@@ -78,8 +78,6 @@ export default function ObfuscatorHistoryPage() {
     return days;
   };
 
-  if (authLoading) return null;
-
   return (
     <div className="container mx-auto px-4 py-10 max-w-5xl">
 

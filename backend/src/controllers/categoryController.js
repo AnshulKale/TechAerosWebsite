@@ -101,7 +101,7 @@ export const getCategoryTree = asyncHandler(async (req, res) => {
   const categoryTree = [];
 
   allCategories.forEach(category => {
-    categoryMap.set(category._id.toString(), { ...category.toObject(), subcategories: [] });
+    categoryMap.set(category._id.toString(), { ...category, subcategories: [] });
   });
 
   allCategories.forEach(category => {

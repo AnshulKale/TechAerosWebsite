@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { Search, ShoppingCart, LayoutDashboard, Code2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -33,6 +33,11 @@ export default function Header() {
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
   const searchRef = useRef(null);
   const router = useRouter();
+  const pathname = usePathname();
+
+  // Dark (hero) mode only on the homepage while the hero is still visible.
+  // Every other page always gets the light header.
+  const isDarkMode = pathname === '/' && isAtTop;
 
   const useDebounce = (value, delay) => {
     const [debouncedValue, setDebouncedValue] = useState(value);
@@ -101,8 +106,8 @@ export default function Header() {
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full transition-all duration-300 ${isVisible ? 'translate-y-0' : '-translate-y-full'} ${isAtTop ? 'border-b border-white/[0.08]' : 'border-b border-border shadow-sm'}`}
-      style={isAtTop
+      className={`sticky top-0 z-50 w-full transition-all duration-300 ${isVisible ? 'translate-y-0' : '-translate-y-full'} ${isDarkMode ? 'border-b border-white/[0.08]' : 'border-b border-border shadow-[0_2px_16px_rgba(0,0,0,0.08)]'}`}
+      style={isDarkMode
         ? { background: '#0F0E1A' }
         : { background: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(12px)' }
       }
@@ -113,7 +118,7 @@ export default function Header() {
         <div className="flex gap-6 md:gap-10">
           <Link href="/" className="flex items-center space-x-2">
             <Image width={40} height={40} className="rounded-lg" src="/TechAerosLogo.webp" alt="TechAeros logo" />
-            <span className={`hidden sm:inline-block font-bold transition-colors duration-300 ${isAtTop ? 'text-white' : 'text-foreground'}`}>
+            <span className={`hidden sm:inline-block font-bold transition-colors duration-300 ${isDarkMode ? 'text-white' : 'text-foreground'}`}>
               TechAeros
             </span>
           </Link>
@@ -123,11 +128,11 @@ export default function Header() {
         <div className="flex flex-1 items-center justify-center px-2 sm:px-8">
           <div className="relative w-full max-w-md" ref={searchRef}>
             <form onSubmit={handleSearch}>
-              <Search className={`absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 z-10 transition-colors duration-300 ${isAtTop ? 'text-white/40' : 'text-muted-foreground'}`} />
+              <Search className={`absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 z-10 transition-colors duration-300 ${isDarkMode ? 'text-white/40' : 'text-muted-foreground'}`} />
               <Input
                 type="search"
                 placeholder="Search products..."
-                className={`pl-10 h-10 rounded-full transition-all duration-300 ${isAtTop ? 'bg-white/10 border-white/15 text-white placeholder:text-white/35 focus:border-white/40' : ''}`}
+                className={`pl-10 h-10 rounded-full transition-all duration-300 ${isDarkMode ? 'bg-white/10 border-white/15 text-white placeholder:text-white/35 focus:border-white/40' : ''}`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
@@ -162,7 +167,7 @@ export default function Header() {
         </div>
 
         {/* Nav actions */}
-        <div className={`flex items-center justify-end space-x-2 md:space-x-4 transition-colors duration-300 ${isAtTop ? 'text-white' : 'text-foreground'}`}>
+        <div className={`flex items-center justify-end space-x-2 md:space-x-4 transition-colors duration-300 ${isDarkMode ? 'text-white' : 'text-foreground'}`}>
           {authLoading ? (
             <div className="w-[88px] h-8" />
           ) : isAuthenticated ? (
@@ -170,7 +175,7 @@ export default function Header() {
               <Link
                 href="/obfuscator"
                 className={`hidden sm:inline-flex items-center mr-3 gap-2 rounded-full px-3 py-1 text-xs font-bold tracking-wide border transition-all duration-200 shadow-sm ${
-                  isAtTop
+                  isDarkMode
                     ? 'bg-white/10 border-white/20 text-white hover:bg-white/20'
                     : 'bg-primary/10 border-primary/40 text-primary hover:bg-primary/20'
                 }`}
@@ -180,7 +185,7 @@ export default function Header() {
               </Link>
 
               <Button variant="ghost" size="icon" asChild aria-label="Go to dashboard"
-                className={isAtTop ? 'hover:bg-white/10' : ''}>
+                className={isDarkMode ? 'hover:bg-white/10' : ''}>
                 <Link href="/dashboard/">
                   <LayoutDashboard className="h-5 w-5" />
                 </Link>
@@ -188,7 +193,7 @@ export default function Header() {
 
               <NotificationBell />
 
-              <Button variant="ghost" size="icon" className={`relative ${isAtTop ? 'hover:bg-white/10' : ''}`} asChild aria-label="View cart">
+              <Button variant="ghost" size="icon" className={`relative ${isDarkMode ? 'hover:bg-white/10' : ''}`} asChild aria-label="View cart">
                 <Link href="/cart">
                   <ShoppingCart className="h-5 w-5" />
                   {itemCount > 0 && (
@@ -201,7 +206,7 @@ export default function Header() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className={`relative h-8 w-8 rounded-full ${isAtTop ? 'hover:bg-white/10' : ''}`}>
+                  <Button variant="ghost" className={`relative h-8 w-8 rounded-full ${isDarkMode ? 'hover:bg-white/10' : ''}`}>
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={user.avatarUrl} alt={user.name} />
                       <AvatarFallback>{user.name ? user.name[0].toUpperCase() : '?'}</AvatarFallback>
@@ -235,7 +240,7 @@ export default function Header() {
               <Button
                 asChild
                 variant="ghost"
-                className={isAtTop ? 'text-white hover:bg-white/10 hover:text-white' : ''}
+                className={isDarkMode ? 'text-white hover:bg-white/10 hover:text-white' : ''}
               >
                 <Link href="/login">Login</Link>
               </Button>

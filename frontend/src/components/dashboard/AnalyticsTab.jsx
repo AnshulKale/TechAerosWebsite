@@ -114,14 +114,14 @@ const AnalyticsTab = ({ store }) => {
             <StatCard title="Conversion Rate" value={conversionRate} description="The percentage of views that resulted in a sale." />
         </div>
         <Card>
-          <CardHeader className="flex-row items-center justify-between">
+          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <CardTitle>Store Performance</CardTitle>
                 <CardDescription>Impressions, views, and sales over the selected period.</CardDescription>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-2">
                 <Select onValueChange={setSelectedMetric} defaultValue="all">
-                    <SelectTrigger className="w-[180px]"><SelectValue placeholder="Select Metric" /></SelectTrigger>
+                    <SelectTrigger className="w-full sm:w-[160px]"><SelectValue placeholder="Select Metric" /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">All Metrics</SelectItem>
                         <SelectItem value="impressions">Impressions</SelectItem>
@@ -130,7 +130,7 @@ const AnalyticsTab = ({ store }) => {
                     </SelectContent>
                 </Select>
                 <Select onValueChange={handlePresetRange} value={preset}>
-                    <SelectTrigger className="w-[180px]"><SelectValue placeholder="Select Range" /></SelectTrigger>
+                    <SelectTrigger className="w-full sm:w-[160px]"><SelectValue placeholder="Select Range" /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="30d">Last 30 days</SelectItem>
                         <SelectItem value="90d">Last 90 days</SelectItem>
@@ -140,7 +140,7 @@ const AnalyticsTab = ({ store }) => {
                     </SelectContent>
                 </Select>
                 <Popover>
-                    <PopoverTrigger asChild><Button variant={"outline"}><CalendarIcon className="mr-2 h-4 w-4" />{dateRange?.from ? (`${format(dateRange.from, "LLL dd, y")} - ${format(dateRange.to, "LLL dd, y")}`) : (<span>Pick a date</span>)}</Button></PopoverTrigger>
+                    <PopoverTrigger asChild><Button variant="outline" className="w-full sm:w-auto"><CalendarIcon className="mr-2 h-4 w-4" />{dateRange?.from ? (`${format(dateRange.from, "LLL dd, y")} - ${format(dateRange.to, "LLL dd, y")}`) : (<span>Pick a date</span>)}</Button></PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="end"><Calendar initialFocus mode="range" defaultMonth={dateRange?.from} selected={dateRange} onSelect={handleCustomDateChange} numberOfMonths={2}/></PopoverContent>
                 </Popover>
             </div>

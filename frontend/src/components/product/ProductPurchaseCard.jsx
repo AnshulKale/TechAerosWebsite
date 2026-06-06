@@ -42,17 +42,17 @@ export default function ProductPurchaseCard({product}) {
             {/* Purchase card */}
             <Card>
             <CardContent className="pt-6 space-y-4">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-muted-foreground text-sm">Price</span>
-                <span className="font-bold text-2xl lg:text-3xl">
+                <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Price</p>
+                <span className="font-bold text-3xl lg:text-4xl">
                     {product.price === 0 ? 'Free' : `$${(product.price / 100).toFixed(2)}`}
                 </span>
                 </div>
-                <div className="flex gap-2">
-                <Button size="lg" className="flex-1 gap-2" variant="default" onClick={() => { addToCart(product); router.push('/cart'); }}>
+                <div className="flex flex-wrap gap-2">
+                <Button size="lg" className="flex-1 min-w-[120px] gap-2" variant="default" onClick={() => { addToCart(product); router.push('/cart'); }}>
                     <Zap className="w-4 h-4" />Buy Now
                 </Button>
-                <Button size="lg" className="flex-1" variant="outline" onClick={() => addToCart(product)}>
+                <Button size="lg" className="flex-1 min-w-[120px]" variant="outline" onClick={() => addToCart(product)}>
                     Add to Cart
                 </Button>
                 </div>

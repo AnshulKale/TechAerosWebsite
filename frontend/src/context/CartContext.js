@@ -37,30 +37,26 @@ export const CartProvider = ({ children }) => {
   }, [user]); // Re-run this effect when the user's login status changes
 
   const addToCart = async (item) => {
-    // Check if item is already in the cart to prevent duplicate toasts
-    if (cartItems.find(i => i._id === item._id)) {
-        toast.info(`${item.name} is already in your cart.`);
-        return;
+    // Deduplicate by slug — no _id needed
+    if (cartItems.find(i => i.slug === item.slug)) {
+      toast.info(`${item.name} is already in your cart.`);
+      return;
     }
-    
     try {
-      await api.post('cart/add', { productId: item._id });
+      await api.post('cart/add', { productSlug: item.slug });
       setCartItems(prevItems => [...prevItems, item]);
-
-      // 2. Show a success toast after adding the item
       toast.success(`${item.name} has been added to your cart!`);
-
     } catch (error) {
       console.error('Failed to add to cart:', error);
-      // 3. Show an error toast if something goes wrong
       toast.error("Oops! Could not add item to cart.");
     }
   };
 
-  const removeFromCart = async (itemId) => {
+  // itemSlug is a product slug — no MongoDB _id in the URL
+  const removeFromCart = async (itemSlug) => {
     try {
-      await api.delete(`cart/remove/${itemId}`);
-      setCartItems(prevItems => prevItems.filter(item => item._id !== itemId));
+      await api.delete(`cart/remove/${itemSlug}`);
+      setCartItems(prevItems => prevItems.filter(item => item.slug !== itemSlug));
     } catch (error) {
       console.error('Failed to remove from cart:', error);
     }

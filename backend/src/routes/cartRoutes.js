@@ -6,7 +6,7 @@ const router = express.Router();
 
 router.route('/').get(authMiddleware, protect, getCart);
 router.route('/add').post(authMiddleware, protect, addToCart);
-router.route('/remove/:productId').delete(authMiddleware, protect, removeFromCart);
+router.route('/remove/:slug').delete(authMiddleware, protect, removeFromCart);
 router.route('/clear').delete(authMiddleware, protect, clearCart);
 
 export default router;

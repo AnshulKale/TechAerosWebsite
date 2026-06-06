@@ -212,8 +212,9 @@ export default function PurchasesPage() {
   };
 
   // ─── Render ──────────────────────────────────────────────────────────────────
-  if (authLoading) return null;
-
+  // No early null return during authLoading — the table's own `loading` state (true by default)
+  // renders TableSkeleton automatically. This lets SSR produce a meaningful skeleton
+  // instead of blank content between header and footer.
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       <div className="mb-6">

@@ -10,32 +10,49 @@ import { buildAvatarUrl } from '../../utils/authUtils.js';
  * which is an ObjectId ref to an Asset document. It then constructs the avatar URL from the Asset's publicId and internalPath.
 */
 export const getUserProfile = asyncHandler(async (req, res) => {
-  // Re-fetch the user here even though req.user exists from authMiddleware
-  // because we need to populate the 'avatar' field to get the publicId for constructing the avatar URL.
-  const user = await User.findById(req.user._id).populate('role').populate('roles').populate('avatar');
+  // Re-fetch with populated refs so we can build the avatar URL.
+  // Only select the fields the global session needs — sensitive settings
+  // (bio, socialLinks, twoFactor, roblox) are served by getAccountSettings.
+  const user = await User.findById(req.user._id)
+    .populate('role', 'name -_id')   // only the role name — no _id, no permissions
+    .populate('roles', 'name -_id')  // same for multi-role array
+    .populate('avatar');
 
   if (!user) {
     return res.status(404).json({ message: 'User not found' });
   }
 
-  // The avatar is stored as an Asset Document (ObjectId ref), not a plain URL.
-  // We construct the URL from publicId + file extension extracted from internal path.
   const avatarUrl = buildAvatarUrl(user.avatar);
-  
+
   res.json({
-    _id: user._id,
     name: user.name,
     username: user.username,
     email: user.email,
+    avatarUrl,
     role: user.role,
     roles: user.roles,
-    bio: user.bio,
-    twoFactor: user.twoFactor,
-    stores: user.stores,
     paypalMerchantId: user.paypalMerchantId,
-    avatarUrl: avatarUrl,
+  });
+});
+
+/** 1b. Get Account Settings (Authenticated) —
+ * !Route: GET /api/auth/settings
+ * Returns the sensitive/settings-only fields that are only needed by the
+ * account-settings page. Kept separate from getUserProfile so the global
+ * AuthContext session never carries verification codes or 2FA details.
+ */
+export const getAccountSettings = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id);
+
+  if (!user) {
+    return res.status(404).json({ message: 'User not found' });
+  }
+
+  res.json({
+    bio: user.bio,
     socialLinks: user.socialLinks,
-    // Full roblox object — includes verification code so the pending UI can display it
+    twoFactor: user.twoFactor,
+    emailNotifications: user.emailNotifications,
     roblox: user.roblox
       ? {
           robloxId:                user.roblox.robloxId,

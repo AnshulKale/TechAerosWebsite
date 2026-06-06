@@ -42,7 +42,7 @@ const CartItem = ({ item, onRemove }) => {
       </div>
       <div className="flex items-center gap-4 w-full sm:w-auto">
         <p className="font-semibold w-20 text-left sm:text-right">${(item.price / 100).toFixed(2)}</p>
-        <Button variant="ghost" size="icon" onClick={() => onRemove(item._id)} className="text-muted-foreground hover:text-destructive" aria-label={`Remove ${item.name} from cart`}>
+        <Button variant="ghost" size="icon" onClick={() => onRemove(item.slug)} className="text-muted-foreground hover:text-destructive" aria-label={`Remove ${item.name} from cart`}>
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
@@ -85,7 +85,7 @@ function CartPageInner() {
           .filter(Boolean) // Remove undefined/null values
       )];
       
-      const excludeIds = cartItems.map(item => item._id);
+      const excludeIds = cartItems.map(item => item.slug);
       
       // Only fetch suggestions if we have valid category slugs
       if (categorySlugs.length === 0) {
@@ -133,7 +133,7 @@ function CartPageInner() {
             <CardContent className="divide-y">
               {/* Display only the items for the current page */}
               {currentCartItems.map(item => (
-                <CartItem key={item._id} item={item} onRemove={removeFromCart} />
+                <CartItem key={item.slug} item={item} onRemove={removeFromCart} />
               ))}
             </CardContent>
             {/* --- NEW: Pagination for Cart Items --- */}

@@ -137,7 +137,7 @@ export default async function ProductPage({ params }) {
               product={product}
               descriptionContent={
                 <div
-                  className="prose-content text-muted-foreground text-sm"
+                  className="prose-content text-muted-foreground text-[0.9375rem]"
                   dangerouslySetInnerHTML={{ __html: product.description }}
                 />
               }
