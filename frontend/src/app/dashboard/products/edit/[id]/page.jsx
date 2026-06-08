@@ -5,7 +5,7 @@ import EditProductClient from './EditProductClient'; // The wrapper living in th
 async function getSecureProductData(productId) {
   try {
     const cookieStore = await cookies();
-    const cookieHeader = cookieStore.toString();
+    const cookieHeader = cookieStore.getAll().map(c => `${c.name}=${c.value}`).join('; ');
     const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api';
     const res = await fetch(`${baseUrl}/products/${productId}/edit`, {
       cache: 'no-store',
