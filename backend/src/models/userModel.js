@@ -121,6 +121,7 @@ userSchema.pre('save', async function (next) {
  * @returns {Promise<boolean>} - A promise resolving to a boolean indicating if the passwords match.
  */
 userSchema.methods.matchPassword = async function (enteredPassword) {
+  if (!this.password) return false; // OAuth-only accounts have no password hash
   return await bcrypt.compare(enteredPassword, this.password);
 };
 

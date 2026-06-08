@@ -136,8 +136,8 @@ export const loginUser = asyncHandler(async (req, res) => {
   // Decide whether the identifier looks like an email or a username
   const isEmail = validator.isEmail(identifier);
   const user = await (isEmail
-    ? User.findOne({ email: identifier.toLowerCase() })
-    : User.findOne({ username: identifier.toLowerCase() })
+    ? User.findOne({ email: identifier.toLowerCase() }).select('+password')
+    : User.findOne({ username: identifier.toLowerCase() }).select('+password')
   ).populate('role').populate('roles');
 
   if(user && (await user.matchPassword(password))) {

@@ -52,6 +52,7 @@ import assetRoutes from './routes/assetRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import robloxRoutes from './routes/robloxRoutes.js';
 import obfuscatorRoutes from './routes/obfuscatorRoutes.js';
+import userRoutes from './routes/userRoutes.js';
 
 
 console.log(`[CORS] Allowed Origins: ${allowedOrigins.join(', ')}`);
@@ -141,6 +142,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/licenses', licenseRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/obfuscator', obfuscatorRoutes);
+app.use('/api/users', userRoutes);
 
 app.use((err, req, res, next) => {
   const statusCode = err.statusCode || 500;

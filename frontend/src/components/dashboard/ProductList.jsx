@@ -1,7 +1,6 @@
 'use client';
 
 import { useState} from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import api from '@/lib/api';
 import { toast } from 'sonner';
@@ -12,10 +11,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { PlusCircle, MoreHorizontal, Edit, Trash2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { assetUrl } from '@/lib/assetUrl';
 
 
 const ProductList = ({ store, products = [], loading, onProductDelete, onAddNewProduct }) => {
+    const router = useRouter();
     const [isAlertOpen, setIsAlertOpen] = useState(false);
     const [productToDelete, setProductToDelete] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -86,7 +87,7 @@ const ProductList = ({ store, products = [], loading, onProductDelete, onAddNewP
                                       </span>
                                     </TableCell>
                                     <TableCell>{product.price === 0 ? 'Free' : `$${(product.price / 100).toFixed(2)}`}</TableCell>
-                                    <TableCell className="text-right"><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0" aria-label={`Actions for ${product.name}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>Actions</DropdownMenuLabel><DropdownMenuItem asChild><Link href={`/dashboard/products/edit/${product._id}`}><Edit className="mr-2 h-4 w-4" /> Edit</Link></DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem onClick={() => openDeleteConfirm(product)} className="text-red-600"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></TableCell>
+                                    <TableCell className="text-right"><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0" aria-label={`Actions for ${product.name}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>Actions</DropdownMenuLabel><DropdownMenuItem onSelect={() => router.push(`/dashboard/products/edit/${product._id}`)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem onClick={() => openDeleteConfirm(product)} className="text-red-600"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

@@ -23,6 +23,16 @@ const runMigrations = async () => {
         ADD COLUMN IF NOT EXISTS license_type        VARCHAR(50),
         ADD COLUMN IF NOT EXISTS license_custom_text TEXT;
     `);
+    await client.query(`
+      ALTER TABLE orders
+        ADD COLUMN IF NOT EXISTS is_gifted            BOOLEAN DEFAULT FALSE,
+        ADD COLUMN IF NOT EXISTS gifted_to_user_id    TEXT,
+        ADD COLUMN IF NOT EXISTS gifted_to_username   TEXT,
+        ADD COLUMN IF NOT EXISTS gifted_at            TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS is_gift              BOOLEAN DEFAULT FALSE,
+        ADD COLUMN IF NOT EXISTS gifted_from_user_id  TEXT,
+        ADD COLUMN IF NOT EXISTS gifted_from_username TEXT;
+    `);
     console.log('[DB] Migrations OK');
   } catch (err) {
     // Log but don't crash the server — a migration warning should never kill

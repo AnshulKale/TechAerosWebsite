@@ -14,7 +14,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { assetUrl } from '@/lib/assetUrl';
-import { Download, Loader2, ShoppingBag, ExternalLink, FileText, ChevronDown } from 'lucide-react';
+import { Download, Loader2, ShoppingBag, ExternalLink, FileText, ChevronDown, Gift } from 'lucide-react';
+import GiftModal from '@/components/shared/GiftModal';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 // ─── Status badge ──────────────────────────────────────────────────────────────
@@ -99,6 +100,7 @@ export default function PurchasesPage() {
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(null);
   const [downloading, setDownloading] = useState({}); // { [mongo_product_id]: true }
+  const [giftModal, setGiftModal] = useState(null); // { orderId, productName, thumbnailUrl }
 
   useEffect(() => {
     if (authLoading) return;
@@ -147,6 +149,11 @@ export default function PurchasesPage() {
             orderId:     order.order_id,
             orderDate:   order.created_at,
             orderStatus: order.order_status,
+            // gift info (from order row)
+            isGifted:           order.is_gifted   || false,
+            giftedToUsername:   order.gifted_to_username || null,
+            isGift:             order.is_gift      || false,
+            giftedFromUsername: order.gifted_from_username || null,
             // item-level info
             itemName:       item.name,
             itemPrice:      item.price,
@@ -180,6 +187,17 @@ export default function PurchasesPage() {
 
     load();
   }, [isAuthenticated, authLoading]);
+
+  // ─── Gift handler ────────────────────────────────────────────────────────────
+  const handleGifted = (orderId, recipientUsername) => {
+    setRows(prev => prev.map(r =>
+      r.orderId === orderId
+        ? { ...r, isGifted: true, giftedToUsername: recipientUsername }
+        : r
+    ));
+    // Bust the sessionStorage cache so the greyed-out state persists on refresh
+    try { sessionStorage.removeItem('purchases_cache'); } catch { /* ignore */ }
+  };
 
   // ─── Download handler ────────────────────────────────────────────────────────
   const handleDownload = async (productId, productName) => {
@@ -273,7 +291,10 @@ export default function PurchasesPage() {
 
               {/* Data rows */}
               {!loading && !error && rows.map((row) => (
-                <TableRow key={`${row.orderId}-${row.productId}`}>
+                <TableRow
+                  key={`${row.orderId}-${row.productId}`}
+                  className={row.isGifted ? 'opacity-50' : ''}
+                >
 
                   {/* Product column */}
                   <TableCell className="pl-6">
@@ -342,20 +363,50 @@ export default function PurchasesPage() {
 
                   {/* Actions column */}
                   <TableCell className="pr-6 text-right">
-                    {row.orderStatus === 'completed' && row.productId ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={!!downloading[row.productId]}
-                        onClick={() => handleDownload(row.productId, row.itemName)}
-                      >
-                        {downloading[row.productId] ? (
-                          <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Preparing…</>
-                        ) : (
-                          <><Download className="mr-2 h-3 w-3" />Download</>
-                        )}
-                      </Button>
-                    ) : (
+                    {/* Gifted-away badge */}
+                    {row.isGifted && (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Gift className="h-3 w-3" />
+                        Gifted to @{row.giftedToUsername}
+                      </span>
+                    )}
+
+                    {/* Received-as-gift badge */}
+                    {!row.isGifted && row.isGift && (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-primary">
+                        <Gift className="h-3 w-3" />
+                        Gift from @{row.giftedFromUsername}
+                      </span>
+                    )}
+
+                    {/* Normal completed row: Download + Gift */}
+                    {!row.isGifted && row.orderStatus === 'completed' && row.productId && (
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-muted-foreground hover:text-foreground h-8 px-2"
+                          onClick={() => setGiftModal({ orderId: row.orderId, productName: row.itemName, thumbnailUrl: row.thumbnailUrl })}
+                        >
+                          <Gift className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={!!downloading[row.productId]}
+                          onClick={() => handleDownload(row.productId, row.itemName)}
+                        >
+                          {downloading[row.productId] ? (
+                            <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Preparing…</>
+                          ) : (
+                            <><Download className="mr-2 h-3 w-3" />Download</>
+                          )}
+                        </Button>
+                      </div>
+                    )}
+
+                    {/* Non-completed, non-gifted */}
+                    {!row.isGifted && row.orderStatus !== 'completed' && (
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
                   </TableCell>
@@ -367,6 +418,16 @@ export default function PurchasesPage() {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Gift modal */}
+      <GiftModal
+        open={!!giftModal}
+        onOpenChange={(v) => { if (!v) setGiftModal(null); }}
+        orderId={giftModal?.orderId}
+        productName={giftModal?.productName}
+        thumbnailUrl={giftModal?.thumbnailUrl}
+        onGifted={handleGifted}
+      />
     </div>
   );
 }

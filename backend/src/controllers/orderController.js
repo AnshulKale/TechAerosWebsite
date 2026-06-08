@@ -343,6 +343,8 @@ export const getMyOrders = asyncHandler(async (req, res) => {
     // Items are ordered by mongo_product_id for stable output across retries.
     const query = `
     SELECT o.id as order_id, o.created_at, o.total_price, o.order_status,
+           o.is_gifted, o.gifted_to_username, o.gifted_at,
+           o.is_gift,   o.gifted_from_username,
            json_agg(json_build_object(
              'name', oi.name,
              'quantity', oi.quantity,
@@ -451,6 +453,116 @@ export const createFreeOrder = asyncHandler(async (req, res) => {
         await pgClient.query('ROLLBACK');
         console.error("DB Error during free order creation:", error);
         return res.status(500).json({ message: "Server error during order creation." });
+    } finally {
+        pgClient.release();
+    }
+});
+/** 7. GiftOrder —
+ * !Route: POST /api/orders/:orderId/gift
+ * @desc  Gifts a completed order to another user. Marks the sender's order as
+ *        gifted (greyed out in their library) and creates a new completed order
+ *        for the recipient. The recipient's license check passes automatically
+ *        because they simply have a normal completed order for the product.
+ * @access Private
+ */
+export const giftOrder = asyncHandler(async (req, res) => {
+    const { orderId } = req.params;
+    const { recipientId } = req.body;
+
+    if (!recipientId) return res.status(400).json({ message: 'recipientId is required.' });
+
+    // 1. Recipient must exist in MongoDB
+    const recipient = await User.findById(recipientId).select('_id username');
+    if (!recipient) return res.status(404).json({ message: 'User not found.' });
+
+    // 2. Can't gift to yourself
+    if (recipientId === req.user._id.toString()) {
+        return res.status(400).json({ message: "You can't gift something to yourself." });
+    }
+
+    // 3. Fetch the order and validate ownership
+    const { rows: orderRows } = await pool.query(
+        'SELECT * FROM orders WHERE id = $1',
+        [orderId]
+    );
+    if (orderRows.length === 0) return res.status(404).json({ message: 'Order not found.' });
+    const order = orderRows[0];
+
+    if (order.mongo_user_id !== req.user._id.toString()) {
+        return res.status(403).json({ message: 'Not authorized.' });
+    }
+    if (order.order_status !== 'completed') {
+        return res.status(400).json({ message: 'Only completed orders can be gifted.' });
+    }
+    if (order.is_gifted) {
+        return res.status(400).json({ message: 'This item has already been gifted.' });
+    }
+
+    // 4. Fetch the items in this order
+    const { rows: items } = await pool.query(
+        'SELECT * FROM order_items WHERE order_id = $1',
+        [orderId]
+    );
+    const productIds = items.map(i => i.mongo_product_id);
+
+    // 5. Recipient must not already own any of these products
+    const { rows: alreadyOwned } = await pool.query(
+        `SELECT oi.mongo_product_id
+         FROM order_items oi
+         JOIN orders o ON oi.order_id = o.id
+         WHERE o.mongo_user_id = $1
+           AND o.order_status = 'completed'
+           AND oi.mongo_product_id = ANY($2::text[])`,
+        [recipientId, productIds]
+    );
+    if (alreadyOwned.length > 0) {
+        return res.status(409).json({ message: 'Recipient already owns one or more of these products.' });
+    }
+
+    const pgClient = await pool.connect();
+    try {
+        await pgClient.query('BEGIN');
+
+        // 6. Mark the sender's order as gifted
+        await pgClient.query(
+            `UPDATE orders
+             SET is_gifted = TRUE, gifted_to_user_id = $1, gifted_to_username = $2, gifted_at = NOW()
+             WHERE id = $3`,
+            [recipientId, recipient.username, orderId]
+        );
+
+        // 7. Create a new completed order for the recipient
+        const { rows: newOrderRows } = await pgClient.query(
+            `INSERT INTO orders
+               (mongo_user_id, total_price, order_status, is_paid, paid_at,
+                payment_provider, buyer_username,
+                is_gift, gifted_from_user_id, gifted_from_username)
+             VALUES ($1, $2, 'completed', TRUE, NOW(), 'gift', $3, TRUE, $4, $5)
+             RETURNING id`,
+            [recipientId, order.total_price, recipient.username,
+             req.user._id.toString(), req.user.username]
+        );
+        const newOrderId = newOrderRows[0].id;
+
+        // 8. Copy all order items to the new order
+        for (const item of items) {
+            await pgClient.query(
+                `INSERT INTO order_items
+                   (order_id, mongo_product_id, mongo_store_id, name, quantity, price,
+                    license_type, license_custom_text)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [newOrderId, item.mongo_product_id, item.mongo_store_id,
+                 item.name, item.quantity, item.price,
+                 item.license_type, item.license_custom_text]
+            );
+        }
+
+        await pgClient.query('COMMIT');
+        res.json({ message: 'Gift sent!', recipientUsername: recipient.username });
+    } catch (error) {
+        await pgClient.query('ROLLBACK');
+        console.error('[GIFT] Error:', error);
+        res.status(500).json({ message: 'Server error during gifting.' });
     } finally {
         pgClient.release();
     }
