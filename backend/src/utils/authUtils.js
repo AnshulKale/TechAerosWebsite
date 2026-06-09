@@ -14,22 +14,22 @@ export const generateRefreshToken = (userId) => {
 }
 
 // Helper function to set both access and refresh tokens as httpOnly cookies in the response. Called after successful login or token refresh.
+// COOKIE_DOMAIN should be set to '.techaeros.online' in production so cookies are shared across
+// api.techaeros.online and techaeros.online — required for SSR pages that forward cookies server-side.
+const cookieDomain = process.env.COOKIE_DOMAIN || undefined;
+
 export const setTokenCookies = (res, { accessToken, refreshToken }) => {
+  const base = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV !== 'development',
+    sameSite: process.env.NODE_ENV === 'development' ? 'lax' : 'none',
+    ...(cookieDomain && { domain: cookieDomain }),
+  };
   if(accessToken){
-    res.cookie('accessToken', accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV !== 'development',
-      sameSite: process.env.NODE_ENV === 'development' ? 'lax' : 'none',
-      maxAge: 15 * 60 * 1000,
-    });
+    res.cookie('accessToken', accessToken, { ...base, maxAge: 15 * 60 * 1000 });
   }
   if(refreshToken){
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV !== 'development',
-      sameSite: process.env.NODE_ENV === 'development' ? 'lax' : 'none',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    res.cookie('refreshToken', refreshToken, { ...base, maxAge: 7 * 24 * 60 * 60 * 1000 });
   }
 };
 

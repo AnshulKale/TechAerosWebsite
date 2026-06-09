@@ -184,10 +184,12 @@ export const loginUser = asyncHandler(async (req, res) => {
  * so the if(accessToken) guards inside setTokenCookies silently skip both cookies.
 */
 export const logoutUser = asyncHandler(async (req, res) => {
+  const cookieDomain = process.env.COOKIE_DOMAIN || undefined;
   const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV !== 'development',
     sameSite: process.env.NODE_ENV === 'development' ? 'lax' : 'none',
+    ...(cookieDomain && { domain: cookieDomain }),
   };
   res.clearCookie('accessToken', cookieOptions);
   res.clearCookie('refreshToken', cookieOptions);
