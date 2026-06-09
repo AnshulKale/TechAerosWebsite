@@ -117,12 +117,22 @@ export const generateDownloadUrl = asyncHandler(async (req, res) => {
       `SELECT oi.id FROM order_items oi
        JOIN orders o ON oi.order_id = o.id
        WHERE o.mongo_user_id = $1 AND oi.mongo_product_id = $2 AND o.order_status = 'completed'
+         AND o.is_gifted = FALSE
        LIMIT 1`,
       [req.user._id.toString(), productId]
     );
     if (rows.length === 0) {
       return res.status(403).json({ message: 'You have not purchased this product.' });
     }
+    // Mark as downloaded (unlocks gifting)
+    await pool.query(
+      `UPDATE order_items oi SET has_downloaded = TRUE
+       FROM orders o
+       WHERE oi.order_id = o.id
+         AND o.mongo_user_id = $1 AND oi.mongo_product_id = $2
+         AND o.order_status = 'completed' AND o.is_gifted = FALSE`,
+      [req.user._id.toString(), productId]
+    );
   }
 
   const formattedKey = filePath.replace(/^\/?cdn\//, '').replace(/^\/+/, '');
@@ -156,12 +166,22 @@ export const downloadAllFiles = asyncHandler(async (req, res) => {
       `SELECT oi.id FROM order_items oi
        JOIN orders o ON oi.order_id = o.id
        WHERE o.mongo_user_id = $1 AND oi.mongo_product_id = $2 AND o.order_status = 'completed'
+         AND o.is_gifted = FALSE
        LIMIT 1`,
       [req.user._id.toString(), productId]
     );
     if (rows.length === 0) {
       return res.status(403).json({ message: 'You have not purchased this product.' });
     }
+    // Mark as downloaded (unlocks gifting)
+    await pool.query(
+      `UPDATE order_items oi SET has_downloaded = TRUE
+       FROM orders o
+       WHERE oi.order_id = o.id
+         AND o.mongo_user_id = $1 AND oi.mongo_product_id = $2
+         AND o.order_status = 'completed' AND o.is_gifted = FALSE`,
+      [req.user._id.toString(), productId]
+    );
   }
 
   if (!product.productFiles || product.productFiles.length === 0) {

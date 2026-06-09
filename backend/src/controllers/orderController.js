@@ -352,7 +352,8 @@ export const getMyOrders = asyncHandler(async (req, res) => {
              'mongo_product_id', oi.mongo_product_id,
              'mongo_store_id', oi.mongo_store_id,
              'license_type', oi.license_type,
-             'license_custom_text', oi.license_custom_text
+             'license_custom_text', oi.license_custom_text,
+             'has_downloaded', oi.has_downloaded
            ) ORDER BY oi.mongo_product_id) as items
     FROM orders o
     JOIN order_items oi ON o.id = oi.order_id
@@ -505,7 +506,13 @@ export const giftOrder = asyncHandler(async (req, res) => {
     );
     const productIds = items.map(i => i.mongo_product_id);
 
-    // 5. Recipient must not already own any of these products
+    // 5. Sender must have downloaded the product at least once
+    const notDownloaded = items.filter(i => !i.has_downloaded);
+    if (notDownloaded.length > 0) {
+        return res.status(403).json({ message: 'You must download the product before you can gift it.' });
+    }
+
+    // 6. Recipient must not already own any of these products
     const { rows: alreadyOwned } = await pool.query(
         `SELECT oi.mongo_product_id
          FROM order_items oi
@@ -518,6 +525,7 @@ export const giftOrder = asyncHandler(async (req, res) => {
     if (alreadyOwned.length > 0) {
         return res.status(409).json({ message: 'Recipient already owns one or more of these products.' });
     }
+
 
     const pgClient = await pool.connect();
     try {

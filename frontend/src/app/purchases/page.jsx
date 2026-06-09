@@ -167,6 +167,7 @@ export default function PurchasesPage() {
             // license snapshot — what the buyer agreed to at time of purchase
             licenseType:       item.license_type || 'standard',
             licenseCustomText: item.license_custom_text || '',
+            hasDownloaded:     item.has_downloaded || false,
           }))
         );
 
@@ -195,12 +196,29 @@ export default function PurchasesPage() {
         ? { ...r, isGifted: true, giftedToUsername: recipientUsername }
         : r
     ));
-    // Bust the sessionStorage cache so the greyed-out state persists on refresh
     try { sessionStorage.removeItem('purchases_cache'); } catch { /* ignore */ }
   };
 
+  // ─── Download confirm state (shown before first download) ────────────────────
+  const [downloadConfirm, setDownloadConfirm] = useState(null); // { productId, productName, orderId }
+
+  const handleDownloadWithWarning = (row) => {
+    if (!row.hasDownloaded) {
+      setDownloadConfirm({ productId: row.productId, productName: row.itemName, orderId: row.orderId });
+    } else {
+      handleDownload(row.productId, row.itemName);
+    }
+  };
+
+  const confirmDownload = () => {
+    if (!downloadConfirm) return;
+    const { productId, productName, orderId } = downloadConfirm;
+    setDownloadConfirm(null);
+    handleDownload(productId, productName, orderId);
+  };
+
   // ─── Download handler ────────────────────────────────────────────────────────
-  const handleDownload = async (productId, productName) => {
+  const handleDownload = async (productId, productName, orderId) => {
     setDownloading(prev => ({ ...prev, [productId]: true }));
     try {
       const { data } = await api.get(`/products/${productId}/download-files`);
@@ -222,6 +240,13 @@ export default function PurchasesPage() {
         document.body.removeChild(iframe);
       }
       toast.success(`Downloading ${data.files.length} file${data.files.length > 1 ? 's' : ''} from "${productName}"`);
+      // Flip hasDownloaded optimistically so the gift button unlocks immediately
+      if (orderId) {
+        setRows(prev => prev.map(r =>
+          r.orderId === orderId ? { ...r, hasDownloaded: true } : r
+        ));
+        try { sessionStorage.removeItem('purchases_cache'); } catch { /* ignore */ }
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Download failed.');
     } finally {
@@ -382,19 +407,23 @@ export default function PurchasesPage() {
                     {/* Normal completed row: Download + Gift */}
                     {!row.isGifted && row.orderStatus === 'completed' && row.productId && (
                       <div className="flex items-center justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-muted-foreground hover:text-foreground h-8 px-2"
-                          onClick={() => setGiftModal({ orderId: row.orderId, productName: row.itemName, thumbnailUrl: row.thumbnailUrl })}
-                        >
-                          <Gift className="h-3.5 w-3.5" />
-                        </Button>
+                        {/* Gift button — locked until first download */}
+                        <div title={!row.hasDownloaded ? 'Download first to unlock gifting' : 'Gift this product'}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={`h-8 px-2 ${row.hasDownloaded ? 'text-muted-foreground hover:text-foreground' : 'text-muted-foreground/40 cursor-not-allowed'}`}
+                            disabled={!row.hasDownloaded}
+                            onClick={() => setGiftModal({ orderId: row.orderId, productName: row.itemName, thumbnailUrl: row.thumbnailUrl })}
+                          >
+                            <Gift className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                         <Button
                           variant="outline"
                           size="sm"
                           disabled={!!downloading[row.productId]}
-                          onClick={() => handleDownload(row.productId, row.itemName)}
+                          onClick={() => handleDownloadWithWarning(row)}
                         >
                           {downloading[row.productId] ? (
                             <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Preparing…</>
@@ -418,6 +447,35 @@ export default function PurchasesPage() {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Download confirmation modal (shown before first-ever download) */}
+      {downloadConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-background border border-border rounded-xl shadow-xl p-6 max-w-sm w-full mx-4 space-y-4">
+            <div className="flex items-center gap-2">
+              <Download className="h-4 w-4 text-primary" />
+              <h3 className="font-semibold text-base">Download &amp; Gifting</h3>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Once you download <span className="font-medium text-foreground">{downloadConfirm.productName}</span>, you'll unlock the ability to gift it to any user on TechAeros.
+            </p>
+            <div className="rounded-md bg-amber-500/10 border border-amber-500/20 px-3 py-2.5">
+              <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+                Gifting is permanent and can't be undone — make sure you're ready before gifting.
+              </p>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <Button variant="outline" className="flex-1" onClick={() => setDownloadConfirm(null)}>
+                Cancel
+              </Button>
+              <Button className="flex-1" onClick={confirmDownload}>
+                <Download className="mr-2 h-3.5 w-3.5" />
+                Download
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Gift modal */}
       <GiftModal

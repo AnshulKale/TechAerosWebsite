@@ -21,7 +21,8 @@ const runMigrations = async () => {
     await client.query(`
       ALTER TABLE order_items
         ADD COLUMN IF NOT EXISTS license_type        VARCHAR(50),
-        ADD COLUMN IF NOT EXISTS license_custom_text TEXT;
+        ADD COLUMN IF NOT EXISTS license_custom_text TEXT,
+        ADD COLUMN IF NOT EXISTS has_downloaded      BOOLEAN DEFAULT FALSE;
     `);
     await client.query(`
       ALTER TABLE orders
