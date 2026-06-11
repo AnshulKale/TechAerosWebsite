@@ -9,6 +9,7 @@ import ObfuscationCredit from '../models/ObfuscationCredit.js';
 import ObfuscationJob from '../models/ObfuscationJob.js';
 import { obfuscate } from '../utils/obfuscationEngine.js';
 import { getPayPalAccessToken } from '../utils/paypalUtils.js';
+import { notify } from '../utils/notify.js';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -119,6 +120,12 @@ export const capturePurchase = asyncHandler(async (req, res) => {
 
   console.log(`[OBFUSCATOR] User ${req.user._id} purchased package "${packageId}" — credits now: tier1=${updated.tier1} tier2=${updated.tier2}`);
 
+  await notify(
+    req.user._id,
+    `Obfuscator credits added — you now have ${updated.tier1} Tier 1 and ${updated.tier2} Tier 2 credit${updated.tier1 + updated.tier2 === 1 ? '' : 's'}. 🔐`,
+    '/obfuscator'
+  );
+
   res.json({ message: 'Credits added.', tier1: updated.tier1, tier2: updated.tier2 });
 });
 
@@ -204,6 +211,13 @@ export const runObfuscation = asyncHandler(async (req, res) => {
       ResponseContentDisposition: `attachment; filename="${baseName}_obfuscated${ext}"`,
     }),
     { expiresIn: 3600 }
+  );
+
+  // On-site notification — the job stays re-downloadable from history
+  notify(
+    req.user._id,
+    `Obfuscation complete: "${baseName}${ext}" is ready to download.`,
+    '/obfuscator'
   );
 
   res.json({

@@ -3,7 +3,7 @@
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ShieldCheck, Flag, Users } from 'lucide-react';
+import { ShieldCheck, Flag, Users, Gift } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 
@@ -21,8 +21,9 @@ export default function AdminLayout({ children }) {
     const hasAccess   = isAdmin || isModerator;
 
     const navLinks = [
-        { href: '/admin/reports', label: 'Reports', icon: Flag, permission: true },
+        { href: '/admin/reports', label: 'Reports', icon: Flag,  permission: true },
         { href: '/admin/users',   label: 'Users',   icon: Users, permission: isAdmin },
+        { href: '/admin/grants',  label: 'Grants',  icon: Gift,  permission: isAdmin },
     ];
 
     if (loading) {

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
-import { Search, ShoppingCart, LayoutDashboard, Code2 } from 'lucide-react';
+import { Search, ShoppingCart, LayoutDashboard, Code2, Crown } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import api from '@/lib/api';
@@ -172,6 +172,18 @@ export default function Header() {
             <div className="w-[88px] h-8" />
           ) : isAuthenticated ? (
             <>
+              <Link
+                href="/pricing"
+                className={`hidden md:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold tracking-wide border transition-all duration-200 shadow-sm ${
+                  isDarkMode
+                    ? 'bg-amber-400/10 border-amber-400/30 text-amber-300 hover:bg-amber-400/20'
+                    : 'bg-amber-500/10 border-amber-500/40 text-amber-600 hover:bg-amber-500/20'
+                }`}
+              >
+                <Crown className="h-3.5 w-3.5 shrink-0" />
+                Plans
+              </Link>
+
               <Link
                 href="/obfuscator"
                 className={`hidden sm:inline-flex items-center mr-3 gap-2 rounded-full px-3 py-1 text-xs font-bold tracking-wide border transition-all duration-200 shadow-sm ${

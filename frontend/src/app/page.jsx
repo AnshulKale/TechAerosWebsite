@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import ProductCarousel from '@/components/product/ProductCarousel';
 import ProductGrid from '@/components/product/ProductGrid';
+import FeatureShowcase from '@/components/home/FeatureShowcase';
 import { assetUrl } from '@/lib/assetUrl';
 import { Sparkles, ShieldCheck, Zap, ArrowRight, Star } from 'lucide-react';
 
@@ -69,18 +70,14 @@ export default async function HomePage() {
     <>
       {/* ── Hero — dark branded ───────────────────────────────────────────── */}
       <section className="relative overflow-hidden" style={{ background: '#0F0E1A' }}>
-        {/* Purple-blue radial glow from top */}
+        {/* Clean radial glows — same visual language as the feature section below */}
         <div
           className="absolute inset-0 pointer-events-none"
-          style={{ backgroundImage: 'radial-gradient(ellipse 90% 60% at 50% -5%, rgba(33,157,251,0.28) 0%, transparent 68%)' }}
+          style={{ backgroundImage: 'radial-gradient(ellipse 90% 60% at 50% -5%, rgba(33,157,251,0.30) 0%, transparent 68%)' }}
         />
-        {/* Dot grid — more pronounced */}
         <div
-          className="absolute inset-0 pointer-events-none opacity-[0.4]"
-          style={{
-            backgroundImage: 'radial-gradient(circle, rgba(33,157,251,0.55) 1px, transparent 1px)',
-            backgroundSize: '28px 28px',
-          }}
+          className="absolute inset-0 pointer-events-none"
+          style={{ backgroundImage: 'radial-gradient(ellipse 50% 40% at 80% 110%, rgba(139,92,246,0.10) 0%, transparent 70%)' }}
         />
 
         <div className="relative container mx-auto px-4 py-20 md:py-28 text-center">
@@ -138,6 +135,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ── What TechAeros offers — store builder, marketplace, obfuscator ── */}
+      <FeatureShowcase />
 
       {/* ── Category pills + product grid ─────────────────────────────────── */}
       <section className="bg-background">

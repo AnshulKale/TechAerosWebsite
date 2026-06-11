@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { registerOverlayPortal } from '@puckeditor/core';
 import SectionWrapper from '../../shared/SectionWrapper';
 import { group, txt, tog, color, defaultsFor } from '../../fields/Group';
 import { styleSpecs, styleDefaults, padHV, gv } from '../../fields/presets';
@@ -16,6 +17,13 @@ function FAQAccordionBlock({ variant, items, settings, style, puck }) {
   const isEditor = puck?.isEditing;
   // First item open by default in the editor only.
   const [open, setOpen] = useState(() => (isEditor ? { 0: true } : {}));
+
+  // Keep accordion toggles clickable beneath Puck's selection overlay.
+  const listRef = useRef(null);
+  useEffect(() => {
+    if (!isEditor || !listRef.current) return;
+    return registerOverlayPortal(listRef.current, { disableDrag: true });
+  }, [isEditor]);
 
   const valid = (items ?? []).filter(i => i?.question);
   if (valid.length === 0) return null;
@@ -36,7 +44,7 @@ function FAQAccordionBlock({ variant, items, settings, style, puck }) {
             {s.title}
           </h2>
         )}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: bordered ? 10 : 0 }}>
+        <div ref={listRef} style={{ display: 'flex', flexDirection: 'column', gap: bordered ? 10 : 0 }}>
           {valid.map((item, i) => {
             const isOpen = !!open[i];
             return (

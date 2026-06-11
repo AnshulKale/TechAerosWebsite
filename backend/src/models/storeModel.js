@@ -18,6 +18,12 @@ const storeSchema = new mongoose.Schema({
     enum: ['free', 'pro', 'elite'],
     default: 'free',
   },
+  // When the paid tier lapses. null = no expiry (free tier, or admin grant
+  // with no end date). Enforced lazily via utils/tierUtils.effectiveTier.
+  tierExpiresAt: {
+    type: Date,
+    default: null,
+  },
   pageDraftJson: {
     type: mongoose.Schema.Types.Mixed,
     default: null,

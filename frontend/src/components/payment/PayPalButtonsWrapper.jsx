@@ -54,6 +54,7 @@ export default function PayPalButtonsWrapper() {
       toast.success("Payment successful! Your order has been placed.");
       clearCart();
       sessionStorage.removeItem('purchases_cache');
+      window.dispatchEvent(new Event('notificationsUpdated')); // refresh the bell
       router.push('/purchases');
 
     } catch (error) {

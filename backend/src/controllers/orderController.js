@@ -6,6 +6,46 @@ import Store from '../models/storeModel.js';
 import { getPayPalAccessToken } from '../utils/paypalUtils.js';
 import User from '../models/userModel.js';
 import { sendOrderConfirmation } from '../utils/emailUtils.js';
+import { notify } from '../utils/notify.js';
+
+/**
+ * Fire-and-forget purchase notifications: tells the buyer their order is
+ * ready, and tells each store owner what sold. Never throws.
+ */
+async function sendPurchaseNotifications(pgOrderId, buyerId) {
+    try {
+        const { rows: items } = await pool.query(
+            'SELECT name, price, mongo_store_id FROM order_items WHERE order_id = $1',
+            [pgOrderId]
+        );
+        if (items.length === 0) return;
+
+        // Buyer: one notification for the whole order
+        const first = items[0].name;
+        const buyerMsg = items.length === 1
+            ? `Your purchase of "${first}" is complete — it's ready to download. 🎉`
+            : `Your purchase of "${first}" and ${items.length - 1} more item${items.length > 2 ? 's' : ''} is complete. 🎉`;
+        await notify(buyerId, buyerMsg, '/purchases');
+
+        // Sellers: one notification per store with that store's items
+        const byStore = {};
+        for (const item of items) {
+            if (!item.mongo_store_id) continue;
+            (byStore[item.mongo_store_id] ??= []).push(item);
+        }
+        const stores = await Store.find({ _id: { $in: Object.keys(byStore) } }).select('owner name');
+        for (const store of stores) {
+            const sold = byStore[store._id.toString()] ?? [];
+            const revenue = sold.reduce((sum, i) => sum + parseFloat(i.price ?? 0), 0);
+            const msg = sold.length === 1
+                ? `You made a sale! "${sold[0].name}" sold for $${revenue.toFixed(2)} on ${store.name}. 💰`
+                : `You made a sale! ${sold.length} items sold for $${revenue.toFixed(2)} on ${store.name}. 💰`;
+            await notify(store.owner, msg, '/dashboard');
+        }
+    } catch (err) {
+        console.error('[NOTIFY] purchase notifications failed:', err.message);
+    }
+}
 
 /** 1. CreateOrderInDb —
  * !Route: POST /api/orders
@@ -280,6 +320,9 @@ export const captureOrder = asyncHandler(async (req, res) => {
             console.error('[EMAIL] Order confirmation lookup failed:', emailErr.message);
         }
 
+        // ── On-site notifications for buyer + sellers (fire-and-forget) ──
+        sendPurchaseNotifications(pgOrderId, req.user._id);
+
         // ── Never send raw PayPal capture data to the client ──
         return res.json({ message: 'Payment successful.' });
 
@@ -448,6 +491,9 @@ export const createFreeOrder = asyncHandler(async (req, res) => {
         } catch (emailErr) {
             console.error('[EMAIL] Free order confirmation failed:', emailErr.message);
         }
+
+        // On-site notifications for buyer + sellers (fire-and-forget)
+        sendPurchaseNotifications(newOrder.id, req.user._id);
 
         return res.status(201).json({ orderId: newOrder.id, message: 'Items added to your library.' });
     } catch (error) {

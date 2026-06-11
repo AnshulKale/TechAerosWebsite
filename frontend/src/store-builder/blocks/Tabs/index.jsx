@@ -5,7 +5,8 @@
  * can drag into any panel and SSR output is stable. Like Columns, deleting a
  * tab keeps its slot data — re-adding the tab brings the content back.
  */
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { registerOverlayPortal } from '@puckeditor/core';
 import SectionWrapper from '../../shared/SectionWrapper';
 import { group, color, defaultsFor } from '../../fields/Group';
 import { styleSpecs, styleDefaults, padHV, gv } from '../../fields/presets';
@@ -22,6 +23,15 @@ function TabsBlock(props) {
   const s = gv(settings, defaultsFor(SETTINGS));
   const isEditor = puck?.isEditing;
   const [active, setActive] = useState(0);
+
+  // In the editor, Puck's selection overlay swallows clicks — registering the
+  // tab bar as an "overlay portal" lets the tab buttons stay clickable so you
+  // can switch tabs and drop blocks into any panel.
+  const tabBarRef = useRef(null);
+  useEffect(() => {
+    if (!isEditor || !tabBarRef.current) return;
+    return registerOverlayPortal(tabBarRef.current, { disableDrag: true });
+  }, [isEditor]);
 
   const defined = (tabs ?? []).filter(t => t?.label).slice(0, MAX_TABS);
   if (defined.length === 0) {
@@ -41,6 +51,7 @@ function TabsBlock(props) {
     <SectionWrapper style={style}>
       {/* Tab bar */}
       <div
+        ref={tabBarRef}
         role="tablist"
         style={{
           display: 'flex', gap: pills ? 8 : 2, overflowX: 'auto',

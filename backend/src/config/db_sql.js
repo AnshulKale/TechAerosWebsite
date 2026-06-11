@@ -34,6 +34,10 @@ const runMigrations = async () => {
         ADD COLUMN IF NOT EXISTS gifted_from_user_id  TEXT,
         ADD COLUMN IF NOT EXISTS gifted_from_username TEXT;
     `);
+    await client.query(`
+      ALTER TABLE analytics_events
+        ADD COLUMN IF NOT EXISTS country VARCHAR(2);
+    `);
     console.log('[DB] Migrations OK');
   } catch (err) {
     // Log but don't crash the server — a migration warning should never kill

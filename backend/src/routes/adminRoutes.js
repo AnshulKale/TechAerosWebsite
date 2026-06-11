@@ -17,6 +17,11 @@ import {
   deleteRole,
   migrateRoles,
 } from '../controllers/adminController.js';
+import {
+  lookupUserGrants,
+  grantStoreTier,
+  grantObfuscatorCredits,
+} from '../controllers/adminGrantsController.js';
 
 const router = express.Router();
 
@@ -35,6 +40,11 @@ router.get('/permissions',          protect, hasPermission('MANAGE_ROLES'), getP
 
 // One-time migration — seeds canonical roles + converts legacy single-role users
 router.post('/migrate-roles',       protect, hasPermission('MANAGE_ROLES'), migrateRoles);
+
+// ─── Grants (tiers, obfuscator credits, future entitlements) ─────────────────
+router.get('/grants/lookup',              protect, hasPermission('MANAGE_USERS'), lookupUserGrants);
+router.patch('/grants/store-tier',        protect, hasPermission('MANAGE_USERS'), grantStoreTier);
+router.post('/grants/obfuscator-credits', protect, hasPermission('MANAGE_USERS'), grantObfuscatorCredits);
 
 // ─── Report management ────────────────────────────────────────────────────────
 router.get('/reports',              protect, hasPermission('MANAGE_REPORTS'), getAllReports);

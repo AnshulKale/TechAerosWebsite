@@ -16,10 +16,15 @@ export const logProductView = asyncHandler(async (req, res) => {
         return res.status(202).json({ message: 'Event accepted.' });
     }
 
+    // Best-effort visitor country from CDN/proxy geo headers (2-letter ISO)
+    const rawCountry = req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'] || req.headers['x-country-code'] || null;
+    const country = typeof rawCountry === 'string' && /^[A-Za-z]{2}$/.test(rawCountry) && rawCountry.toUpperCase() !== 'XX'
+        ? rawCountry.toUpperCase() : null;
+
     // Log the event to PostgreSQL with the visitorId
     pool.query(
-      'INSERT INTO analytics_events (type, product_id, store_id, visitor_id) VALUES ($1, $2, $3, $4)',
-      ['view', productId, storeId, visitorId] // 3. Pass it to the query
+      'INSERT INTO analytics_events (type, product_id, store_id, visitor_id, country) VALUES ($1, $2, $3, $4, $5)',
+      ['view', productId, storeId, visitorId, country] // 3. Pass it to the query
     ).catch(err => console.error('Failed to log view event to PostgreSQL:', err));
     
     // Increment the lifetime viewCount on the Product model in Mongo

@@ -1,5 +1,6 @@
 import asyncHandler from 'express-async-handler';
 import Store from '../models/storeModel.js';
+import { effectiveTier, applyTierExpiry } from '../utils/tierUtils.js';
 
 // The complete block→tier registry, mirroring the frontend tierGates.
 // The publish endpoint validates against this so the frontend can't be bypassed.
@@ -73,7 +74,7 @@ export const getDraft = asyncHandler(async (req, res) => {
   if (!store) return res.status(404).json({ message: 'Store not found.' });
 
   res.json({
-    tier: store.tier,
+    tier: effectiveTier(await applyTierExpiry(store)),
     pageDraftJson: store.pageDraftJson ?? null,
   });
 });
@@ -96,7 +97,7 @@ export const saveDraft = asyncHandler(async (req, res) => {
 
   // Warn the client if there are out-of-tier blocks (soft — doesn't block save).
   const usedTypes = collectBlockTypes(pageDraftJson);
-  const allowed = TIER_BLOCKS[store.tier] ?? TIER_BLOCKS.free;
+  const allowed = TIER_BLOCKS[effectiveTier(store)] ?? TIER_BLOCKS.free;
   const lockedBlocks = [...new Set(usedTypes.filter(t => !allowed.has(t)))];
 
   res.json({ ok: true, lockedBlocks });
@@ -114,7 +115,7 @@ export const publishPage = asyncHandler(async (req, res) => {
   }
 
   const usedTypes = collectBlockTypes(store.pageDraftJson);
-  const allowed = TIER_BLOCKS[store.tier] ?? TIER_BLOCKS.free;
+  const allowed = TIER_BLOCKS[effectiveTier(store)] ?? TIER_BLOCKS.free;
   const lockedBlocks = [...new Set(usedTypes.filter(t => !allowed.has(t)))];
 
   if (lockedBlocks.length > 0) {
@@ -149,11 +150,11 @@ export const resetPage = asyncHandler(async (req, res) => {
  *  Also returns the store tier so the frontend can filter the config.
  */
 export const getPublished = asyncHandler(async (req, res) => {
-  const store = await Store.findOne({ slug: req.params.slug }).select('pagePublishedJson tier pageDraftJson');
+  const store = await Store.findOne({ slug: req.params.slug }).select('pagePublishedJson tier tierExpiresAt pageDraftJson');
   if (!store) return res.status(404).json({ message: 'Store not found.' });
 
   res.json({
-    tier: store.tier,
+    tier: effectiveTier(store),
     pagePublishedJson: store.pagePublishedJson ?? null,
     // Draft only exposed here for owner preview — frontend filters by cookie auth separately
     pageDraftJson: store.pageDraftJson ?? null,

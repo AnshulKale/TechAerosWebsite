@@ -15,6 +15,7 @@ import { BLOCK_TIERS, isBlockAllowed } from './lib/tierGates';
 import { Lock } from 'lucide-react';
 import { group, color, txt, sel } from './fields/Group';
 import { resolveBackground } from './shared/SectionWrapper';
+import ResizeFrame from './editor/ResizeFrame';
 
 // Page-level field group (root config — shown when nothing is selected)
 const rootGroup = group('Page', {
@@ -108,10 +109,26 @@ function withLockOverlay(Component, blockType, storeTier) {
 export function buildConfig({ storeTier = 'free' } = {}) {
   const components = {};
   for (const [type, block] of Object.entries(BLOCKS)) {
-    components[type] = {
-      ...block,
-      render: withLockOverlay(block.render, type, storeTier),
-    };
+    const Locked = withLockOverlay(block.render, type, storeTier);
+
+    // Resize handles only make sense for blocks with a style group; which
+    // handles show depends on what that group controls.
+    const styleDefaults = block.defaultProps?.style;
+    const hasMaxWidth = !!styleDefaults && 'maxWidth' in styleDefaults;
+    const hasPadding  = !!styleDefaults && 'padding' in styleDefaults;
+
+    const render = (styleDefaults)
+      ? function ResizableBlock(props) {
+          if (!props.puck?.isEditing) return <Locked {...props} />;
+          return (
+            <ResizeFrame id={props.id} hasMaxWidth={hasMaxWidth} hasPadding={hasPadding}>
+              <Locked {...props} />
+            </ResizeFrame>
+          );
+        }
+      : Locked;
+
+    components[type] = { ...block, render };
   }
 
   return {

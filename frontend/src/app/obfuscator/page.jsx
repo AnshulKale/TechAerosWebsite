@@ -122,6 +122,7 @@ export default function ObfuscatorPage() {
       setCredits(data.credits);
       setSelectedFile(null);
       toast.success('Obfuscation complete!');
+      window.dispatchEvent(new Event('notificationsUpdated')); // refresh the bell
     } catch (err) {
       toast.error(err.response?.data?.message || 'Obfuscation failed. Your credit has been refunded.');
     } finally { setRunning(false); }
@@ -168,6 +169,7 @@ export default function ObfuscatorPage() {
       const added = res.data.tier1 - credits.tier1;
       toast.success(`${added > 0 ? added + ' uses added! ' : ''}You now have ${res.data.tier1} uses remaining.`);
       setCredits(res.data);
+      window.dispatchEvent(new Event('notificationsUpdated')); // refresh the bell
     } catch (err) {
       toast.error(
         err.response?.data?.message ||
