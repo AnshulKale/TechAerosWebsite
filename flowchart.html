@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TechAeros — System Flowchart</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #f8f9fc;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    padding: 32px;
+    color: #1e2035;
+  }
+  .page-title {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .page-title h1 {
+    font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: #1e2035;
+    margin-bottom: 4px;
+  }
+  .page-title p { font-size: 13px; color: #64748b; }
+
+  svg {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    filter: drop-shadow(0 4px 24px rgba(0,0,0,.07));
+  }
+
+  /* ─── node text ─── */
+  .node-title   { font: 700 12px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+  .node-sub     { font: 500 10px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+  .lane-label   { font: 700 11px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; letter-spacing:.06em; text-transform:uppercase; }
+  .arrow-label  { font: 600 9.5px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+</style>
+</head>
+<body>
+
+<div class="page-title">
+  <h1>TechAeros — System Architecture</h1>
+  <p>End-to-end data flow across all layers of the platform</p>
+</div>
+
+<svg viewBox="0 0 1280 1040" xmlns="http://www.w3.org/2000/svg" width="1280">
+
+  <!-- ══ DEFS: arrowheads + drop shadow ══ -->
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arr-rev" markerWidth="8" markerHeight="8" refX="2" refY="3" orient="auto-start-reverse">
+      <path d="M8,0 L8,6 L0,3 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arr-blue"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#0284c7"/></marker>
+    <marker id="arr-green" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#16a34a"/></marker>
+    <marker id="arr-amber" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#d97706"/></marker>
+    <marker id="arr-purple" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#9333ea"/></marker>
+    <marker id="arr-rose" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#e11d48"/></marker>
+    <marker id="arr-teal" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#0d9488"/></marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#00000018"/>
+    </filter>
+  </defs>
+
+  <!-- ══════════════════════════════════════════════════════
+       BACKGROUND SWIM LANES
+  ══════════════════════════════════════════════════════════ -->
+
+  <!-- Users lane -->
+  <rect x="10" y="10" width="1260" height="110" rx="12" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
+  <text x="28" y="26" class="lane-label" fill="#4338ca">👥  Users</text>
+
+  <!-- Frontend lane -->
+  <rect x="10" y="140" width="1260" height="130" rx="12" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5"/>
+  <text x="28" y="156" class="lane-label" fill="#0369a1">⚛️  Frontend  ·  Next.js 15  ·  techaeros.online</text>
+
+  <!-- Backend lane -->
+  <rect x="10" y="290" width="870" height="230" rx="12" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+  <text x="28" y="306" class="lane-label" fill="#166534">⚙️  Backend  ·  Express.js  ·  onrender.com</text>
+
+  <!-- External services lane -->
+  <rect x="900" y="290" width="370" height="230" rx="12" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.5"/>
+  <text x="918" y="306" class="lane-label" fill="#9a3412">🌍  External Services</text>
+
+  <!-- Data stores lane -->
+  <rect x="10" y="540" width="1260" height="130" rx="12" fill="#faf5ff" stroke="#e9d5ff" stroke-width="1.5"/>
+  <text x="28" y="556" class="lane-label" fill="#7e22ce">🗃️  Data Stores</text>
+
+  <!-- Key flows lane -->
+  <rect x="10" y="690" width="1260" height="330" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="28" y="706" class="lane-label" fill="#475569">⚡  Key Flows</text>
+
+
+  <!-- ══════════════════════════════════════════════════════
+       LAYER 1 — USERS
+  ══════════════════════════════════════════════════════════ -->
+
+  <!-- Buyer -->
+  <rect x="80" y="38" width="130" height="66" rx="8" fill="white" stroke="#818cf8" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="145" y="60" text-anchor="middle" class="node-title" fill="#3730a3">🛒 Buyer</text>
+  <text x="145" y="76" text-anchor="middle" class="node-sub" fill="#6366f1">Authenticated user</text>
+  <text x="145" y="90" text-anchor="middle" class="node-sub" fill="#6366f1">Browse · Cart · Download</text>
+
+  <!-- Seller -->
+  <rect x="280" y="38" width="130" height="66" rx="8" fill="white" stroke="#818cf8" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="345" y="60" text-anchor="middle" class="node-title" fill="#3730a3">🏪 Seller</text>
+  <text x="345" y="76" text-anchor="middle" class="node-sub" fill="#6366f1">Authenticated user</text>
+  <text x="345" y="90" text-anchor="middle" class="node-sub" fill="#6366f1">Upload · Analytics · Payouts</text>
+
+  <!-- Admin -->
+  <rect x="480" y="38" width="130" height="66" rx="8" fill="white" stroke="#818cf8" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="545" y="60" text-anchor="middle" class="node-title" fill="#3730a3">🛡️ Admin</text>
+  <text x="545" y="76" text-anchor="middle" class="node-sub" fill="#6366f1">Full permission bypass</text>
+  <text x="545" y="90" text-anchor="middle" class="node-sub" fill="#6366f1">Users · Roles · Reports</text>
+
+  <!-- Guest -->
+  <rect x="680" y="38" width="130" height="66" rx="8" fill="white" stroke="#818cf8" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="745" y="60" text-anchor="middle" class="node-title" fill="#3730a3">👁️ Guest</text>
+  <text x="745" y="76" text-anchor="middle" class="node-sub" fill="#6366f1">No authentication</text>
+  <text x="745" y="90" text-anchor="middle" class="node-sub" fill="#6366f1">Browse · Search · View</text>
+
+
+  <!-- ══════════════════════════════════════════════════════
+       LAYER 2 — FRONTEND
+  ══════════════════════════════════════════════════════════ -->
+
+  <!-- App Router Pages -->
+  <rect x="60" y="163" width="195" height="90" rx="8" fill="white" stroke="#0284c7" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="158" y="185" text-anchor="middle" class="node-title" fill="#0c4a6e">📄 App Router Pages</text>
+  <text x="158" y="201" text-anchor="middle" class="node-sub" fill="#0369a1">ISR (30s–1hr) + SSR</text>
+  <text x="158" y="216" text-anchor="middle" class="node-sub" fill="#0369a1">/ · /products/[slug] · /store/[slug]</text>
+  <text x="158" y="231" text-anchor="middle" class="node-sub" fill="#0369a1">/cart · /dashboard/* · /admin/*</text>
+
+  <!-- Context -->
+  <rect x="290" y="163" width="195" height="90" rx="8" fill="white" stroke="#0284c7" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="388" y="185" text-anchor="middle" class="node-title" fill="#0c4a6e">🧠 React Context</text>
+  <text x="388" y="201" text-anchor="middle" class="node-sub" fill="#0369a1">AuthContext  ·  CartContext</text>
+  <text x="388" y="216" text-anchor="middle" class="node-sub" fill="#0369a1">DashboardContext</text>
+  <text x="388" y="231" text-anchor="middle" class="node-sub" fill="#0369a1">wraps entire app via Providers.js</text>
+
+  <!-- axios API Client -->
+  <rect x="520" y="163" width="195" height="90" rx="8" fill="white" stroke="#0284c7" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="618" y="185" text-anchor="middle" class="node-title" fill="#0c4a6e">🔌 axios API Client</text>
+  <text x="618" y="201" text-anchor="middle" class="node-sub" fill="#0369a1">lib/api.js · withCredentials: true</text>
+  <text x="618" y="216" text-anchor="middle" class="node-sub" fill="#0369a1">401 interceptor → auto-retry</text>
+  <text x="618" y="231" text-anchor="middle" class="node-sub" fill="#0369a1">assetUrl.js · visitorId.js</text>
+
+  <!-- Security / Config -->
+  <rect x="750" y="163" width="195" height="90" rx="8" fill="white" stroke="#0284c7" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="848" y="185" text-anchor="middle" class="node-title" fill="#0c4a6e">🔒 next.config.js</text>
+  <text x="848" y="201" text-anchor="middle" class="node-sub" fill="#0369a1">HSTS · X-Frame-Options · nosniff</text>
+  <text x="848" y="216" text-anchor="middle" class="node-sub" fill="#0369a1">/cdn/* → R2 (domain hidden)</text>
+  <text x="848" y="231" text-anchor="middle" class="node-sub" fill="#0369a1">JSON-LD · sitemap.js · robots.js</text>
+
+
+  <!-- ══════════════════════════════════════════════════════
+       LAYER 3 — BACKEND  (left section)
+  ══════════════════════════════════════════════════════════ -->
+
+  <!-- Middleware Stack -->
+  <rect x="30" y="318" width="165" height="172" rx="8" fill="white" stroke="#16a34a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="113" y="338" text-anchor="middle" class="node-title" fill="#14532d">🚦 Middleware</text>
+  <text x="113" y="356" text-anchor="middle" class="node-sub" fill="#166534">CORS (origin allowlist)</text>
+  <text x="113" y="371" text-anchor="middle" class="node-sub" fill="#166534">cookieParser</text>
+  <text x="113" y="386" text-anchor="middle" class="node-sub" fill="#166534">authMiddleware (global)</text>
+  <text x="113" y="401" text-anchor="middle" class="node-sub" fill="#166534">  ↳ reads accessToken cookie</text>
+  <text x="113" y="416" text-anchor="middle" class="node-sub" fill="#166534">  ↳ auto-refreshes on expiry</text>
+  <text x="113" y="431" text-anchor="middle" class="node-sub" fill="#166534">  ↳ attaches req.user</text>
+  <text x="113" y="446" text-anchor="middle" class="node-sub" fill="#166534">Rate limiters per route group</text>
+  <text x="113" y="461" text-anchor="middle" class="node-sub" fill="#166534">protect · hasPermission(X)</text>
+
+  <!-- Route Handlers -->
+  <rect x="220" y="318" width="190" height="172" rx="8" fill="white" stroke="#16a34a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="315" y="338" text-anchor="middle" class="node-title" fill="#14532d">🗺️ Route Handlers</text>
+  <text x="315" y="356" text-anchor="middle" class="node-sub" fill="#166534">/auth · /products · /stores</text>
+  <text x="315" y="371" text-anchor="middle" class="node-sub" fill="#166534">/cart · /orders · /paypal</text>
+  <text x="315" y="386" text-anchor="middle" class="node-sub" fill="#166534">/payouts · /analytics</text>
+  <text x="315" y="401" text-anchor="middle" class="node-sub" fill="#166534">/reviews · /reports</text>
+  <text x="315" y="416" text-anchor="middle" class="node-sub" fill="#166534">/notifications · /admin</text>
+  <text x="315" y="431" text-anchor="middle" class="node-sub" fill="#166534">/licenses · /assets</text>
+  <text x="315" y="446" text-anchor="middle" class="node-sub" fill="#166534">/roblox · /obfuscator</text>
+  <text x="315" y="461" text-anchor="middle" class="node-sub" fill="#166534">/uploads · /categories</text>
+
+  <!-- Auth System -->
+  <rect x="430" y="318" width="180" height="172" rx="8" fill="white" stroke="#16a34a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="520" y="338" text-anchor="middle" class="node-title" fill="#14532d">🔐 Auth System</text>
+  <text x="520" y="356" text-anchor="middle" class="node-sub" fill="#166534">JWT accessToken (15min)</text>
+  <text x="520" y="371" text-anchor="middle" class="node-sub" fill="#166534">JWT refreshToken (7 days)</text>
+  <text x="520" y="386" text-anchor="middle" class="node-sub" fill="#166534">httpOnly cookies only</text>
+  <text x="520" y="401" text-anchor="middle" class="node-sub" fill="#166534">bcryptjs password hash</text>
+  <text x="520" y="416" text-anchor="middle" class="node-sub" fill="#166534">speakeasy TOTP (2FA)</text>
+  <text x="520" y="431" text-anchor="middle" class="node-sub" fill="#166534">Google OAuth (Passport.js)</text>
+  <text x="520" y="446" text-anchor="middle" class="node-sub" fill="#166534">Email: password reset</text>
+  <text x="520" y="461" text-anchor="middle" class="node-sub" fill="#166534">Email: verify on register</text>
+
+  <!-- File Handler -->
+  <rect x="628" y="318" width="180" height="172" rx="8" fill="white" stroke="#16a34a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="718" y="338" text-anchor="middle" class="node-title" fill="#14532d">📁 File Handler</text>
+  <text x="718" y="356" text-anchor="middle" class="node-sub" fill="#166634">Images: multipart/form-data</text>
+  <text x="718" y="371" text-anchor="middle" class="node-sub" fill="#166634">  ↳ multer (memoryStorage)</text>
+  <text x="718" y="386" text-anchor="middle" class="node-sub" fill="#166634">  ↳ sharp resize → WebP</text>
+  <text x="718" y="401" text-anchor="middle" class="node-sub" fill="#166634">  ↳ AWS SDK → R2</text>
+  <text x="718" y="416" text-anchor="middle" class="node-sub" fill="#166634">Files: presigned PUT URL</text>
+  <text x="718" y="431" text-anchor="middle" class="node-sub" fill="#166634">  ↳ browser uploads to R2</text>
+  <text x="718" y="446" text-anchor="middle" class="node-sub" fill="#166634">  ↳ backend never sees bytes</text>
+  <text x="718" y="461" text-anchor="middle" class="node-sub" fill="#166634">Presigned GET for downloads</text>
+
+  <!-- Cron Job -->
+  <rect x="46" y="318" width="125" height="85" rx="8" fill="white" stroke="#0d9488" stroke-width="1.5" filter="url(#shadow)"
+        transform="translate(784,0)"/>
+  <!-- reposition cron, let me put it inside backend lane, far right -->
+
+  <!-- ══ CRON (inside backend lane, bottom-right) ══ -->
+  <rect x="816" y="371" width="148" height="119" rx="8" fill="white" stroke="#0d9488" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="890" y="391" text-anchor="middle" class="node-title" fill="#134e4a">⏱️ Cron Job</text>
+  <text x="890" y="408" text-anchor="middle" class="node-sub" fill="#0f766e">node-cron · daily 1:00 AM</text>
+  <text x="890" y="423" text-anchor="middle" class="node-sub" fill="#0f766e">spawns child_process</text>
+  <text x="890" y="438" text-anchor="middle" class="node-sub" fill="#0f766e">aggregateAnalytics.js</text>
+  <text x="890" y="453" text-anchor="middle" class="node-sub" fill="#0f766e">PG events → Mongo stats</text>
+  <text x="890" y="468" text-anchor="middle" class="node-sub" fill="#0f766e">DailyProductStats</text>
+
+
+  <!-- ══════════════════════════════════════════════════════
+       EXTERNAL SERVICES  (right panel)
+  ══════════════════════════════════════════════════════════ -->
+
+  <!-- PayPal -->
+  <rect x="918" y="316" width="160" height="74" rx="8" fill="white" stroke="#d97706" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="998" y="335" text-anchor="middle" class="node-title" fill="#78350f">💳 PayPal</text>
+  <text x="998" y="351" text-anchor="middle" class="node-sub" fill="#92400e">Buyer checkout · Payouts</text>
+  <text x="998" y="366" text-anchor="middle" class="node-sub" fill="#92400e">Seller onboarding · Webhook</text>
+  <text x="998" y="381" text-anchor="middle" class="node-sub" fill="#92400e">Obfuscator credit purchase</text>
+
+  <!-- Roblox API -->
+  <rect x="1100" y="316" width="148" height="74" rx="8" fill="white" stroke="#e11d48" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="1174" y="335" text-anchor="middle" class="node-title" fill="#881337">🎮 Roblox API</text>
+  <text x="1174" y="351" text-anchor="middle" class="node-sub" fill="#9f1239">Username → robloxId</text>
+  <text x="1174" y="366" text-anchor="middle" class="node-sub" fill="#9f1239">Profile bio check</text>
+  <text x="1174" y="381" text-anchor="middle" class="node-sub" fill="#9f1239">tr.rbxcdn.com avatars</text>
+
+  <!-- Google OAuth -->
+  <rect x="918" y="408" width="160" height="60" rx="8" fill="white" stroke="#4f46e5" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="998" y="427" text-anchor="middle" class="node-title" fill="#312e81">🔑 Google OAuth</text>
+  <text x="998" y="443" text-anchor="middle" class="node-sub" fill="#3730a3">passport-google-oauth20</text>
+  <text x="998" y="458" text-anchor="middle" class="node-sub" fill="#3730a3">Social sign-in · Account link</text>
+
+  <!-- Email (Resend) -->
+  <rect x="1100" y="408" width="148" height="60" rx="8" fill="white" stroke="#d97706" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="1174" y="427" text-anchor="middle" class="node-title" fill="#78350f">✉️ Resend</text>
+  <text x="1174" y="443" text-anchor="middle" class="node-sub" fill="#92400e">Password reset · Verify email</text>
+  <text x="1174" y="458" text-anchor="middle" class="node-sub" fill="#92400e">Order confirmation</text>
+
+
+  <!-- ══════════════════════════════════════════════════════
+       LAYER 4 — DATA STORES
+  ══════════════════════════════════════════════════════════ -->
+
+  <!-- MongoDB -->
+  <rect x="60" y="563" width="240" height="90" rx="8" fill="white" stroke="#9333ea" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="180" y="583" text-anchor="middle" class="node-title" fill="#3b0764">🍃 MongoDB</text>
+  <text x="180" y="599" text-anchor="middle" class="node-sub" fill="#7e22ce">Mongoose ODM · Primary store</text>
+  <text x="180" y="614" text-anchor="middle" class="node-sub" fill="#7e22ce">Users · Products · Stores · Orders</text>
+  <text x="180" y="629" text-anchor="middle" class="node-sub" fill="#7e22ce">Reviews · Assets · DailyProductStats</text>
+  <text x="180" y="644" text-anchor="middle" class="node-sub" fill="#7e22ce">ObfuscationJobs · Notifications</text>
+
+  <!-- PostgreSQL -->
+  <rect x="360" y="563" width="240" height="90" rx="8" fill="white" stroke="#9333ea" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="480" y="583" text-anchor="middle" class="node-title" fill="#3b0764">🐘 PostgreSQL</text>
+  <text x="480" y="599" text-anchor="middle" class="node-sub" fill="#7e22ce">pg Pool · Auto-migrations on boot</text>
+  <text x="480" y="614" text-anchor="middle" class="node-sub" fill="#7e22ce">analytics_events (impression/view/sale)</text>
+  <text x="480" y="629" text-anchor="middle" class="node-sub" fill="#7e22ce">order_items (license_type, license_text)</text>
+  <text x="480" y="644" text-anchor="middle" class="node-sub" fill="#7e22ce">Fire-and-forget writes (always 202)</text>
+
+  <!-- Cloudflare R2 -->
+  <rect x="660" y="563" width="240" height="90" rx="8" fill="white" stroke="#f97316" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="780" y="583" text-anchor="middle" class="node-title" fill="#7c2d12">☁️ Cloudflare R2</text>
+  <text x="780" y="599" text-anchor="middle" class="node-sub" fill="#9a3412">S3-compatible · AWS SDK v3</text>
+  <text x="780" y="614" text-anchor="middle" class="node-sub" fill="#9a3412">Product images (WebP · max 1920px)</text>
+  <text x="780" y="629" text-anchor="middle" class="node-sub" fill="#9a3412">Avatars (400×400) · Store branding</text>
+  <text x="780" y="644" text-anchor="middle" class="node-sub" fill="#9a3412">Downloadable files (3D · audio · GFX)</text>
+
+  <!-- R2 note: /cdn rewrite + presigned -->
+  <rect x="960" y="563" width="290" height="90" rx="8" fill="#fffbeb" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <text x="1105" y="583" text-anchor="middle" class="node-title" fill="#78350f">R2 Access Patterns</text>
+  <text x="1105" y="599" text-anchor="middle" class="node-sub" fill="#92400e">Frontend reads: /cdn/* → Next.js rewrite → R2</text>
+  <text x="1105" y="614" text-anchor="middle" class="node-sub" fill="#92400e">Image upload: POST backend → multer → sharp → R2</text>
+  <text x="1105" y="629" text-anchor="middle" class="node-sub" fill="#92400e">File upload: presigned PUT → browser → R2 directly</text>
+  <text x="1105" y="644" text-anchor="middle" class="node-sub" fill="#92400e">Download: presigned GET (backend-issued, after purchase)</text>
+
+
+  <!-- ══════════════════════════════════════════════════════
+       KEY FLOWS  (bottom section)
+  ══════════════════════════════════════════════════════════ -->
+
+  <!-- Flow 1: Auth -->
+  <rect x="30" y="718" width="220" height="280" rx="8" fill="white" stroke="#6366f1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="30" y="718" width="220" height="28" rx="8" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5"/>
+  <rect x="30" y="734" width="220" height="12" rx="0" fill="#e0e7ff"/>
+  <text x="140" y="736" text-anchor="middle" class="node-title" fill="#3730a3">🔐 Auth Flow</text>
+  <text x="50" y="764" class="node-sub" fill="#374151">1. User submits login form</text>
+  <text x="50" y="780" class="node-sub" fill="#374151">2. POST /api/auth/login</text>
+  <text x="50" y="796" class="node-sub" fill="#374151">3. bcrypt verifies password</text>
+  <text x="50" y="812" class="node-sub" fill="#374151">4. Issues accessToken (15min)</text>
+  <text x="50" y="828" class="node-sub" fill="#374151">     + refreshToken (7d) as</text>
+  <text x="50" y="844" class="node-sub" fill="#374151">     httpOnly cookies</text>
+  <text x="50" y="860" class="node-sub" fill="#374151">5. Expired? authMiddleware</text>
+  <text x="50" y="876" class="node-sub" fill="#374151">     silently refreshes both</text>
+  <text x="50" y="892" class="node-sub" fill="#374151">6. Client axios retries 401 once</text>
+  <text x="50" y="908" class="node-sub" fill="#374151">7. Context updates user state</text>
+  <text x="50" y="924" class="node-sub" fill="#374151">     → UI re-renders</text>
+  <text x="50" y="940" class="node-sub" fill="#374151">Also: Google OAuth sets same</text>
+  <text x="50" y="956" class="node-sub" fill="#374151">cookies server-side on callback</text>
+  <text x="50" y="972" class="node-sub" fill="#374151">Also: 2FA validates TOTP before</text>
+  <text x="50" y="988" class="node-sub" fill="#374151">login completes</text>
+
+  <!-- Flow 2: Purchase -->
+  <rect x="270" y="718" width="235" height="280" rx="8" fill="white" stroke="#16a34a" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="270" y="718" width="235" height="28" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <rect x="270" y="734" width="235" height="12" rx="0" fill="#dcfce7"/>
+  <text x="388" y="736" text-anchor="middle" class="node-title" fill="#14532d">🛒 Purchase Flow</text>
+  <text x="290" y="764" class="node-sub" fill="#374151">1. Buyer adds to cart → POST /api/cart</text>
+  <text x="290" y="780" class="node-sub" fill="#374151">     (cart stored in MongoDB)</text>
+  <text x="290" y="796" class="node-sub" fill="#374151">2. PayPal button renders via</text>
+  <text x="290" y="812" class="node-sub" fill="#374151">     @paypal/react-paypal-js</text>
+  <text x="290" y="828" class="node-sub" fill="#374151">3. POST /api/orders/create-paypal-order</text>
+  <text x="290" y="844" class="node-sub" fill="#374151">     → PayPal order created</text>
+  <text x="290" y="860" class="node-sub" fill="#374151">4. Buyer approves in PayPal popup</text>
+  <text x="290" y="876" class="node-sub" fill="#374151">5. POST /api/orders/capture-paypal-order</text>
+  <text x="290" y="892" class="node-sub" fill="#374151">6. PayPal fires webhook to backend</text>
+  <text x="290" y="908" class="node-sub" fill="#374151">7. Order → MongoDB</text>
+  <text x="290" y="924" class="node-sub" fill="#374151">     order_items → PostgreSQL</text>
+  <text x="290" y="940" class="node-sub" fill="#374151">8. Buyer gets presigned R2 URL</text>
+  <text x="290" y="956" class="node-sub" fill="#374151">     to download their file</text>
+  <text x="290" y="972" class="node-sub" fill="#374151">9. Seller receives PayPal payout</text>
+  <text x="290" y="988" class="node-sub" fill="#374151">Also: /api/orders/free for $0</text>
+
+  <!-- Flow 3: Uploads -->
+  <rect x="525" y="718" width="230" height="280" rx="8" fill="white" stroke="#f97316" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="525" y="718" width="230" height="28" rx="8" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+  <rect x="525" y="734" width="230" height="12" rx="0" fill="#fff7ed"/>
+  <text x="640" y="736" text-anchor="middle" class="node-title" fill="#7c2d12">📁 Upload Flow</text>
+  <text x="545" y="764" class="node-sub" fill="#374151">IMAGES (need server processing):</text>
+  <text x="545" y="780" class="node-sub" fill="#374151">1. Seller picks image in dashboard</text>
+  <text x="545" y="796" class="node-sub" fill="#374151">2. multipart/form-data → /api/uploads</text>
+  <text x="545" y="812" class="node-sub" fill="#374151">     /optimize-image</text>
+  <text x="545" y="828" class="node-sub" fill="#374151">3. multer → req.file.buffer</text>
+  <text x="545" y="844" class="node-sub" fill="#374151">4. sharp → WebP, max 1920px</text>
+  <text x="545" y="860" class="node-sub" fill="#374151">5. PutObjectCommand → R2</text>
+  <text x="545" y="876" class="node-sub" fill="#374151">6. Returns /cdn/ path</text>
+  <text x="545" y="896" class="node-sub" fill="#374151">FILES (no processing needed):</text>
+  <text x="545" y="912" class="node-sub" fill="#374151">1. POST /api/uploads/generate-url</text>
+  <text x="545" y="928" class="node-sub" fill="#374151">2. Backend: presigned PUT URL (5min)</text>
+  <text x="545" y="944" class="node-sub" fill="#374151">3. Browser PUT directly to R2</text>
+  <text x="545" y="960" class="node-sub" fill="#374151">     (backend never sees file bytes)</text>
+
+  <!-- Flow 4: Analytics -->
+  <rect x="775" y="718" width="230" height="280" rx="8" fill="white" stroke="#0284c7" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="775" y="718" width="230" height="28" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <rect x="775" y="734" width="230" height="12" rx="0" fill="#e0f2fe"/>
+  <text x="890" y="736" text-anchor="middle" class="node-title" fill="#0c4a6e">📊 Analytics Flow</text>
+  <text x="795" y="764" class="node-sub" fill="#374151">1. useImpressionTracker fires when</text>
+  <text x="795" y="780" class="node-sub" fill="#374151">     product scrolls into view</text>
+  <text x="795" y="796" class="node-sub" fill="#374151">2. visitorId (UUID, localStorage)</text>
+  <text x="795" y="812" class="node-sub" fill="#374151">     identifies anonymous visitors</text>
+  <text x="795" y="828" class="node-sub" fill="#374151">3. POST /api/analytics/log</text>
+  <text x="795" y="844" class="node-sub" fill="#374151">     → INSERT to PostgreSQL</text>
+  <text x="795" y="860" class="node-sub" fill="#374151">     analytics_events table</text>
+  <text x="795" y="876" class="node-sub" fill="#374151">     Always returns 202 (fire &amp; forget)</text>
+  <text x="795" y="892" class="node-sub" fill="#374151">4. Cron job at 1AM spawns</text>
+  <text x="795" y="908" class="node-sub" fill="#374151">     aggregateAnalytics.js as child</text>
+  <text x="795" y="924" class="node-sub" fill="#374151">5. Reads PG events, writes</text>
+  <text x="795" y="940" class="node-sub" fill="#374151">     DailyProductStats → MongoDB</text>
+  <text x="795" y="956" class="node-sub" fill="#374151">6. GET /api/analytics/dashboard/:id</text>
+  <text x="795" y="972" class="node-sub" fill="#374151">     → Recharts on seller dashboard</text>
+
+  <!-- Flow 5: Roblox -->
+  <rect x="1025" y="718" width="230" height="280" rx="8" fill="white" stroke="#e11d48" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="1025" y="718" width="230" height="28" rx="8" fill="#fff1f2" stroke="#e11d48" stroke-width="1.5"/>
+  <rect x="1025" y="734" width="230" height="12" rx="0" fill="#fff1f2"/>
+  <text x="1140" y="736" text-anchor="middle" class="node-title" fill="#881337">🎮 Roblox Verification</text>
+  <text x="1045" y="764" class="node-sub" fill="#374151">1. User enters Roblox username</text>
+  <text x="1045" y="780" class="node-sub" fill="#374151">     in account settings</text>
+  <text x="1045" y="796" class="node-sub" fill="#374151">2. Backend calls Roblox API</text>
+  <text x="1045" y="812" class="node-sub" fill="#374151">     username → robloxId</text>
+  <text x="1045" y="828" class="node-sub" fill="#374151">3. Backend generates unique</text>
+  <text x="1045" y="844" class="node-sub" fill="#374151">     verification code</text>
+  <text x="1045" y="860" class="node-sub" fill="#374151">4. User pastes code in their</text>
+  <text x="1045" y="876" class="node-sub" fill="#374151">     Roblox profile bio</text>
+  <text x="1045" y="892" class="node-sub" fill="#374151">5. Backend re-fetches profile,</text>
+  <text x="1045" y="908" class="node-sub" fill="#374151">     checks bio for code match</text>
+  <text x="1045" y="924" class="node-sub" fill="#374151">6. Match: robloxId + username</text>
+  <text x="1045" y="940" class="node-sub" fill="#374151">     saved to User model</text>
+  <text x="1045" y="956" class="node-sub" fill="#374151">7. All attempts logged in</text>
+  <text x="1045" y="972" class="node-sub" fill="#374151">     RobloxLinkHistory</text>
+
+
+  <!-- ══════════════════════════════════════════════════════
+       ARROWS
+  ══════════════════════════════════════════════════════════ -->
+
+  <!-- ─── Users → Frontend (all 4 users → App Router Pages) ─── -->
+  <line x1="145" y1="104" x2="145" y2="163" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="345" y1="104" x2="248" y2="163" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="545" y1="104" x2="350" y2="163" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="745" y1="104" x2="440" y2="163" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ─── Within Frontend: Pages ↔ Context ↔ axios ─── -->
+  <line x1="255" y1="208" x2="290" y2="208" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+  <line x1="485" y1="208" x2="520" y2="208" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+  <!-- back arrows -->
+  <line x1="290" y1="220" x2="255" y2="220" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+  <line x1="520" y1="220" x2="485" y2="220" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+
+  <!-- ─── axios → Backend Middleware ─── -->
+  <path d="M618,253 L618,275 L113,275 L113,318" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arr-blue)" stroke-dasharray="none"/>
+  <!-- label -->
+  <rect x="310" y="262" width="210" height="18" rx="4" fill="#f0f9ff" stroke="#bae6fd"/>
+  <text x="415" y="274" text-anchor="middle" class="arrow-label" fill="#0369a1">HTTPS · REST JSON · httpOnly cookies</text>
+
+  <!-- ─── Middleware → Routes ─── -->
+  <line x1="195" y1="404" x2="220" y2="404" stroke="#16a34a" stroke-width="2" marker-end="url(#arr-green)"/>
+  <!-- label -->
+  <text x="207" y="396" text-anchor="middle" class="arrow-label" fill="#166534">passes</text>
+
+  <!-- ─── Routes ↔ Auth ─── -->
+  <line x1="410" y1="395" x2="430" y2="395" stroke="#16a34a" stroke-width="2" marker-end="url(#arr-green)"/>
+  <line x1="430" y1="410" x2="410" y2="410" stroke="#16a34a" stroke-width="2" marker-end="url(#arr-green)"/>
+
+  <!-- ─── Routes → File Handler ─── -->
+  <line x1="410" y1="425" x2="628" y2="425" stroke="#16a34a" stroke-width="2" marker-end="url(#arr-green)"/>
+
+  <!-- ─── Backend (Routes) ↔ MongoDB ─── -->
+  <path d="M315,490 L315,530 L180,530 L180,563" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#arr-green)"/>
+  <path d="M180,563 L180,530 L295,530 L295,490" fill="none" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arr-green)" stroke-dasharray="4,2"/>
+  <text x="220" y="523" text-anchor="middle" class="arrow-label" fill="#166534">Mongoose</text>
+
+  <!-- ─── Backend (Routes) → PostgreSQL ─── -->
+  <path d="M315,490 L315,540 L480,540 L480,563" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#arr-green)"/>
+  <text x="400" y="534" text-anchor="middle" class="arrow-label" fill="#166534">pg Pool</text>
+
+  <!-- ─── File Handler → R2 ─── -->
+  <path d="M718,490 L718,540 L780,540 L780,563" fill="none" stroke="#f97316" stroke-width="2" marker-end="url(#arr-amber)"/>
+  <text x="760" y="534" text-anchor="middle" class="arrow-label" fill="#9a3412">AWS SDK</text>
+
+  <!-- ─── Cron → PostgreSQL ─── -->
+  <path d="M890,490 L890,548 L480,548 L480,563" fill="none" stroke="#0d9488" stroke-width="1.5" marker-end="url(#arr-teal)" stroke-dasharray="5,3"/>
+  <text x="690" y="542" text-anchor="middle" class="arrow-label" fill="#0f766e">daily read</text>
+
+  <!-- ─── Cron → MongoDB ─── -->
+  <path d="M816,490 L816,556 L180,556 L180,563" fill="none" stroke="#0d9488" stroke-width="1.5" marker-end="url(#arr-teal)" stroke-dasharray="5,3"/>
+
+  <!-- ─── Routes ↔ PayPal ─── -->
+  <line x1="870" y1="375" x2="918" y2="355" stroke="#d97706" stroke-width="2" marker-end="url(#arr-amber)"/>
+  <line x1="918" y1="370" x2="870" y2="390" stroke="#d97706" stroke-width="1.5" marker-end="url(#arr-amber)" stroke-dasharray="4,2"/>
+  <text x="893" y="356" text-anchor="middle" class="arrow-label" fill="#92400e">SDK</text>
+  <text x="893" y="392" text-anchor="middle" class="arrow-label" fill="#92400e">webhook</text>
+
+  <!-- ─── Routes → Roblox ─── -->
+  <line x1="870" y1="420" x2="1100" y2="360" stroke="#e11d48" stroke-width="1.5" marker-end="url(#arr-rose)"/>
+  <text x="990" y="378" text-anchor="middle" class="arrow-label" fill="#9f1239">axios verify</text>
+
+  <!-- ─── Google OAuth → Auth ─── -->
+  <line x1="918" y1="438" x2="610" y2="420" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="764" y="422" text-anchor="middle" class="arrow-label" fill="#3730a3">OAuth callback</text>
+
+  <!-- ─── Auth → Email ─── -->
+  <line x1="610" y1="450" x2="1100" y2="448" stroke="#d97706" stroke-width="1.5" marker-end="url(#arr-amber)" stroke-dasharray="4,2"/>
+  <text x="855" y="444" text-anchor="middle" class="arrow-label" fill="#92400e">Resend (reset/verify)</text>
+
+  <!-- ─── Frontend /cdn rewrite → R2 ─── -->
+  <path d="M848,253 L848,534 L780,534 L780,563" fill="none" stroke="#f97316" stroke-width="1.5" marker-end="url(#arr-amber)" stroke-dasharray="5,3"/>
+  <rect x="854" y="390" width="130" height="16" rx="3" fill="#fff7ed"/>
+  <text x="919" y="401" text-anchor="middle" class="arrow-label" fill="#9a3412">/cdn/* rewrite (read)</text>
+
+</svg>
+
+</body>
+</html>

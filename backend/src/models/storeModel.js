@@ -12,6 +12,20 @@ const storeSchema = new mongoose.Schema({
   paypalEmail: {
     type: String,
   },
+  // Store page builder
+  tier: {
+    type: String,
+    enum: ['free', 'pro', 'elite'],
+    default: 'free',
+  },
+  pageDraftJson: {
+    type: mongoose.Schema.Types.Mixed,
+    default: null,
+  },
+  pagePublishedJson: {
+    type: mongoose.Schema.Types.Mixed,
+    default: null,
+  },
 }, { timestamps: true });
 
 storeSchema.pre('validate', function(next) {

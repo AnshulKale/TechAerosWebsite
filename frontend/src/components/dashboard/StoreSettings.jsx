@@ -9,9 +9,99 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { Camera, ImagePlus, Trash2 } from 'lucide-react';
+import { Camera, ImagePlus, Trash2, Pencil, ExternalLink } from 'lucide-react';
 import { assetUrl } from '@/lib/assetUrl';
 import { toast } from 'sonner';
+import Link from 'next/link';
+
+/** Store Page Preview card — iframe thumbnail + status badge + edit button */
+function StorePagePreview({ store }) {
+    const storeUrl = `/store/${store.slug}`;
+    const editUrl  = `/store/${store.slug}/edit`;
+
+    // Determine publish status from the store object
+    const hasPublished = !!store.pagePublishedJson;
+    const hasDraft     = !!store.pageDraftJson;
+
+    let statusLabel, statusClass;
+    if (!hasDraft && !hasPublished) {
+        statusLabel = 'Not set up';
+        statusClass = 'text-muted-foreground bg-muted';
+    } else if (hasPublished && hasDraft) {
+        // Draft exists alongside a published version — changes pending
+        statusLabel = 'Draft unpublished changes';
+        statusClass = 'text-amber-400 bg-amber-400/10';
+    } else if (hasPublished) {
+        statusLabel = 'Published';
+        statusClass = 'text-green-400 bg-green-400/10';
+    } else {
+        // hasDraft only — never published
+        statusLabel = 'Draft (not published)';
+        statusClass = 'text-amber-400 bg-amber-400/10';
+    }
+
+    return (
+        <Card>
+            <CardHeader className="flex flex-row items-start justify-between gap-4">
+                <div>
+                    <CardTitle className="text-base">Store Page</CardTitle>
+                    <CardDescription>
+                        Customise your store's public page with a drag-and-drop builder.
+                    </CardDescription>
+                </div>
+                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0 ${statusClass}`}>
+                    {statusLabel}
+                </span>
+            </CardHeader>
+            <CardContent className="space-y-3">
+                {/* Iframe preview — scaled to 35% so it fits in the card */}
+                <div className="relative w-full overflow-hidden rounded-lg border border-border bg-muted"
+                     style={{ height: 180 }}>
+                    <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative' }}>
+                        <iframe
+                            src={storeUrl}
+                            title="Store page preview"
+                            scrolling="no"
+                            style={{
+                                width: '285.7%',   /* 1/0.35 */
+                                height: '285.7%',
+                                transform: 'scale(0.35)',
+                                transformOrigin: 'top left',
+                                border: 'none',
+                                pointerEvents: 'none',
+                            }}
+                        />
+                    </div>
+                    {/* Click overlay → go to edit */}
+                    <Link
+                        href={editUrl}
+                        className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity bg-black/40 rounded-lg"
+                    >
+                        <span className="inline-flex items-center gap-2 bg-background text-foreground text-sm font-semibold rounded-full px-4 py-2 shadow-lg">
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit Store Page
+                        </span>
+                    </Link>
+                </div>
+
+                <div className="flex gap-2">
+                    <Link href={editUrl} className="flex-1">
+                        <Button variant="default" size="sm" className="w-full gap-1.5">
+                            <Pencil className="h-3.5 w-3.5" />
+                            {hasPublished || hasDraft ? 'Edit Store Page' : 'Set Up Store Page'}
+                        </Button>
+                    </Link>
+                    <Link href={storeUrl} target="_blank" rel="noopener noreferrer">
+                        <Button variant="outline" size="sm" className="gap-1.5">
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            View Live
+                        </Button>
+                    </Link>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
 
 const StoreSettings = ({ store, onStoreUpdate }) => {
     const [name, setName] = useState(store.name);
@@ -187,6 +277,9 @@ const StoreSettings = ({ store, onStoreUpdate }) => {
                     {saving ? 'Saving…' : 'Save Changes'}
                 </Button>
             </div>
+
+            {/* ── Store Page Preview ─────────────────────────────────────── */}
+            <StorePagePreview store={store} />
         </form>
     );
 };

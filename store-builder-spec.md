@@ -350,6 +350,31 @@ COMPONENT_FILE: LogoMarquee/index.tsx
 
 ---
 
+BLOCK: AudioPreview | TIER: pro | VARIANTS: 2
+PROPS: variant:select:waveform:waveform|minimal, title:text:"":max 60 chars, src:text:"":valid audio URL required (mp3/ogg/wav/flac), showDuration:radio:true:boolean, accentColor:custom:#6366f1:hex, paddingX:number:24:0–128, paddingY:number:32:0–160, bgColor:custom:transparent:hex|transparent
+VARIANTS:
+- waveform — native <audio> styled player with progress bar, play/pause, time display, volume slider, rendered in a card
+- minimal — small inline play/pause pill with title and duration, no card chrome
+RESPONSIVE: waveform player full-width up to 720px max; minimal pill wraps text on mobile
+DATA: static (src is a CDN URL to an audio file, same as product asset URLs)
+EDGE_CASES: invalid/non-whitelisted src shows editor placeholder, renders nothing live; player is client-only (mounted flag) to avoid SSR audio API errors; autoplay never enabled; keyboard accessible (Space = play/pause)
+COMPONENT_FILE: AudioPreview/index.tsx
+
+---
+
+BLOCK: 3DModelViewer | TIER: elite | VARIANTS: 2 [LOW PRIORITY]
+PROPS: variant:select:plain:plain|showcase, src:text:"":valid .glb or .gltf URL required, alt:text:"":max 80 chars, autoRotate:radio:true:boolean, cameraControls:radio:true:boolean, skyboxImage:text:"":optional HDR/EXR URL for environment lighting, accentColor:custom:#6366f1:hex, height:number:480:240–720, paddingX:number:24:0–128, paddingY:number:48:0–160, bgColor:custom:transparent:hex|transparent
+VARIANTS:
+- plain — bare model-viewer canvas in rounded container
+- showcase — model-viewer with title/alt caption bar and loading spinner overlay
+RESPONSIVE: height prop in px desktop; mobile min-height 300px, touch-rotate enabled
+DATA: static (src is a CDN URL to a .glb file)
+EDGE_CASES: uses <model-viewer> web component (Google, Apache 2.0) loaded via CDN script tag; client-only render (SSR shows placeholder); invalid src shows error state; large files show skeleton while loading; editor renders placeholder image, not the full model-viewer (too heavy for panel)
+COMPONENT_FILE: ModelViewer/index.tsx
+IMPLEMENTATION_NOTE: Load <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"> lazily in useEffect, only when block is mounted. Declare global JSX type for <model-viewer> element.
+
+---
+
 BLOCK: Tabs | TIER: elite | VARIANTS: 2 [COMPLEX]
 PROPS: variant:select:underline:underline|pills, tabs:array:2 sample tabs:items {label max 24, icon:lucide select optional} max 5, accentColor:custom:#6366f1:hex, paddingX:number:24:0–128, paddingY:number:40:0–160, bgColor:custom:transparent:hex|transparent
 VARIANTS:
@@ -428,7 +453,9 @@ store-builder/
 │   ├── BadgeShowcase/index.tsx
 │   ├── LogoMarquee/index.tsx
 │   ├── Columns/index.tsx
-│   └── Tabs/index.tsx
+│   ├── Tabs/index.tsx
+│   ├── AudioPreview/index.tsx
+│   └── ModelViewer/index.tsx
 ├── shared/
 │   ├── SectionWrapper.tsx
 │   ├── ProductCard.tsx
@@ -460,8 +487,8 @@ store-builder/
 ```js
 {
   free:  ["HeroBanner","StoreBio","AnnouncementBar","Heading","RichText","Spacer","Divider","ProductGrid","CTASection","ImageBlock","SocialLinks"],
-  pro:   [...free, "FeaturedProduct","ProductCarousel","ImageGallery","VideoEmbed","FAQAccordion","FeatureList","StatsBar","ReviewsWall","ContactCard","Columns"],
-  elite: [...pro, "CountdownDeal","DiscordInvite","NewsletterSignup","TeamShowcase","Timeline","BadgeShowcase","LogoMarquee","Tabs"]
+  pro:   [...free, "FeaturedProduct","ProductCarousel","ImageGallery","VideoEmbed","FAQAccordion","FeatureList","StatsBar","ReviewsWall","ContactCard","Columns","AudioPreview"],
+  elite: [...pro, "CountdownDeal","DiscordInvite","NewsletterSignup","TeamShowcase","Timeline","BadgeShowcase","LogoMarquee","Tabs","ModelViewer"]
 }
 ```
 

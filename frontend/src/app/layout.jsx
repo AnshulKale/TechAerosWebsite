@@ -3,6 +3,7 @@ import './globals.css';
 import { Providers } from '../context/Providers';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import ConditionalShell from '@/components/layout/ConditionalShell';
 import { Toaster } from "@/components/ui/sonner";
 import NextTopLoader from "nextjs-toploader";
 
@@ -117,12 +118,12 @@ export default function RootLayout({ children }) {
       </head>
       <body className={`${spaceGrotesk.className} flex flex-col min-h-screen bg-background text-foreground`}>
         <Providers>
-          <Header />
           <NextTopLoader color="#2abfffff" height={3} showSpinner={false} offset={64} />
-          <main className="flex-grow">
-            {children}
-          </main>
-          <Footer />
+          <ConditionalShell header={<Header />} footer={<Footer />}>
+            <main className="flex-grow">
+              {children}
+            </main>
+          </ConditionalShell>
         </Providers>
         <Toaster richColors position="bottom-right" />
       </body>

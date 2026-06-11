@@ -1,0 +1,186 @@
+/**
+ * theme.css — TechAeros skin for the Puck editor.
+ *
+ * Puck's UI is themed by re-declaring its internal CSS custom properties
+ * inside our `.ta-editor` scope. Puck ships a light grey/azure palette;
+ * we remap it to the TechAeros navy/brand-blue tokens so the editor looks
+ * native to the site in both light and dark mode.
+ *
+ * Grey scale: 01 = darkest (text) … 12 = lightest (page bg) in Puck's
+ * default palette. For dark mode we invert it: 01 = near-white text,
+ * 12 = deep navy panel background.
+ */
+
+/* ── Light mode: keep Puck's light greys, tint actions to brand blue ── */
+.ta-editor {
+  --puck-color-azure-01: #062a4a;
+  --puck-color-azure-02: #0a3d6b;
+  --puck-color-azure-03: #0d518d;
+  --puck-color-azure-04: #1486e0; /* primary action */
+  --puck-color-azure-05: #2899f9; /* brand blue */
+  --puck-color-azure-06: #56aefa;
+  --puck-color-azure-07: #7fc0fb;
+  --puck-color-azure-08: #a8d3fc;
+  --puck-color-azure-09: #cce5fd;
+  --puck-color-azure-10: #e3f1fe;
+  --puck-color-azure-11: #f0f7ff;
+  --puck-color-azure-12: #f7fbff;
+  --puck-font-family: inherit;
+}
+
+/* ── Dark mode: full inversion onto the navy theme ── */
+.dark .ta-editor {
+  --puck-color-black: #f4f7fb;
+  --puck-color-white: #101a2d;   /* panel surfaces (≈ site --card) */
+
+  --puck-color-grey-01: #eef3f9; /* strongest text */
+  --puck-color-grey-02: #dbe4f0;
+  --puck-color-grey-03: #c0cde0;
+  --puck-color-grey-04: #9fb1ca; /* secondary text */
+  --puck-color-grey-05: #8093b0;
+  --puck-color-grey-06: #64779a;
+  --puck-color-grey-07: #4d5f81;
+  --puck-color-grey-08: #394a68; /* strong borders */
+  --puck-color-grey-09: #283851; /* borders */
+  --puck-color-grey-10: #1c2940; /* hover surfaces */
+  --puck-color-grey-11: #141f33; /* inset surfaces */
+  --puck-color-grey-12: #0c1424; /* page-level bg (≈ site --background) */
+
+  --puck-color-azure-01: #dcEEfe;
+  --puck-color-azure-02: #bcdffd;
+  --puck-color-azure-03: #8ec9fb;
+  --puck-color-azure-04: #2899f9; /* primary action (brand) */
+  --puck-color-azure-05: #1486e0;
+  --puck-color-azure-06: #1173c2;
+  --puck-color-azure-07: #0f60a3;
+  --puck-color-azure-08: #0e4f86;
+  --puck-color-azure-09: #123f66;
+  --puck-color-azure-10: #14304b; /* selected/hover tint bg */
+  --puck-color-azure-11: #122538;
+  --puck-color-azure-12: #101e30; /* faint tint bg */
+
+  --puck-color-yellow-01: #fde68a;
+  --puck-color-yellow-02: #fcd34d;
+  --puck-color-yellow-03: #fbbf24;
+  --puck-color-yellow-04: #f59e0b;
+}
+
+/* ── Layout plumbing ──
+   <Puck> (children mode) renders a root div.Puck wrapping our toolbar and a
+   second div.Puck created by <Puck.Layout>. Neither is a flex container by
+   default, and PuckLayout hardcodes height:100dvh — so we re-plumb:
+   outer root = flex column filling the editor; layout root = absolute fill
+   of our .ta-layout-wrap; PuckLayout = 100% instead of 100dvh. */
+.ta-editor > .Puck {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  position: relative;
+}
+.ta-editor .ta-layout-wrap > .Puck {
+  position: absolute;
+  inset: 0;
+}
+.ta-editor [class*='_PuckLayout_'] {
+  height: 100% !important;
+}
+.ta-editor [class*='_PuckLayout-inner'] {
+  height: 100% !important;
+}
+
+/* ── Plugin rail (left icon bar) ── */
+.ta-editor [class*='_Nav_'] {
+  background: var(--puck-color-white);
+}
+
+/* ── Sidebars / panels ── */
+.ta-editor [class*='_PuckLayout_'] {
+  background: var(--puck-color-grey-12);
+}
+
+/* ── Canvas: subtle blueprint dot grid like design tools ── */
+.ta-editor [class*='_PuckCanvas_'] {
+  background-color: var(--puck-color-grey-12);
+  background-image: radial-gradient(var(--puck-color-grey-10) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* ── Compact, Figma-like type scale for Puck-native fields ── */
+.ta-editor [class*='_Input_'] {
+  font-size: 12px;
+}
+.ta-editor [class*='_Input-label_'] {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--puck-color-grey-04);
+}
+.ta-editor input[class*='_Input-input_'],
+.ta-editor select[class*='_Input-input_'],
+.ta-editor textarea[class*='_Input-input_'] {
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+
+/* Tighter spacing between fields in the right panel */
+.ta-editor [class*='_PuckFields-field_'] {
+  padding: 0;
+}
+
+/* Our group fields render their own section chrome — remove Puck's
+   default label wrapper for custom fields so groups sit flush. */
+.ta-editor [class*='_PuckFields_'] > [class*='_PuckFields-field_'] > [class*='_Input_'] {
+  padding: 0;
+}
+
+/* ── Array fields (items editors) ── */
+.ta-editor [class*='_ArrayField_'] {
+  border-radius: 8px;
+  background: var(--puck-color-grey-11);
+}
+.ta-editor [class*='_ArrayFieldItem-summary_'] {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* ── Outline / layers panel ── */
+.ta-editor [class*='_Layer-name_'] {
+  font-size: 11.5px;
+}
+.ta-editor [class*='_LayerTree-zoneTitle_'] {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+}
+
+/* ── Drawer items (we render our own — kill default chrome remnants) ── */
+.ta-editor [class*='_DrawerItem_'] [class*='_DrawerItem-draggable_'] {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+/* ── Scrollbars ── */
+.ta-editor *::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+.ta-editor *::-webkit-scrollbar-thumb {
+  background: var(--puck-color-grey-09);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.ta-editor *::-webkit-scrollbar-thumb:hover {
+  background: var(--puck-color-grey-08);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.ta-editor *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ── Selection chrome on canvas blocks: brand blue ── */
+.ta-editor [class*='_DraggableComponent_'] {
+  --puck-color-azure-09: var(--puck-color-azure-04);
+}

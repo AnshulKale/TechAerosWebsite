@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TechAeros — System Architecture</title>
+<style>
+/* ─── RESET & BASE ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  background: #f0f2f8;
+  color: #1e2035;
+  min-height: 100vh;
+  padding: 0 0 80px;
+}
+
+/* ─── HEADER ───────────────────────────────────────────────── */
+.page-header {
+  background: linear-gradient(135deg, #1e2035 0%, #2d3561 60%, #1a237e 100%);
+  color: white;
+  padding: 44px 48px 40px;
+  position: relative;
+  overflow: hidden;
+}
+.page-header::after {
+  content: '';
+  position: absolute;
+  right: -60px; top: -60px;
+  width: 320px; height: 320px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.03);
+}
+.page-header::before {
+  content: '';
+  position: absolute;
+  right: 100px; bottom: -80px;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.04);
+}
+.header-inner { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; }
+.header-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 11px; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: rgba(255,255,255,0.8);
+  margin-bottom: 14px;
+}
+.header-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; }
+.page-header h1 {
+  font-size: 32px; font-weight: 800; letter-spacing: -.02em;
+  margin-bottom: 8px;
+}
+.page-header h1 span { color: #818cf8; }
+.page-header p { font-size: 14px; color: rgba(255,255,255,0.55); max-width: 520px; line-height: 1.6; }
+.header-meta {
+  display: flex; gap: 24px; margin-top: 20px; flex-wrap: wrap;
+}
+.header-meta-item {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: rgba(255,255,255,0.45);
+}
+.header-meta-item strong { color: rgba(255,255,255,0.75); font-weight: 600; }
+
+/* ─── MAIN CANVAS ──────────────────────────────────────────── */
+.canvas { max-width: 1200px; margin: 0 auto; padding: 40px 32px 0; }
+
+/* ─── LAYER ────────────────────────────────────────────────── */
+.layer { margin-bottom: 0; }
+
+.layer-title-row {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 12px;
+}
+.layer-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 13px;
+  border-radius: 20px;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.layer-rule { flex: 1; height: 1px; }
+.layer-hint { font-size: 11px; color: #94a3b8; white-space: nowrap; }
+
+/* pill + rule colors */
+.pill-user     { background: #e0e7ff; color: #3730a3; }
+.rule-user     { background: linear-gradient(90deg, #c7d2fe, transparent); }
+.pill-fe       { background: #e0f2fe; color: #0369a1; }
+.rule-fe       { background: linear-gradient(90deg, #bae6fd, transparent); }
+.pill-be       { background: #dcfce7; color: #166534; }
+.rule-be       { background: linear-gradient(90deg, #bbf7d0, transparent); }
+.pill-data     { background: #faf5ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+.rule-data     { background: linear-gradient(90deg, #e9d5ff, transparent); }
+.pill-ext      { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+.rule-ext      { background: linear-gradient(90deg, #fed7aa, transparent); }
+
+/* ─── LAYER BAND ───────────────────────────────────────────── */
+.band {
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid;
+}
+.band-user  { background: #eef2ff; border-color: #c7d2fe; }
+.band-fe    { background: #f0f9ff; border-color: #bae6fd; }
+.band-be    { background: #f0fdf4; border-color: #bbf7d0; }
+.band-data  { background: #faf5ff; border-color: #e9d5ff; }
+.band-ext   { background: #fff7ed; border-color: #fed7aa; }
+
+/* ─── CONNECTOR ZONE ───────────────────────────────────────── */
+.connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0;
+  gap: 24px;
+  position: relative;
+}
+.conn-line {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 44px;
+}
+.conn-shaft {
+  width: 2px;
+  flex: 1;
+  background: linear-gradient(to bottom, #94a3b8, #cbd5e1);
+}
+.conn-arrow-down {
+  width: 0; height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid #94a3b8;
+}
+.conn-arrow-up {
+  width: 0; height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 7px solid #94a3b8;
+}
+.conn-label {
+  font-size: 11px;
+  color: #64748b;
+  background: #f0f2f8;
+  padding: 4px 14px;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+/* ─── CARDS ────────────────────────────────────────────────── */
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 15px 16px;
+  flex: 1;
+  min-width: 160px;
+  border: 1px solid #e8ecf4;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 1px 8px rgba(0,0,0,.03);
+  position: relative;
+}
+.card-accent {
+  position: absolute;
+  left: 0; top: 12px; bottom: 12px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+}
+
+.card-icon { font-size: 20px; margin-bottom: 7px; display: block; line-height: 1; }
+.card-name { font-size: 12.5px; font-weight: 700; color: #1e2035; margin-bottom: 2px; }
+.card-tech { font-size: 10.5px; color: #94a3b8; font-weight: 500; margin-bottom: 9px; }
+
+.card-rows { display: flex; flex-direction: column; gap: 2px; }
+.card-row {
+  display: flex; align-items: baseline; gap: 5px;
+  font-size: 10.5px; color: #475569;
+}
+.card-row-dot {
+  width: 4px; height: 4px; border-radius: 50%;
+  flex-shrink: 0; margin-top: 4px;
+}
+
+.card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.tag {
+  font-size: 9.5px; font-weight: 600;
+  padding: 2px 7px; border-radius: 4px;
+}
+
+/* accent colors */
+.acc-indigo { background: #6366f1; }
+.acc-sky    { background: #0ea5e9; }
+.acc-blue   { background: #3b82f6; }
+.acc-cyan   { background: #06b6d4; }
+.acc-violet { background: #8b5cf6; }
+.acc-green  { background: #22c55e; }
+.acc-emerald{ background: #10b981; }
+.acc-teal   { background: #14b8a6; }
+.acc-purple { background: #a855f7; }
+.acc-orange { background: #f97316; }
+.acc-amber  { background: #f59e0b; }
+.acc-rose   { background: #f43f5e; }
+.acc-slate  { background: #64748b; }
+
+/* tag colors */
+.tag-indigo { background: #e0e7ff; color: #3730a3; }
+.tag-sky    { background: #e0f2fe; color: #0369a1; }
+.tag-blue   { background: #dbeafe; color: #1d4ed8; }
+.tag-green  { background: #dcfce7; color: #166534; }
+.tag-emerald{ background: #d1fae5; color: #065f46; }
+.tag-violet { background: #ede9fe; color: #5b21b6; }
+.tag-purple { background: #faf5ff; color: #6b21a8; }
+.tag-orange { background: #fff7ed; color: #9a3412; }
+.tag-amber  { background: #fffbeb; color: #92400e; }
+.tag-rose   { background: #fff1f2; color: #9f1239; }
+.tag-teal   { background: #f0fdfa; color: #0f766e; }
+.tag-slate  { background: #f1f5f9; color: #475569; }
+.tag-cyan   { background: #ecfeff; color: #0e7490; }
+
+/* dot colors */
+.dot-indigo { background: #6366f1; }
+.dot-sky    { background: #0ea5e9; }
+.dot-blue   { background: #3b82f6; }
+.dot-green  { background: #22c55e; }
+.dot-emerald{ background: #10b981; }
+.dot-violet { background: #8b5cf6; }
+.dot-purple { background: #a855f7; }
+.dot-orange { background: #f97316; }
+.dot-amber  { background: #f59e0b; }
+.dot-rose   { background: #f43f5e; }
+.dot-teal   { background: #14b8a6; }
+.dot-cyan   { background: #06b6d4; }
+.dot-slate  { background: #64748b; }
+
+/* ─── SECTION DIVIDER ──────────────────────────────────────── */
+.section-gap { height: 24px; }
+
+/* ─── FLOWS SECTION ────────────────────────────────────────── */
+.flows-section {
+  max-width: 1200px;
+  margin: 40px auto 0;
+  padding: 0 32px;
+}
+.flows-header {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+}
+.flows-header h2 {
+  font-size: 13px; font-weight: 800; color: #1e2035;
+  text-transform: uppercase; letter-spacing: .06em;
+}
+.flows-rule { flex: 1; height: 1px; background: #e2e8f0; }
+.flows-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+.flow-card {
+  background: white;
+  border-radius: 12px;
+  padding: 15px 16px;
+  border: 1px solid #e8ecf4;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+.flow-card-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+}
+.flow-icon-box {
+  width: 28px; height: 28px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.flow-card-title { font-size: 12px; font-weight: 700; color: #1e2035; }
+.flow-steps { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.flow-step { display: flex; align-items: flex-start; gap: 7px; }
+.flow-step-num {
+  min-width: 16px; height: 16px;
+  border-radius: 4px;
+  font-size: 9px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.flow-step-text { font-size: 10.5px; color: #475569; line-height: 1.45; }
+
+/* ─── LEGEND ───────────────────────────────────────────────── */
+.legend-section {
+  max-width: 1200px; margin: 32px auto 0; padding: 0 32px;
+}
+.legend-inner {
+  background: white;
+  border: 1px solid #e8ecf4;
+  border-radius: 12px;
+  padding: 14px 20px;
+  display: flex; flex-wrap: wrap; gap: 20px; align-items: center;
+}
+.legend-label { font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .06em; }
+.legend-items { display: flex; flex-wrap: wrap; gap: 16px; flex: 1; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #475569; }
+.legend-swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+.legend-divider { width: 1px; height: 20px; background: #e8ecf4; }
+.legend-credit { font-size: 10px; color: #cbd5e1; margin-left: auto; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     HEADER
+══════════════════════════════════════════════════════════════ -->
+<div class="page-header">
+  <div class="header-inner">
+    <div class="header-badge">
+      <div class="header-badge-dot"></div>
+      System Architecture
+    </div>
+    <h1>TechAeros <span>Platform</span></h1>
+    <p>Full-stack marketplace for Roblox & game-dev assets — 3D models, audio, GFX, VFX, animations, scripts, and more.</p>
+    <div class="header-meta">
+      <div class="header-meta-item"><strong>Frontend</strong> Next.js 15 · React 19</div>
+      <div class="header-meta-item"><strong>Backend</strong> Express.js · Node.js ESM</div>
+      <div class="header-meta-item"><strong>Databases</strong> MongoDB + PostgreSQL</div>
+      <div class="header-meta-item"><strong>Storage</strong> Cloudflare R2</div>
+      <div class="header-meta-item"><strong>Payments</strong> PayPal</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     DIAGRAM CANVAS
+══════════════════════════════════════════════════════════════ -->
+<div class="canvas">
+
+  <!-- ── LAYER 1: USERS ───────────────────────────────────── -->
+  <div class="layer">
+    <div class="layer-title-row">
+      <span class="layer-pill pill-user">👥 Users</span>
+      <div class="layer-rule rule-user"></div>
+      <span class="layer-hint">Three distinct roles with different access levels</span>
+    </div>
+    <div class="band band-user">
+
+      <div class="card" style="max-width:200px">
+        <div class="card-accent acc-indigo"></div>
+        <span class="card-icon">🛒</span>
+        <div class="card-name">Buyer</div>
+        <div class="card-tech">Authenticated user</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-indigo"></div>Browse &amp; search products</div>
+          <div class="card-row"><div class="card-row-dot dot-indigo"></div>Add to cart &amp; checkout</div>
+          <div class="card-row"><div class="card-row-dot dot-indigo"></div>Download purchased files</div>
+          <div class="card-row"><div class="card-row-dot dot-indigo"></div>Leave reviews</div>
+          <div class="card-row"><div class="card-row-dot dot-indigo"></div>Report listings</div>
+        </div>
+      </div>
+
+      <div class="card" style="max-width:200px">
+        <div class="card-accent acc-violet"></div>
+        <span class="card-icon">🏪</span>
+        <div class="card-name">Seller</div>
+        <div class="card-tech">Authenticated + store owner</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>Create &amp; manage stores</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>Upload &amp; publish products</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>View analytics dashboard</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>Connect PayPal for payouts</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>Customise store page</div>
+        </div>
+      </div>
+
+      <div class="card" style="max-width:200px">
+        <div class="card-accent acc-rose"></div>
+        <span class="card-icon">🛡️</span>
+        <div class="card-name">Admin</div>
+        <div class="card-tech">Full permission bypass</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-rose"></div>Manage all users &amp; roles</div>
+          <div class="card-row"><div class="card-row-dot dot-rose"></div>Review &amp; moderate reports</div>
+          <div class="card-row"><div class="card-row-dot dot-rose"></div>Create/edit permissions</div>
+          <div class="card-row"><div class="card-row-dot dot-rose"></div>Trigger role migration</div>
+        </div>
+      </div>
+
+      <div class="card" style="max-width:180px">
+        <div class="card-accent acc-teal"></div>
+        <span class="card-icon">🎭</span>
+        <div class="card-name">Guest</div>
+        <div class="card-tech">No authentication</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-teal"></div>Browse &amp; view products</div>
+          <div class="card-row"><div class="card-row-dot dot-teal"></div>View store pages</div>
+          <div class="card-row"><div class="card-row-dot dot-teal"></div>Search &amp; filter</div>
+          <div class="card-row"><div class="card-row-dot dot-teal"></div>Read reviews</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- connector -->
+  <div class="connector">
+    <div class="conn-line"><div class="conn-arrow-up"></div><div class="conn-shaft"></div><div class="conn-arrow-down"></div></div>
+    <div class="conn-label">HTTPS · Browser (React) · httpOnly JWT cookies · /cdn/* → R2 rewrite</div>
+    <div class="conn-line"><div class="conn-arrow-up"></div><div class="conn-shaft"></div><div class="conn-arrow-down"></div></div>
+  </div>
+
+  <!-- ── LAYER 2: FRONTEND ─────────────────────────────────── -->
+  <div class="layer">
+    <div class="layer-title-row">
+      <span class="layer-pill pill-fe">⚛️ Frontend</span>
+      <div class="layer-rule rule-fe"></div>
+      <span class="layer-hint">Next.js 15 · React 19 · TypeScript · Tailwind CSS · Space Grotesk — deployed at techaeros.online</span>
+    </div>
+    <div class="band band-fe">
+
+      <div class="card">
+        <div class="card-accent acc-sky"></div>
+        <span class="card-icon">📄</span>
+        <div class="card-name">Pages (App Router)</div>
+        <div class="card-tech">File-based SSR + ISR routing</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-sky"></div>/ — Home (ISR 30s)</div>
+          <div class="card-row"><div class="card-row-dot dot-sky"></div>/products · /products/[slug]</div>
+          <div class="card-row"><div class="card-row-dot dot-sky"></div>/store/[slug] — store page</div>
+          <div class="card-row"><div class="card-row-dot dot-sky"></div>/cart · /purchases · /notifications</div>
+          <div class="card-row"><div class="card-row-dot dot-sky"></div>/dashboard/* — seller panel</div>
+          <div class="card-row"><div class="card-row-dot dot-sky"></div>/admin/* — moderation panel</div>
+          <div class="card-row"><div class="card-row-dot dot-sky"></div>/profile/[username] · /obfuscator</div>
+          <div class="card-row"><div class="card-row-dot dot-sky"></div>(auth)/* — login / register / reset</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-blue"></div>
+        <span class="card-icon">🧠</span>
+        <div class="card-name">State &amp; Context</div>
+        <div class="card-tech">React Context API</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-blue"></div>AuthContext — session + fetchUser()</div>
+          <div class="card-row"><div class="card-row-dot dot-blue"></div>CartContext — server-synced cart</div>
+          <div class="card-row"><div class="card-row-dot dot-blue"></div>DashboardContext — seller store state</div>
+        </div>
+        <div class="card-tags" style="margin-top:10px">
+          <span class="tag tag-blue">useAuth()</span>
+          <span class="tag tag-blue">useCart()</span>
+          <span class="tag tag-slate">Providers.js wraps all</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-cyan"></div>
+        <span class="card-icon">🔌</span>
+        <div class="card-name">API Client</div>
+        <div class="card-tech">axios · lib/api.js</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-cyan"></div>baseURL from NEXT_PUBLIC_API_BASE_URL</div>
+          <div class="card-row"><div class="card-row-dot dot-cyan"></div>withCredentials: true (cookie passthrough)</div>
+          <div class="card-row"><div class="card-row-dot dot-cyan"></div>Response interceptor: 401 → 1 retry</div>
+          <div class="card-row"><div class="card-row-dot dot-cyan"></div>assetUrl.js — builds /cdn/* asset paths</div>
+          <div class="card-row"><div class="card-row-dot dot-cyan"></div>visitorId.js — UUID in localStorage</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-indigo"></div>
+        <span class="card-icon">🧩</span>
+        <div class="card-name">Component Library</div>
+        <div class="card-tech">shadcn/ui · Radix UI primitives</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-indigo"></div>Layout: Header, Footer</div>
+          <div class="card-row"><div class="card-row-dot dot-indigo"></div>Product: Card, Gallery, Reviews, Tabs</div>
+          <div class="card-row"><div class="card-row-dot dot-indigo"></div>Dashboard: Upload form, Analytics chart</div>
+          <div class="card-row"><div class="card-row-dot dot-indigo"></div>Search: FilterSidebar, AppliedFilters</div>
+          <div class="card-row"><div class="card-row-dot dot-indigo"></div>Auth: 2FA setup, Roblox verification</div>
+          <div class="card-row"><div class="card-row-dot dot-indigo"></div>Shared: RichTextEditor (Tiptap), FileUpload</div>
+          <div class="card-row"><div class="card-row-dot dot-indigo"></div>Skeletons for every major page</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-violet"></div>
+        <span class="card-icon">🔒</span>
+        <div class="card-name">Security &amp; SEO</div>
+        <div class="card-tech">next.config.js headers + metadata</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>X-Frame-Options: SAMEORIGIN</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>HSTS (1yr, includeSubDomains)</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>X-Content-Type-Options: nosniff</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>JSON-LD: Organization + SearchAction</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>OpenGraph + Twitter cards</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>Dynamic sitemap.js + robots.js</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>/cdn/* rewrite → R2 (domain hidden)</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- connector -->
+  <div class="connector">
+    <div class="conn-line"><div class="conn-arrow-up"></div><div class="conn-shaft"></div><div class="conn-arrow-down"></div></div>
+    <div class="conn-label">REST JSON · multipart/form-data · httpOnly cookies (JWT) — deployed at techaeroswebsite.onrender.com</div>
+    <div class="conn-line"><div class="conn-arrow-up"></div><div class="conn-shaft"></div><div class="conn-arrow-down"></div></div>
+  </div>
+
+  <!-- ── LAYER 3: BACKEND ──────────────────────────────────── -->
+  <div class="layer">
+    <div class="layer-title-row">
+      <span class="layer-pill pill-be">⚙️ Backend</span>
+      <div class="layer-rule rule-be"></div>
+      <span class="layer-hint">Express.js · Node.js (ESM) · server.js → app.js</span>
+    </div>
+    <div class="band band-be">
+
+      <div class="card">
+        <div class="card-accent acc-green"></div>
+        <span class="card-icon">🚦</span>
+        <div class="card-name">Middleware Stack</div>
+        <div class="card-tech">Applied in order on every request</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-green"></div>CORS — origin allowlist (env + hardcoded)</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>cookieParser — parses httpOnly cookies</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>authMiddleware (global) — reads accessToken, auto-refreshes via refreshToken, attaches req.user</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>protect — blocks unauthenticated callers</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>hasPermission(X) — checks roles[].permissions, admin name bypasses all checks</div>
+        </div>
+        <div class="card-tags" style="margin-top:10px">
+          <span class="tag tag-green">Auth limit 10/15min</span>
+          <span class="tag tag-green">Order limit 20/hr</span>
+          <span class="tag tag-green">General 200/15min</span>
+          <span class="tag tag-slate">Skipped on localhost</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-emerald"></div>
+        <span class="card-icon">🗺️</span>
+        <div class="card-name">API Routes</div>
+        <div class="card-tech">/api/* — 20 route groups</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/auth — register, login, logout, refresh, 2FA, profile, password</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/products — CRUD, search, suggestions, tracking, download</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/stores — CRUD, page builder draft/publish</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/cart — add, remove, clear</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/orders — checkout, free order, gift, history</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/paypal — buyer checkout, seller onboarding, webhook</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/payouts — seller withdrawal requests</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/analytics — log event, dashboard, earnings, performance</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/reviews · /reports · /notifications</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/admin — users, roles, permissions, reports moderation</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/licenses · /assets · /categories · /attributes</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/roblox — account verification flow</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/obfuscator — credits, PayPal purchase, run, history</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>/uploads — optimize-image · generate-url (presigned)</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-teal"></div>
+        <span class="card-icon">🔐</span>
+        <div class="card-name">Auth System</div>
+        <div class="card-tech">JWT dual-token · bcryptjs · speakeasy</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-teal"></div>accessToken — 15min, httpOnly cookie, JWT_ACCESS_SECRET</div>
+          <div class="card-row"><div class="card-row-dot dot-teal"></div>refreshToken — 7 days, httpOnly cookie, JWT_REFRESH_SECRET</div>
+          <div class="card-row"><div class="card-row-dot dot-teal"></div>Global middleware silently refreshes both tokens on expiry</div>
+          <div class="card-row"><div class="card-row-dot dot-teal"></div>bcryptjs for password hashing &amp; comparison</div>
+          <div class="card-row"><div class="card-row-dot dot-teal"></div>speakeasy TOTP for optional 2FA (QR code setup)</div>
+          <div class="card-row"><div class="card-row-dot dot-teal"></div>Google OAuth via Passport.js (social login)</div>
+          <div class="card-row"><div class="card-row-dot dot-teal"></div>Password-reset token emailed via Resend</div>
+          <div class="card-row"><div class="card-row-dot dot-teal"></div>Email verification on register</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-green"></div>
+        <span class="card-icon">🗄️</span>
+        <div class="card-name">Data Models</div>
+        <div class="card-tech">Mongoose ODM · 18 models</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-green"></div>User — roles[], roblox, PayPal email, 2FA secret, avatar → Asset</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>Role — name, permissions[] (string array)</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>Store — owner, slug, tier (free/pro/elite), pageDraftJson, pagePublishedJson</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>Product — slug, license{tier,customText}, images[], youtubeUrls[], previousSlugs[]</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>Order — snapshot of product name/price/image at purchase time</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>Cart, Review, Report, Notification, License</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>Asset — internalPath, publicId, assetType (avatar/product/branding)</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>ObfuscationJob, ObfuscationCredit, RobloxLinkHistory</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>RawAnalyticsEvent, DailyProductStats</div>
+          <div class="card-row"><div class="card-row-dot dot-green"></div>Category, AttributeField</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-emerald"></div>
+        <span class="card-icon">⏱️</span>
+        <div class="card-name">Background Jobs</div>
+        <div class="card-tech">node-cron · child_process</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>Cron: '0 1 * * *' — daily at 1:00 AM</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>Spawns child process: aggregateAnalytics.js</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>Reads analytics_events from PostgreSQL</div>
+          <div class="card-row"><div class="card-row-dot dot-emerald"></div>Writes aggregated data → DailyProductStats (MongoDB)</div>
+        </div>
+        <div class="card-tags" style="margin-top:10px">
+          <span class="tag tag-green">Fire-and-forget analytics write</span>
+          <span class="tag tag-green">202 always returned to client</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- connector -->
+  <div class="connector">
+    <div class="conn-line"><div class="conn-arrow-up"></div><div class="conn-shaft"></div><div class="conn-arrow-down"></div></div>
+    <div class="conn-label">Mongoose · pg Pool · AWS SDK v3 S3Client · PayPal SDK · Axios (Roblox/Google) · Resend</div>
+    <div class="conn-line"><div class="conn-arrow-up"></div><div class="conn-shaft"></div><div class="conn-arrow-down"></div></div>
+  </div>
+
+  <!-- ── LAYER 4: DATA STORES ──────────────────────────────── -->
+  <div class="layer">
+    <div class="layer-title-row">
+      <span class="layer-pill pill-data">🗃️ Data Stores</span>
+      <div class="layer-rule rule-data"></div>
+      <span class="layer-hint">Persistent storage — two databases + object storage</span>
+    </div>
+    <div class="band band-data">
+
+      <div class="card">
+        <div class="card-accent acc-purple"></div>
+        <span class="card-icon">🍃</span>
+        <div class="card-name">MongoDB</div>
+        <div class="card-tech">Mongoose ODM · Primary document store</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-purple"></div>All users, roles, stores, products</div>
+          <div class="card-row"><div class="card-row-dot dot-purple"></div>Orders (snapshot of purchase data)</div>
+          <div class="card-row"><div class="card-row-dot dot-purple"></div>Cart items (server-side cart)</div>
+          <div class="card-row"><div class="card-row-dot dot-purple"></div>Reviews, reports, notifications</div>
+          <div class="card-row"><div class="card-row-dot dot-purple"></div>Assets, licenses, obfuscation jobs/credits</div>
+          <div class="card-row"><div class="card-row-dot dot-purple"></div>DailyProductStats (aggregated)</div>
+          <div class="card-row"><div class="card-row-dot dot-purple"></div>RobloxLinkHistory, categories, attributes</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-violet"></div>
+        <span class="card-icon">🐘</span>
+        <div class="card-name">PostgreSQL</div>
+        <div class="card-tech">pg Pool · Auto-migrations on boot</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>analytics_events table — impression / view / sale rows</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>order_items table — license_type, license_custom_text columns</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>Fire-and-forget inserts (analytics never blocks response)</div>
+          <div class="card-row"><div class="card-row-dot dot-violet"></div>runMigrations() on every startup (idempotent ALTER TABLE)</div>
+        </div>
+        <div class="card-tags" style="margin-top:10px">
+          <span class="tag tag-violet">Pool connection</span>
+          <span class="tag tag-violet">POSTGRES_URI env</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-orange"></div>
+        <span class="card-icon">☁️</span>
+        <div class="card-name">Cloudflare R2</div>
+        <div class="card-tech">S3-compatible · AWS SDK v3 S3Client</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-orange"></div>Product images → WebP optimized by sharp, max 1920px</div>
+          <div class="card-row"><div class="card-row-dot dot-orange"></div>User avatars → 400×400 WebP crop</div>
+          <div class="card-row"><div class="card-row-dot dot-orange"></div>Store banners → 1200×300 WebP, avatars 400×400</div>
+          <div class="card-row"><div class="card-row-dot dot-orange"></div>Downloadable product files (3D, audio, GFX, scripts…)</div>
+          <div class="card-row"><div class="card-row-dot dot-orange"></div>Upload: presigned PUT URL (5min expiry) — client uploads directly</div>
+          <div class="card-row"><div class="card-row-dot dot-orange"></div>Download: presigned GET URL issued by backend on purchase</div>
+          <div class="card-row"><div class="card-row-dot dot-orange"></div>Next.js /cdn/* rewrites to R2 — raw domain never in browser</div>
+        </div>
+        <div class="card-tags" style="margin-top:10px">
+          <span class="tag tag-orange">R2_ACCOUNT_ID</span>
+          <span class="tag tag-orange">R2_ACCESS_KEY_ID</span>
+          <span class="tag tag-orange">R2_SECRET_ACCESS_KEY</span>
+          <span class="tag tag-orange">R2_BUCKET_NAME</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- connector -->
+  <div class="connector">
+    <div class="conn-line"><div class="conn-arrow-up"></div><div class="conn-shaft"></div><div class="conn-arrow-down"></div></div>
+    <div class="conn-label">PayPal SDK / REST API · Roblox public API · Google OAuth 2.0 · Resend SMTP</div>
+    <div class="conn-line"><div class="conn-arrow-up"></div><div class="conn-shaft"></div><div class="conn-arrow-down"></div></div>
+  </div>
+
+  <!-- ── LAYER 5: EXTERNAL SERVICES ───────────────────────── -->
+  <div class="layer">
+    <div class="layer-title-row">
+      <span class="layer-pill pill-ext">🌍 External Services</span>
+      <div class="layer-rule rule-ext"></div>
+      <span class="layer-hint">Third-party integrations — none of these touch user passwords</span>
+    </div>
+    <div class="band band-ext">
+
+      <div class="card">
+        <div class="card-accent acc-amber"></div>
+        <span class="card-icon">💳</span>
+        <div class="card-name">PayPal</div>
+        <div class="card-tech">@paypal/paypal-server-sdk · Partner API</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-amber"></div>Buyer: create + capture order via /api/orders</div>
+          <div class="card-row"><div class="card-row-dot dot-amber"></div>Seller onboarding: Partner Referrals API (PAYMENT, REFUND, PARTNER_FEE)</div>
+          <div class="card-row"><div class="card-row-dot dot-amber"></div>Platform → seller payouts via /api/payouts</div>
+          <div class="card-row"><div class="card-row-dot dot-amber"></div>Obfuscator credits: separate PayPal order flow</div>
+          <div class="card-row"><div class="card-row-dot dot-amber"></div>Webhook: POST /api/paypal/webhook (no auth — PayPal calls directly)</div>
+        </div>
+        <div class="card-tags" style="margin-top:10px">
+          <span class="tag tag-amber">PAYPAL_CLIENT_ID</span>
+          <span class="tag tag-amber">PAYPAL_CLIENT_SECRET</span>
+          <span class="tag tag-amber">PAYPAL_API_BASE</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-rose"></div>
+        <span class="card-icon">🎮</span>
+        <div class="card-name">Roblox API</div>
+        <div class="card-tech">Public Roblox REST API</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-rose"></div>Username → robloxId lookup</div>
+          <div class="card-row"><div class="card-row-dot dot-rose"></div>Fetch profile description for code check</div>
+          <div class="card-row"><div class="card-row-dot dot-rose"></div>Verification code placed in bio by user</div>
+          <div class="card-row"><div class="card-row-dot dot-rose"></div>On match: robloxId + username saved to User model</div>
+          <div class="card-row"><div class="card-row-dot dot-rose"></div>All attempts logged in RobloxLinkHistory</div>
+        </div>
+        <div class="card-tags" style="margin-top:10px">
+          <span class="tag tag-rose">tr.rbxcdn.com (avatar images)</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-orange"></div>
+        <span class="card-icon">✉️</span>
+        <div class="card-name">Email</div>
+        <div class="card-tech">Resend · Nodemailer fallback</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-orange"></div>Password-reset link with token</div>
+          <div class="card-row"><div class="card-row-dot dot-orange"></div>Email verification on register</div>
+          <div class="card-row"><div class="card-row-dot dot-orange"></div>Order confirmation</div>
+          <div class="card-row"><div class="card-row-dot dot-orange"></div>Platform notifications (payout, reports)</div>
+        </div>
+        <div class="card-tags" style="margin-top:10px">
+          <span class="tag tag-orange">RESEND_API_KEY</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-accent acc-blue"></div>
+        <span class="card-icon">🔑</span>
+        <div class="card-name">Google OAuth</div>
+        <div class="card-tech">passport-google-oauth20 · Passport.js</div>
+        <div class="card-rows">
+          <div class="card-row"><div class="card-row-dot dot-blue"></div>Social sign-in / sign-up</div>
+          <div class="card-row"><div class="card-row-dot dot-blue"></div>Account linking to existing user</div>
+          <div class="card-row"><div class="card-row-dot dot-blue"></div>Callback handled server-side</div>
+          <div class="card-row"><div class="card-row-dot dot-blue"></div>Sets same httpOnly JWT cookies on success</div>
+        </div>
+        <div class="card-tags" style="margin-top:10px">
+          <span class="tag tag-blue">GOOGLE_CLIENT_ID</span>
+          <span class="tag tag-blue">GOOGLE_CLIENT_SECRET</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /canvas -->
+
+<!-- ══════════════════════════════════════════════════════════
+     KEY FLOWS
+══════════════════════════════════════════════════════════════ -->
+<div class="flows-section">
+  <div class="flows-header">
+    <h2>⚡ Key Data Flows</h2>
+    <div class="flows-rule"></div>
+  </div>
+  <div class="flows-grid">
+
+    <div class="flow-card">
+      <div class="flow-card-header">
+        <div class="flow-icon-box" style="background:#e0e7ff">🔐</div>
+        <div class="flow-card-title">Auth — Login &amp; Auto-Refresh</div>
+      </div>
+      <ul class="flow-steps">
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#e0e7ff;color:#3730a3">1</div>
+          <div class="flow-step-text">User submits login form → POST /api/auth/login</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#e0e7ff;color:#3730a3">2</div>
+          <div class="flow-step-text">Backend verifies password with bcrypt</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#e0e7ff;color:#3730a3">3</div>
+          <div class="flow-step-text">Issues accessToken (15min) + refreshToken (7d) as httpOnly cookies</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#e0e7ff;color:#3730a3">4</div>
+          <div class="flow-step-text">Cookies auto-sent with every subsequent request</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#e0e7ff;color:#3730a3">5</div>
+          <div class="flow-step-text">Expired? authMiddleware silently issues fresh pair, attaches req.user</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#e0e7ff;color:#3730a3">6</div>
+          <div class="flow-step-text">Client axios interceptor retries 401 once — fully transparent</div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="flow-card">
+      <div class="flow-card-header">
+        <div class="flow-icon-box" style="background:#dcfce7">🛒</div>
+        <div class="flow-card-title">Purchase Flow</div>
+      </div>
+      <ul class="flow-steps">
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#dcfce7;color:#166534">1</div>
+          <div class="flow-step-text">Buyer adds item to cart → POST /api/cart (saved to MongoDB)</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#dcfce7;color:#166534">2</div>
+          <div class="flow-step-text">@paypal/react-paypal-js renders checkout button</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#dcfce7;color:#166534">3</div>
+          <div class="flow-step-text">POST /api/orders/create-paypal-order → PayPal order created</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#dcfce7;color:#166534">4</div>
+          <div class="flow-step-text">Buyer approves in PayPal popup → POST /api/orders/capture-paypal-order</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#dcfce7;color:#166534">5</div>
+          <div class="flow-step-text">PayPal fires webhook → /api/paypal/webhook confirms payment</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#dcfce7;color:#166534">6</div>
+          <div class="flow-step-text">Order written to MongoDB + order_items to PostgreSQL</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#dcfce7;color:#166534">7</div>
+          <div class="flow-step-text">Buyer gets presigned R2 download URL · Seller gets PayPal payout</div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="flow-card">
+      <div class="flow-card-header">
+        <div class="flow-icon-box" style="background:#faf5ff">📦</div>
+        <div class="flow-card-title">Product Upload (Images)</div>
+      </div>
+      <ul class="flow-steps">
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#faf5ff;color:#6b21a8">1</div>
+          <div class="flow-step-text">Seller picks image in UploadProductForm</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#faf5ff;color:#6b21a8">2</div>
+          <div class="flow-step-text">multipart/form-data POST → /api/uploads/optimize-image</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#faf5ff;color:#6b21a8">3</div>
+          <div class="flow-step-text">multer places file bytes in req.file.buffer</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#faf5ff;color:#6b21a8">4</div>
+          <div class="flow-step-text">sharp resizes → max 1920px, converts to WebP quality 85</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#faf5ff;color:#6b21a8">5</div>
+          <div class="flow-step-text">AWS SDK PutObjectCommand uploads to Cloudflare R2</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#faf5ff;color:#6b21a8">6</div>
+          <div class="flow-step-text">Returns /cdn/ path → Next.js rewrites to R2 on serve</div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="flow-card">
+      <div class="flow-card-header">
+        <div class="flow-icon-box" style="background:#fff7ed">📁</div>
+        <div class="flow-card-title">Product Upload (Files)</div>
+      </div>
+      <ul class="flow-steps">
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#fff7ed;color:#9a3412">1</div>
+          <div class="flow-step-text">POST /api/uploads/generate-url with fileType + uploadType</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#fff7ed;color:#9a3412">2</div>
+          <div class="flow-step-text">Backend builds R2 path, generates presigned PUT URL (5min)</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#fff7ed;color:#9a3412">3</div>
+          <div class="flow-step-text">Frontend PUT file DIRECTLY to R2 — backend never sees bytes</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#fff7ed;color:#9a3412">4</div>
+          <div class="flow-step-text">Returns publicUrl (/cdn/…) saved to Product.images[] or files[]</div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="flow-card">
+      <div class="flow-card-header">
+        <div class="flow-icon-box" style="background:#e0f2fe">📊</div>
+        <div class="flow-card-title">Analytics Pipeline</div>
+      </div>
+      <ul class="flow-steps">
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#e0f2fe;color:#0369a1">1</div>
+          <div class="flow-step-text">useImpressionTracker hook fires on product scroll-into-view</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#e0f2fe;color:#0369a1">2</div>
+          <div class="flow-step-text">visitorId (UUID, localStorage) identifies anonymous visitors</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#e0f2fe;color:#0369a1">3</div>
+          <div class="flow-step-text">POST /api/analytics/log → INSERT to PostgreSQL analytics_events (fire-and-forget, always returns 202)</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#e0f2fe;color:#0369a1">4</div>
+          <div class="flow-step-text">node-cron at 1AM spawns aggregateAnalytics.js child process</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#e0f2fe;color:#0369a1">5</div>
+          <div class="flow-step-text">Script aggregates PostgreSQL events → DailyProductStats in MongoDB</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#e0f2fe;color:#0369a1">6</div>
+          <div class="flow-step-text">Seller dashboard reads DailyProductStats via GET /api/analytics/dashboard/:storeId</div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="flow-card">
+      <div class="flow-card-header">
+        <div class="flow-icon-box" style="background:#fff1f2">🎮</div>
+        <div class="flow-card-title">Roblox Verification</div>
+      </div>
+      <ul class="flow-steps">
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#fff1f2;color:#9f1239">1</div>
+          <div class="flow-step-text">User enters Roblox username in account settings</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#fff1f2;color:#9f1239">2</div>
+          <div class="flow-step-text">Backend calls Roblox API to resolve username → robloxId</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#fff1f2;color:#9f1239">3</div>
+          <div class="flow-step-text">Backend generates unique verification code, returns to user</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#fff1f2;color:#9f1239">4</div>
+          <div class="flow-step-text">User adds code to their Roblox profile bio</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#fff1f2;color:#9f1239">5</div>
+          <div class="flow-step-text">Backend re-fetches profile, checks bio for code match</div>
+        </li>
+        <li class="flow-step">
+          <div class="flow-step-num" style="background:#fff1f2;color:#9f1239">6</div>
+          <div class="flow-step-text">On match: robloxId + username saved to User model, history logged</div>
+        </li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     LEGEND
+══════════════════════════════════════════════════════════════ -->
+<div class="legend-section">
+  <div class="legend-inner">
+    <span class="legend-label">Legend</span>
+    <div class="legend-items">
+      <div class="legend-item"><div class="legend-swatch" style="background:#6366f1"></div>User Layer</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#0ea5e9"></div>Frontend (Next.js)</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#22c55e"></div>Backend (Express)</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#a855f7"></div>Databases</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#f97316"></div>Cloudflare R2</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#f59e0b"></div>External Services</div>
+    </div>
+    <div class="legend-divider"></div>
+    <span class="legend-credit">TechAeros · system-architecture.html</span>
+  </div>
+</div>
+
+</body>
+</html>

@@ -2,6 +2,23 @@ import asyncHandler from 'express-async-handler';
 import User from '../models/userModel.js';
 
 /**
+ * GetMe —
+ * !Route: GET /api/users/me
+ * Returns the current authenticated user's basic info.
+ * Used by server components to verify identity server-side.
+ */
+export const getMe = asyncHandler(async (req, res) => {
+  res.json({
+    _id:      req.user._id,
+    name:     req.user.name,
+    username: req.user.username,
+    email:    req.user.email,
+    roles:    req.user.roles,
+    stores:   req.user.stores,
+  });
+});
+
+/**
  * SearchUsers —
  * !Route: GET /api/users/search?q=...
  * @desc  Returns up to 10 users whose username or name contains the query
