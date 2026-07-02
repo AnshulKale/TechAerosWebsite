@@ -1,12 +1,14 @@
 'use client';
 
+import { useState } from 'react';
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { UploadCloud, X } from 'lucide-react';
+import { UploadCloud, X, AlertTriangle } from 'lucide-react';
 
 // This component now receives its state from the parent page
 export default function FileUpload({ productFiles, onFilesChange, existingFiles = [], onRemoveExisting }) {
+  const [confirmFile, setConfirmFile] = useState(null); // { filePath, fileName }
 
   const handleFileChange = (event) => {
     const selectedFiles = Array.from(event.target.files);
@@ -66,11 +68,52 @@ export default function FileUpload({ productFiles, onFilesChange, existingFiles 
               <span className="truncate font-medium">{file.fileName}</span>
               <Input placeholder="Version" defaultValue={file.version} className="h-8" />
               <span className="text-sm text-muted-foreground uppercase justify-self-center">{file.fileName.split('.').pop()}</span>
-              <Button type="button" variant="ghost" size="icon" onClick={() => onRemoveExisting(file.filePath)} aria-label={`Remove ${file.fileName}`}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setConfirmFile({ filePath: file.filePath, fileName: file.fileName })}
+                aria-label={`Remove ${file.fileName}`}
+              >
                 <X className="h-4 w-4" />
               </Button>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Delete confirmation modal */}
+      {confirmFile && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-background border border-border rounded-xl shadow-xl p-6 max-w-sm w-full mx-4 space-y-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-semibold text-sm">Delete file?</h3>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  <span className="font-medium text-foreground">{confirmFile.fileName}</span> will be permanently removed. Buyers who already purchased this product will lose access to this file.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={() => setConfirmFile(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                className="flex-1"
+                onClick={() => { onRemoveExisting(confirmFile.filePath); setConfirmFile(null); }}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
         </div>
       )}
 

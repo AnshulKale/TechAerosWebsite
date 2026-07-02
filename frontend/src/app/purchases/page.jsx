@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import api from '@/lib/api';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -102,16 +102,17 @@ export default function PurchasesPage() {
   const [downloading, setDownloading] = useState({}); // { [mongo_product_id]: true }
   const [giftModal, setGiftModal] = useState(null); // { orderId, productName, thumbnailUrl }
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!isAuthenticated) { router.push('/login'); return; }
+  const CACHE_KEY = 'purchases_cache';
+  const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
-    const CACHE_KEY = 'purchases_cache';
-    const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
-
-    const load = async () => {
-      try {
-        // ── Try cache first ─────────────────────────────────────────────────────
+  // Extracted so handleDownload can call it directly after a download,
+  // ensuring has_downloaded is always read from the server, not local state.
+  const fetchPurchases = useCallback(async (bustCache = false) => {
+    if (!isAuthenticated) return;
+    setLoading(true);
+    try {
+      // ── Try cache first (skip if busting) ───────────────────────────────────
+      if (!bustCache) {
         try {
           const raw = sessionStorage.getItem(CACHE_KEY);
           if (raw) {
@@ -119,75 +120,68 @@ export default function PurchasesPage() {
             if (Date.now() - ts < CACHE_TTL) {
               setRows(data);
               setLoading(false);
-              return; // serve from cache, skip API calls
+              return;
             }
           }
         } catch { /* ignore corrupt cache */ }
-
-        // ── Cache miss — fetch fresh ─────────────────────────────────────────
-        // 1. Fetch all orders with items
-        const { data: orders } = await api.get('/orders/myorders');
-
-        // 2. Collect unique product IDs across all orders
-        const uniqueIds = [...new Set(
-          orders.flatMap(o => o.items.map(item => item.mongo_product_id).filter(Boolean))
-        )];
-
-        // 3. Batch-fetch product metadata (slug, thumbnailUrl, store)
-        let metaMap = {};
-        if (uniqueIds.length > 0) {
-          const { data: metas } = await api.post('/products/metadata', { ids: uniqueIds });
-          metas.forEach(m => { metaMap[m._id] = m; });
-        }
-
-        // 4. Flatten orders × items into one row per item.
-        // Note: order_items has no auto-increment id column, so we use
-        // mongo_product_id as the unique item identifier within an order.
-        const flat = orders.flatMap(order =>
-          order.items.map(item => ({
-            // order-level info
-            orderId:     order.order_id,
-            orderDate:   order.created_at,
-            orderStatus: order.order_status,
-            // gift info (from order row)
-            isGifted:           order.is_gifted   || false,
-            giftedToUsername:   order.gifted_to_username || null,
-            isGift:             order.is_gift      || false,
-            giftedFromUsername: order.gifted_from_username || null,
-            // item-level info
-            itemName:       item.name,
-            itemPrice:      item.price,
-            productId:      item.mongo_product_id,
-            storeId:        item.mongo_store_id,
-            // enriched from product metadata
-            productSlug:       metaMap[item.mongo_product_id]?.slug,
-            thumbnailUrl:      metaMap[item.mongo_product_id]?.thumbnailUrl,
-            storeName:         metaMap[item.mongo_product_id]?.store?.name,
-            storeSlug:         metaMap[item.mongo_product_id]?.store?.slug,
-            // license snapshot — what the buyer agreed to at time of purchase
-            licenseType:       item.license_type || 'standard',
-            licenseCustomText: item.license_custom_text || '',
-            hasDownloaded:     item.has_downloaded || false,
-          }))
-        );
-
-        setRows(flat);
-
-        // ── Write to cache ───────────────────────────────────────────────────
-        try {
-          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: flat }));
-        } catch { /* ignore if storage is full */ }
-
-      } catch (err) {
-        console.error(err);
-        setError('Could not load your purchases.');
-      } finally {
-        setLoading(false);
       }
-    };
 
-    load();
-  }, [isAuthenticated, authLoading]);
+      // ── Fetch fresh ──────────────────────────────────────────────────────────
+      const { data: orders } = await api.get('/orders/myorders');
+
+      const uniqueIds = [...new Set(
+        orders.flatMap(o => o.items.map(item => item.mongo_product_id).filter(Boolean))
+      )];
+
+      let metaMap = {};
+      if (uniqueIds.length > 0) {
+        const { data: metas } = await api.post('/products/metadata', { ids: uniqueIds });
+        metas.forEach(m => { metaMap[m._id] = m; });
+      }
+
+      const flat = orders.flatMap(order =>
+        order.items.map(item => ({
+          orderId:            order.order_id,
+          orderDate:          order.created_at,
+          orderStatus:        order.order_status,
+          isGifted:           order.is_gifted           || false,
+          giftedToUsername:   order.gifted_to_username  || null,
+          isGift:             order.is_gift              || false,
+          giftedFromUsername: order.gifted_from_username || null,
+          itemName:           item.name,
+          itemPrice:          item.price,
+          productId:          item.mongo_product_id,
+          storeId:            item.mongo_store_id,
+          productSlug:        metaMap[item.mongo_product_id]?.slug,
+          thumbnailUrl:       metaMap[item.mongo_product_id]?.thumbnailUrl,
+          storeName:          metaMap[item.mongo_product_id]?.store?.name,
+          storeSlug:          metaMap[item.mongo_product_id]?.store?.slug,
+          licenseType:        item.license_type         || 'standard',
+          licenseCustomText:  item.license_custom_text  || '',
+          // Source of truth is the DB — never trust local state for this flag
+          hasDownloaded:      item.has_downloaded       || false,
+        }))
+      );
+
+      setRows(flat);
+
+      try {
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: flat }));
+      } catch { /* ignore if storage is full */ }
+
+    } catch (err) {
+      console.error(err);
+      setError('Could not load your purchases.');
+    } finally {
+      setLoading(false);
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!isAuthenticated) { router.push('/login'); return; }
+    fetchPurchases();
+  }, [isAuthenticated, authLoading, fetchPurchases]);
 
   // ─── Gift handler ────────────────────────────────────────────────────────────
   const handleGifted = (orderId, recipientUsername) => {
@@ -240,13 +234,10 @@ export default function PurchasesPage() {
         document.body.removeChild(iframe);
       }
       toast.success(`Downloading ${data.files.length} file${data.files.length > 1 ? 's' : ''} from "${productName}"`);
-      // Flip hasDownloaded optimistically so the gift button unlocks immediately
-      if (orderId) {
-        setRows(prev => prev.map(r =>
-          r.orderId === orderId ? { ...r, hasDownloaded: true } : r
-        ));
-        try { sessionStorage.removeItem('purchases_cache'); } catch { /* ignore */ }
-      }
+      // Refetch from server so has_downloaded reflects the DB, not local state.
+      // This is what makes the gift button permanently disappear after download.
+      try { sessionStorage.removeItem(CACHE_KEY); } catch { /* ignore */ }
+      await fetchPurchases(true);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Download failed.');
     } finally {

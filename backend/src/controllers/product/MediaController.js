@@ -70,15 +70,7 @@ export const deleteProductFile = asyncHandler(async (req, res) => {
     return res.status(401).json({ message: 'Not authorized' });
   }
 
-  // If this product has sales, block deletion — buyers need their files downloadable.
-  const hasSales = await productHasSales(product._id);
-  if (hasSales) {
-    return res.status(409).json({
-      message: 'This product has existing sales. Files cannot be deleted to protect buyer access.',
-    });
-  }
-
-  // No sales — safe to remove from MongoDB and R2
+  // Remove from MongoDB and R2
   product.productFiles = product.productFiles.filter(file => file.filePath !== filePath);
   await product.save();
 

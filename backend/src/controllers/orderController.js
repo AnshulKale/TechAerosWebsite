@@ -552,10 +552,10 @@ export const giftOrder = asyncHandler(async (req, res) => {
     );
     const productIds = items.map(i => i.mongo_product_id);
 
-    // 5. Sender must have downloaded the product at least once
-    const notDownloaded = items.filter(i => !i.has_downloaded);
-    if (notDownloaded.length > 0) {
-        return res.status(403).json({ message: 'You must download the product before you can gift it.' });
+    // 5. Cannot gift if already downloaded — downloading locks the product to your account
+    const alreadyDownloaded = items.filter(i => i.has_downloaded);
+    if (alreadyDownloaded.length > 0) {
+        return res.status(403).json({ message: 'You cannot gift a product you have already downloaded.' });
     }
 
     // 6. Recipient must not already own any of these products
