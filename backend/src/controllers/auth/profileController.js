@@ -25,6 +25,10 @@ export const getUserProfile = asyncHandler(async (req, res) => {
   const avatarUrl = buildAvatarUrl(user.avatar);
 
   res.json({
+    // _id is needed by components that compare the session user against other
+    // users' content (e.g. ReviewSection's edit/delete-own-review buttons).
+    // It's not sensitive — review/profile APIs already expose user IDs publicly.
+    _id: user._id,
     name: user.name,
     username: user.username,
     email: user.email,
@@ -32,6 +36,7 @@ export const getUserProfile = asyncHandler(async (req, res) => {
     role: user.role,
     roles: user.roles,
     paypalMerchantId: user.paypalMerchantId,
+    paypalEmail: user.paypalEmail,
   });
 });
 

@@ -7,7 +7,7 @@ import { Input } from '../ui/input';
 import { CheckCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
-export default function TwoFactorSetup({ isTwoFactorEnabled }) {
+export default function TwoFactorSetup({ isTwoFactorEnabled, onChanged }) {
   // --- ALL HOOKS MUST BE AT THE TOP ---
   const [qrCodeUrl, setQrCodeUrl] = useState('');
   const [token, setToken] = useState('');
@@ -37,7 +37,11 @@ export default function TwoFactorSetup({ isTwoFactorEnabled }) {
       const response = await api.post('/auth/2fa/verify', { token });
       
       // 4. Manually update the global user state with the new data
-      manualLogin(response.data); 
+      manualLogin(response.data);
+
+      // 5. Refetch the settings object on the parent page so the
+      //    isTwoFactorEnabled prop flips without a page reload.
+      await onChanged?.();
 
       setMessage('2FA has been enabled successfully!');
       setQrCodeUrl('');

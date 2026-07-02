@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '@/context/AuthContext';
-import { useState, useEffect, useRef, Suspense  } from 'react';
+import { useState, useEffect, useRef, useCallback, Suspense  } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -110,21 +110,24 @@ function ProfilePageContent() {
   }, [searchParams, router, fetchUser]);
 
 
-  // Fetch sensitive settings once the user session is confirmed
+  // Fetch sensitive settings — reusable so child components (e.g. Roblox
+  // verification) can refetch after they mutate settings on the server.
+  const fetchSettings = useCallback(async () => {
+    try {
+      const { data } = await api.get('/auth/settings');
+      setSettings(data);
+    } catch {
+      toast.error('Failed to load account settings.');
+    } finally {
+      setSettingsLoading(false);
+    }
+  }, []);
+
+  // Initial fetch once the user session is confirmed
   useEffect(() => {
     if (!isAuthenticated || loading) return;
-    const fetchSettings = async () => {
-      try {
-        const { data } = await api.get('/auth/settings');
-        setSettings(data);
-      } catch {
-        toast.error('Failed to load account settings.');
-      } finally {
-        setSettingsLoading(false);
-      }
-    };
     fetchSettings();
-  }, [isAuthenticated, loading]);
+  }, [isAuthenticated, loading, fetchSettings]);
 
   // Initialize form data
   useEffect(() => {
@@ -451,7 +454,7 @@ function ProfilePageContent() {
                   <CardDescription>Add an extra layer of security to your account</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <TwoFactorSetup isTwoFactorEnabled={settings?.twoFactor?.isVerified} />
+                  <TwoFactorSetup isTwoFactorEnabled={settings?.twoFactor?.isVerified} onChanged={fetchSettings} />
                 </CardContent>
               </Card>
             </div>
@@ -528,7 +531,7 @@ function ProfilePageContent() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <RobloxVerification user={settings} fetchUser={fetchUser} />
+                <RobloxVerification user={settings} fetchUser={fetchSettings} />
               </CardContent>
             </Card>
           </TabsContent>
