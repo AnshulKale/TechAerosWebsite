@@ -407,13 +407,13 @@ export default function PurchasesPage() {
                     {/* Normal completed row: Download + Gift */}
                     {!row.isGifted && row.orderStatus === 'completed' && row.productId && (
                       <div className="flex items-center justify-end gap-2">
-                        {/* Gift button — locked until first download */}
-                        <div title={!row.hasDownloaded ? 'Download first to unlock gifting' : 'Gift this product'}>
+                        {/* Gift button — only available before first download */}
+                        <div title={row.hasDownloaded ? 'Already downloaded — gifting unavailable' : 'Gift this product'}>
                           <Button
                             variant="ghost"
                             size="sm"
-                            className={`h-8 px-2 ${row.hasDownloaded ? 'text-muted-foreground hover:text-foreground' : 'text-muted-foreground/40 cursor-not-allowed'}`}
-                            disabled={!row.hasDownloaded}
+                            className={`h-8 px-2 ${!row.hasDownloaded ? 'text-muted-foreground hover:text-foreground' : 'text-muted-foreground/40 cursor-not-allowed'}`}
+                            disabled={row.hasDownloaded}
                             onClick={() => setGiftModal({ orderId: row.orderId, productName: row.itemName, thumbnailUrl: row.thumbnailUrl })}
                           >
                             <Gift className="h-3.5 w-3.5" />
@@ -457,11 +457,11 @@ export default function PurchasesPage() {
               <h3 className="font-semibold text-base">Download &amp; Gifting</h3>
             </div>
             <p className="text-sm text-muted-foreground">
-              Once you download <span className="font-medium text-foreground">{downloadConfirm.productName}</span>, you'll unlock the ability to gift it to any user on TechAeros.
+              Once you download <span className="font-medium text-foreground">{downloadConfirm.productName}</span>, you will <span className="font-medium text-foreground">permanently lose</span> the ability to gift it.
             </p>
             <div className="rounded-md bg-amber-500/10 border border-amber-500/20 px-3 py-2.5">
               <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">
-                Gifting is permanent and can't be undone — make sure you're ready before gifting.
+                This can't be undone — gift the product instead if you want to transfer it to someone else.
               </p>
             </div>
             <div className="flex gap-2 pt-1">
