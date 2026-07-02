@@ -22,6 +22,11 @@ import {
   grantStoreTier,
   grantObfuscatorCredits,
 } from '../controllers/adminGrantsController.js';
+import {
+  lookupGiftRecipient,
+  searchGiftableProducts,
+  giftProductToUser,
+} from '../controllers/adminGiftsController.js';
 
 const router = express.Router();
 
@@ -45,6 +50,11 @@ router.post('/migrate-roles',       protect, hasPermission('MANAGE_ROLES'), migr
 router.get('/grants/lookup',              protect, hasPermission('MANAGE_USERS'), lookupUserGrants);
 router.patch('/grants/store-tier',        protect, hasPermission('MANAGE_USERS'), grantStoreTier);
 router.post('/grants/obfuscator-credits', protect, hasPermission('MANAGE_USERS'), grantObfuscatorCredits);
+
+// ─── Gifts (give users products for free, tagged as admin gifts) ─────────────
+router.get('/gifts/user-lookup',    protect, hasPermission('MANAGE_USERS'), lookupGiftRecipient);
+router.get('/gifts/product-search', protect, hasPermission('MANAGE_USERS'), searchGiftableProducts);
+router.post('/gifts',               protect, hasPermission('MANAGE_USERS'), giftProductToUser);
 
 // ─── Report management ────────────────────────────────────────────────────────
 router.get('/reports',              protect, hasPermission('MANAGE_REPORTS'), getAllReports);

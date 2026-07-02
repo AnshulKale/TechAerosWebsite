@@ -148,6 +148,8 @@ export default function PurchasesPage() {
           giftedToUsername:   order.gifted_to_username  || null,
           isGift:             order.is_gift              || false,
           giftedFromUsername: order.gifted_from_username || null,
+          // 'admin-gift' orders get a special "TechAeros Gift" badge instead of "Gift from @user"
+          isAdminGift:        order.payment_provider === 'admin-gift',
           itemName:           item.name,
           itemPrice:          item.price,
           productId:          item.mongo_product_id,
@@ -387,12 +389,19 @@ export default function PurchasesPage() {
                       </span>
                     )}
 
-                    {/* Received-as-gift badge */}
+                    {/* Received-as-gift badge — admin gifts get a special branded tag */}
                     {!row.isGifted && row.isGift && (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-primary">
-                        <Gift className="h-3 w-3" />
-                        Gift from @{row.giftedFromUsername}
-                      </span>
+                      row.isAdminGift ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                          <Gift className="h-3 w-3" />
+                          TechAeros Gift
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-primary">
+                          <Gift className="h-3 w-3" />
+                          Gift from @{row.giftedFromUsername}
+                        </span>
+                      )
                     )}
 
                     {/* Normal completed row: Download + Gift */}

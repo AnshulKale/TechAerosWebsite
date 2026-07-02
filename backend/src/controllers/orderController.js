@@ -386,6 +386,7 @@ export const getMyOrders = asyncHandler(async (req, res) => {
     // Items are ordered by mongo_product_id for stable output across retries.
     const query = `
     SELECT o.id as order_id, o.created_at, o.total_price, o.order_status,
+           o.payment_provider,
            o.is_gifted, o.gifted_to_username, o.gifted_at,
            o.is_gift,   o.gifted_from_username,
            json_agg(json_build_object(
