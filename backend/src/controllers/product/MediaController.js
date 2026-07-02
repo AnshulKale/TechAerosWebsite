@@ -109,23 +109,25 @@ export const generateDownloadUrl = asyncHandler(async (req, res) => {
       `SELECT oi.id FROM order_items oi
        JOIN orders o ON oi.order_id = o.id
        WHERE o.mongo_user_id = $1 AND oi.mongo_product_id = $2 AND o.order_status = 'completed'
-         AND o.is_gifted = FALSE
+         AND o.is_gifted IS NOT TRUE
        LIMIT 1`,
       [req.user._id.toString(), productId]
     );
     if (rows.length === 0) {
       return res.status(403).json({ message: 'You have not purchased this product.' });
     }
-    // Mark as downloaded (unlocks gifting)
-    await pool.query(
-      `UPDATE order_items oi SET has_downloaded = TRUE
-       FROM orders o
-       WHERE oi.order_id = o.id
-         AND o.mongo_user_id = $1 AND oi.mongo_product_id = $2
-         AND o.order_status = 'completed' AND o.is_gifted = FALSE`,
-      [req.user._id.toString(), productId]
-    );
   }
+
+  // Mark as downloaded — runs for buyers and sellers alike.
+  // IS NOT TRUE handles NULL correctly; = FALSE would miss NULL rows.
+  await pool.query(
+    `UPDATE order_items oi SET has_downloaded = TRUE
+     FROM orders o
+     WHERE oi.order_id = o.id
+       AND o.mongo_user_id = $1 AND oi.mongo_product_id = $2
+       AND o.order_status = 'completed' AND o.is_gifted IS NOT TRUE`,
+    [req.user._id.toString(), productId]
+  );
 
   const formattedKey = filePath.replace(/^\/?cdn\//, '').replace(/^\/+/, '');
 
@@ -158,23 +160,25 @@ export const downloadAllFiles = asyncHandler(async (req, res) => {
       `SELECT oi.id FROM order_items oi
        JOIN orders o ON oi.order_id = o.id
        WHERE o.mongo_user_id = $1 AND oi.mongo_product_id = $2 AND o.order_status = 'completed'
-         AND o.is_gifted = FALSE
+         AND o.is_gifted IS NOT TRUE
        LIMIT 1`,
       [req.user._id.toString(), productId]
     );
     if (rows.length === 0) {
       return res.status(403).json({ message: 'You have not purchased this product.' });
     }
-    // Mark as downloaded (unlocks gifting)
-    await pool.query(
-      `UPDATE order_items oi SET has_downloaded = TRUE
-       FROM orders o
-       WHERE oi.order_id = o.id
-         AND o.mongo_user_id = $1 AND oi.mongo_product_id = $2
-         AND o.order_status = 'completed' AND o.is_gifted = FALSE`,
-      [req.user._id.toString(), productId]
-    );
   }
+
+  // Mark as downloaded for any completed purchase this user has for this product.
+  // IS NOT TRUE handles NULL correctly (NULL = FALSE fails in SQL).
+  await pool.query(
+    `UPDATE order_items oi SET has_downloaded = TRUE
+     FROM orders o
+     WHERE oi.order_id = o.id
+       AND o.mongo_user_id = $1 AND oi.mongo_product_id = $2
+       AND o.order_status = 'completed' AND o.is_gifted IS NOT TRUE`,
+    [req.user._id.toString(), productId]
+  );
 
   if (!product.productFiles || product.productFiles.length === 0) {
     return res.status(404).json({ message: 'This product has no downloadable files.' });
